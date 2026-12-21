@@ -1,6 +1,6 @@
 /* 手账 PWA：只缓存页面壳，快照走 localStorage。
    改页面后把 VERSION 改一下，旧缓存才会被替换。 */
-const VERSION = "oc-handbook-v3";
+const VERSION = "oc-handbook-v4";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
