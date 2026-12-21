@@ -1518,6 +1518,11 @@
       if (o.day) line.day = o.day;
       if (o.note !== undefined) line.note = o.note;
       if (o.tags !== undefined) line.tags = o.tags;
+      if (o.op === "diary") {   // 日记三个字段全带上，空值也是「清空」的意思
+        line.title = o.title || "";
+        line.note = o.note || "";
+        line.tags = o.tags || "";
+      }
       lines.push(JSON.stringify(line));
       ids.push(o.id);
     });
