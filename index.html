@@ -194,17 +194,14 @@
   .composer textarea:focus { outline: none; border-color: var(--blue); }
   .send { padding: 12px 17px; border-radius: 14px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
   .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
-  /* 键盘收起后布局没复位时的兜底：不管在哪一页、哪个弹窗，点一下都能回来。
-     用 dialog 元素是为了进"顶层"，否则会被弹窗的 ::backdrop 盖住点不到 */
-  dialog.kbPillDlg {
-    position: fixed; top: auto; bottom: calc(var(--kb, 300px) + 10px);
-    left: 50%; right: auto; margin: 0; transform: translateX(-50%);
-    width: auto; max-height: none; padding: 7px 15px; border-radius: 999px;
-    font-size: 12px; background: rgba(74, 66, 56, .92); color: #fff;
-    box-shadow: 0 6px 18px rgba(60, 50, 40, .28); overflow: visible;
+  /* 键盘收起后布局没复位时的兜底。必须用普通按钮，不能用 <dialog>：
+     dialog.show() 会把焦点抢走，刚点开的输入框立刻失焦、键盘弹出又收起，看着就是"点一下就跳走" */
+  .kbPill {
+    position: fixed; right: 12px; bottom: calc(var(--kb, 0px) + 60px); z-index: 40;
+    padding: 6px 14px; border-radius: 999px; border: none;
+    font-size: 12px; background: rgba(74, 66, 56, .86); color: #fff;
+    box-shadow: 0 6px 16px rgba(60, 50, 40, .26);
   }
-  dialog.kbPillDlg::backdrop { background: transparent; }
-  body.kbfix dialog.kbPillDlg { max-height: none; }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -396,7 +393,6 @@
   <div id="emptyState" class="foot">还没有内容</div>
   <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
-  <dialog id="kbPill" class="kbPillDlg">⌄ 收起键盘</dialog>
 </div>
 
 <!-- 聊天 -->
@@ -422,6 +418,9 @@
     <button id="btnPickDel" class="danger">删除</button>
   </div>
 </div>
+
+<!-- 键盘收起兜底：布局还抬着的时候点一下回到正常 -->
+<button id="kbPill" class="kbPill" hidden>⌄ 收起键盘</button>
 
 <!-- 会话抽屉 -->
 <div class="drawer" id="drawer" hidden>
@@ -575,7 +574,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v28";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v29";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var drawerOpen = false;
@@ -2147,7 +2146,7 @@
     }
     document.addEventListener("touchstart", function (e) {
       if (e.touches.length !== 1) return;
-      if (document.querySelector("dialog[open]:not(.kbPillDlg)")) return;  // 弹窗开着不抢手势
+      if (document.querySelector("dialog[open]")) return;  // 弹窗开着不抢手势
       var t = e.touches[0];
       startX = t.clientX; startY = t.clientY; moved = false;
       w = panel ? (panel.offsetWidth || 300) : 300;
@@ -2321,7 +2320,6 @@
   document.addEventListener("focusout", function (e) {
     // 焦点从输入框走掉（点别处 / 弹窗切字段）：布局立刻复位，别等下一次同步
     var t = e.target;
-    if (kbPillBusy) return;
     if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA")) return;
     var to = e.relatedTarget;
     if (to && (to.tagName === "INPUT" || to.tagName === "TEXTAREA")) return;
@@ -2344,7 +2342,6 @@
     });
   })();
   Array.prototype.forEach.call(document.querySelectorAll("dialog"), function (d) {
-    if (d.id === "kbPill") return;        // 收起按钮本身不算"弹窗关闭"
     d.addEventListener("close", clearKbFix);
     d.addEventListener("cancel", clearKbFix);
   });
@@ -2507,28 +2504,10 @@
     return Math.round(Math.min(420, Math.max(260, ih * 0.4)));
   }
   var kbFixAt = 0;
-  var kbPillBusy = false;      // 我们自己 show/close 收起键时别被当成"用户把焦点移走了"
-  function showKbPill(on) {
+  function setKbPill(on) {
     var el = $("kbPill");
-    if (!el || !el.show) return;
-    var prev = document.activeElement;
-    try {
-      if (!on) {
-        if (el.open) el.close();
-        return;
-      }
-      if (el.open) return;          // 已经显示就别再 show()：show 会把焦点抢走、键盘立刻收
-      kbPillBusy = true;
-      el.show();
-      // 把焦点还给刚才那个输入框，否则用户"点一下就跳走"
-      if (prev && prev !== el && typeof prev.focus === "function") {
-        try { prev.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
-      }
-    } catch (e) {
-      /* 忽略 */
-    } finally {
-      kbPillBusy = false;
-    }
+    if (!el) return;
+    el.hidden = !on;              // 普通按钮，只切显隐；不碰焦点
   }
   function applyKbFix() {
     var vv = window.visualViewport;
@@ -2536,14 +2515,14 @@
     document.documentElement.style.setProperty("--kb", guessKeyboard() + "px");
     document.body.classList.add("kbfix");
     kbFixAt = Date.now();
-    showKbPill(true);
+    setKbPill(true);
     scrollLogToEnd();
   }
   function clearKbFix() {
     document.body.classList.remove("kbfix");
     document.documentElement.style.removeProperty("--kb");
     document.documentElement.style.removeProperty("--vvh");   // 顺手清掉残留的"变矮"高度
-    showKbPill(false);
+    setKbPill(false);
   }
   // 手动兜底：收键盘 + 复位布局
   function dropKbFix() {
@@ -2575,19 +2554,26 @@
     window.visualViewport.addEventListener("resize", syncViewport);
     window.visualViewport.addEventListener("scroll", syncViewport);
   }
-  $("chatInput").addEventListener("focus", function () {
+  // 把聊天区抬起来：独立应用里键盘是"盖"在页面上的（adjustNothing），
+  // innerHeight / visualViewport / virtualKeyboard 全都不变，只能按经验值让位置。
+  function raiseForInput(input) {
     document.body.classList.add("typing");
     syncViewportSoon();
-    var input = $("chatInput");
-    setTimeout(function () {
-      if (document.activeElement !== input) return;   // 已经切走了就不抬
-      applyKbFix();
-    }, 480);
-    setTimeout(function () {
-      try { input.scrollIntoView({ block: "end", behavior: "smooth" }); }
-      catch (e) { scrollLogToEnd(); }
-      scrollLogToEnd();
-    }, 320);
+    [120, 480].forEach(function (ms) {
+      setTimeout(function () {
+        if (document.activeElement !== input) return;   // 已经切走了就不抬
+        applyKbFix();
+      }, ms);
+    });
+    setTimeout(scrollLogToEnd, 320);
+  }
+  $("chatInput").addEventListener("focus", function () {
+    raiseForInput($("chatInput"));
+  });
+  // 用返回键收键盘后输入框仍然保留焦点，再点它不会触发 focus，
+  // 于是"键盘弹出来了、布局没抬" —— 这里补一次
+  $("chatInput").addEventListener("pointerdown", function () {
+    raiseForInput($("chatInput"));
   });
   $("chatInput").addEventListener("input", function () {
     var el = $("chatInput");
@@ -2595,11 +2581,20 @@
     el.style.height = "auto";
     el.style.height = Math.min(96, el.scrollHeight || 0) + "px";
   });
+  // 是不是还在"打字态"：输入框有焦点，或者点到的是发送/表情这类输入区按钮
+  function kbShouldStay() {
+    var ae = document.activeElement;
+    if (!ae) return false;
+    if (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") return true;
+    return !!(ae.closest && ae.closest(".composer, .quick"));
+  }
   $("chatInput").addEventListener("blur", function () {
-    if (kbPillBusy) return;          // 是我们自己弹收起键导致的失焦
-    document.body.classList.remove("typing");
-    clearKbFix();
-    syncViewportSoon();
+    setTimeout(function () {
+      if (kbShouldStay()) return;      // 点了发送/表情：输入框还在，别把布局收回去
+      document.body.classList.remove("typing");
+      clearKbFix();
+      syncViewportSoon();
+    }, 160);
   });
   // 有的壳用返回键收键盘时不给 blur：点别处、切后台都顺手复位，免得布局一直抬着
   document.addEventListener("pointerdown", function (e) {
