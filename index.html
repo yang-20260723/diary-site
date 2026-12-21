@@ -456,12 +456,16 @@
   var renameTarget = "";
   var convPressFired = false;   // 会话列表长按后，别让随后的 click 又切一次会话
 
-  // 弹窗统一入口：不自动聚焦输入框（不然一打开就弹键盘，按钮被压到屏幕外）
+  // 弹窗统一入口：不让它自动把焦点丢给输入框（一打开就弹键盘，按钮会被压到屏幕外）
   function openDlg(id) {
     var d = $(id);
     if (!d) return;
     if (!d.open) d.showModal();
-    try { d.focus(); } catch (e) { /* 忽略 */ }
+    try {
+      var ae = document.activeElement;
+      if (ae && ae !== d && typeof ae.blur === "function") ae.blur();
+      d.focus();
+    } catch (e) { /* 忽略 */ }
     setTimeout(syncViewport, 60);
   }
 
