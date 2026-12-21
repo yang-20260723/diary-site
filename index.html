@@ -40,6 +40,7 @@
   .who { flex: 1; min-width: 0; text-align: center; }
   .who b { display: block; font-size: 16px; letter-spacing: .3px; color: #4A4238; }
   .who span { display: block; font-size: 10.5px; color: var(--ink3); }
+  .who span.warn { color: #B07A45; text-decoration: underline dotted; }
   button {
     font: inherit; font-size: 13px; color: #4A4238; background: #FFFFFF;
     border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
@@ -615,10 +616,11 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v36";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v37";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
+  var longAsk = false;        // 这次是不是要成篇的内容（对应电脑端的任务模式）
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var drawerOpen = false;
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -890,6 +892,7 @@
     if (pend) text.push("待回传 " + pend);
     text.push("页面 " + PAGE_VER);
     $("syncAt").textContent = text.join(" · ");
+    $("syncAt").className = pend ? "warn" : "";   // 有待回传时标出来，点一下能看是哪几条
     $("drawerVer").textContent = "页面 " + PAGE_VER + " · " +
       (made ? "电脑写于 " + made + " · " : "") +
       ((snap.threads && snap.threads.length) ? "电脑 " + snap.threads.length + " 段会话" : "只有手机手账") +
@@ -1268,10 +1271,12 @@
     return convById(cid) ? cid : MAIN;
   }
   function switchConv(cid) {
+    saveDraft();               // 先把当前会话没发的字存起来
     localStorage.setItem(CONV_KEY, cid);
     pickMode = false; pickedKeys = {};
     quoteText = ""; renderQuote();
     renderChat(true);          // 换了会话就从头看最新的
+    loadDraft();
     renderConvList();
   }
 
@@ -1537,6 +1542,10 @@
     out.push("表达要求：用中文口语回答，称呼对方为「" + owner + "」，通常 2–4 句，"
       + "自然具体；可以顺带问一句关于" + owner + "的小事，但不要句句反问；"
       + "不要写旁白、动作括号或 Markdown。");
+    if (longAsk) {
+      out.push("这次" + owner + "要的是成篇的东西（提纲、总结、方案这类）："
+        + "可以把话说充分，分段或分点都行，不用压成 2–4 句，但不要注水。");
+    }
     out.push("反重复：不要重复你最近说过的话或同一个反应，每次换一个具体细节。");
     var life = ((snap && snap.days && snap.days[0] && snap.days[0].life) || []).slice(-4);
     if (life.length) {
@@ -1545,6 +1554,8 @@
     }
     var mem = String((snap && snap.memory) || "").trim();
     if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
+    var mine = myMemoryText();
+    if (mine) out.push("手机这边是你自己记下的（同样不要逐字复述）：\n" + mine);
     out.push("语气：可以在最开头给 0–1 个方括号标签（如 [smile][shy][nod][soft]）示意语气，"
       + "不必每条都给。");
     out.push("表情：正文里不要自己写 emoji 或颜文字，手机那边会按这句话的情绪统一配一个。");
@@ -1767,6 +1778,136 @@
     });
   }
 
+  // ---------- 手机自己攒记忆（对应电脑端的自动整理） ----------
+  var MYMEM_KEY = "oc.handbook.mymem";
+  var MYMEM_TICK = "oc.mem.tick";
+  var memBusy = false;
+  function myMemory() {
+    var v = readJSON(MYMEM_KEY, []);
+    return Array.isArray(v) ? v.filter(function (x) { return x && x.text; }) : [];
+  }
+  function myMemoryText() {
+    return myMemory().map(function (x) { return "- " + x.text; }).join("\n");
+  }
+  function addMyMemory(lines) {
+    var list = myMemory(), seen = {}, added = 0;
+    list.forEach(function (x) { seen[x.text] = 1; });
+    lines.forEach(function (raw) {
+      var t = stripTags(String(raw || "")).replace(/^[\s\-*·\d.、]+/, "").trim();
+      if (!t || t === "空" || t.length > 40 || seen[t]) return;
+      seen[t] = 1;
+      list.push({ text: t, at: Math.floor(Date.now() / 1000) });
+      added++;
+    });
+    if (added) localStorage.setItem(MYMEM_KEY, JSON.stringify(list.slice(-40)));
+    return added;
+  }
+  // 每 6 轮（12 条）自动整理一次，也能从设置里手动点
+  function memTick() {
+    var n = msgsOf(curConv()).length;
+    var last = parseInt(localStorage.getItem(MYMEM_TICK), 10) || 0;
+    if (n - last < 12) return;
+    localStorage.setItem(MYMEM_TICK, String(n));
+    summarizeMemory(true);
+  }
+  function summarizeMemory(silent) {
+    if (memBusy) return;
+    var key = chatKey();
+    if (!key) return;
+    var msgs = msgsOf(curConv()).slice(-12);
+    if (msgs.length < 4) { if (!silent) setSyncNote("还没聊几句，先不用整理。"); return; }
+    memBusy = true;
+    if (!silent) setSyncNote("正在整理记忆…");
+    var known = myMemoryText();
+    var prompt = "你是记忆整理助手。从下面的对话里提取对『以后继续相处』有用的事实："
+      + "主人的偏好、习惯、正在做的事、约定与计划、在意的人或事。最多 3 条，每条一行，"
+      + "不超过 25 字，只写事实，不写寒暄与评价，不要编号和标点前缀。"
+      + "已经记过的事实不要重复；如果全是重复或没有值得记的，只输出两个字：空。";
+    if (known) prompt += "\n\n已经记过的：\n" + known.slice(0, 800);
+    var conv = msgs.map(function (m) {
+      return (m.role === "user" ? "主人：" : "我：") + m.text;
+    }).join("\n");
+    fetch(chatBase() + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({
+        model: chatModel(),
+        messages: [{ role: "system", content: prompt }, { role: "user", content: conv }],
+        temperature: 0.2, max_tokens: 200
+      })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (data) {
+      var txt = "";
+      try { txt = String(data.choices[0].message.content || ""); } catch (e) { txt = ""; }
+      var n = addMyMemory(txt.split(/[\n；;]+/));
+      if (!silent || n) setSyncNote(n ? "记下了 " + n + " 件小事。" : "这次没有新的可记。");
+    }).catch(function () {
+      if (!silent) setSyncNote("整理记忆没成功，稍后再试。");
+    }).then(function () { memBusy = false; });
+  }
+
+  // ---------- 输入框草稿：切走、刷新都不丢 ----------
+  var DRAFT_KEY = "oc.draft";
+  function draftMap() {
+    var v = readJSON(DRAFT_KEY, {});
+    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+  }
+  function saveDraft() {
+    var el = $("chatInput");
+    if (!el) return;
+    var map = draftMap(), cid = curConv();
+    if (String(el.value || "").trim()) map[cid] = el.value;
+    else delete map[cid];
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(map));
+  }
+  function loadDraft() {
+    var el = $("chatInput");
+    if (!el) return;
+    var v = draftMap()[curConv()] || "";
+    el.value = v;
+    el.style.height = "auto";
+    if (v && el.scrollHeight) el.style.height = Math.min(96, el.scrollHeight) + "px";
+  }
+
+  // ---------- 待回传：点顶部那行能看到是哪几条 ----------
+  function describeOp(o) {
+    var t = String(o.text || "").slice(0, 16);
+    switch (o.op) {
+      case "msg": return "一条消息：" + t;
+      case "delmsg": return "删除消息";
+      case "diary": return "日记 " + (o.day || "");
+      case "agenda": return "日程：" + t;
+      case "rename": return "会话改名";
+      case "pin": return "置顶设置";
+      case "save": return "收藏设置";
+      case "del": return "删除会话";
+      case "localonly": return "仅本机设置";
+      case "persona": return "人设调整";
+      case "memory": return "记忆" + (o.act === "del" ? "删除" : "新增");
+      default: return o.op || "一条改动";
+    }
+  }
+  function openOutboxPanel() {
+    var pack;
+    try { pack = outboxPack(); } catch (e) { pack = { lines: [], ids: [] }; }
+    if (!pack.lines.length) { setSyncNote("都已同步到电脑。"); return; }
+    var plan = [["立即重推这 " + pack.lines.length + " 条", function () { pushOutbox(); }]];
+    pack.lines.slice(-8).reverse().forEach(function (raw) {
+      var o = {};
+      try { o = JSON.parse(raw) || {}; } catch (e) { o = {}; }
+      plan.push([describeOp(o), function () {
+        setSyncNote("这条会跟下次同步一起写回。");
+      }]);
+    });
+    openSheetWith("还没写回电脑", plan);
+  }
+
+  function taskLike(text) {
+    return /帮我写|写一[个份篇段]|总结|整理一下|列[个出]|方案|大纲|计划书|翻译|润色|改[写编]|分析一下|代码|文案|邮件|清单|步骤|怎么做|给我讲/.test(String(text || ""));
+  }
+
   function request(history, cid) {
     if (busy) return;
     var target = cid || curConv();
@@ -1776,8 +1917,11 @@
     busyCid = target;
     failCid = "";
     $("btnSend").disabled = true;
+    // 电脑端有任务模式，手机上也给一份：要成篇的内容就别只回两句
+    longAsk = taskLike((history || []).length ? history[history.length - 1].content : "");
     renderChat();
-    var maxTokens = (snap && snap.chat && snap.chat.max_tokens) || 300;
+    var daily = (snap && snap.chat && snap.chat.max_tokens) || 300;
+    var maxTokens = longAsk ? 1600 : Math.max(daily, 360);
     var temp = (snap && snap.chat && snap.chat.temperature);
     temp = (typeof temp === "number") ? temp : 0.8;
     var msgs = [{ role: "system", content: systemPrompt() }].concat(history || []);
@@ -1797,6 +1941,7 @@
       if (!reply) throw new Error("模型没有返回内容");
       addLocal(target, "assistant", reply);
       moodFor(reply);
+      memTick();
       schedulePush();
       if (cfg.tts && supportsTTS()) speak(reply);
     }).catch(function (err) {
@@ -1826,6 +1971,7 @@
     if (!chatKey()) { openChatSetup("先填一个 API Key（或者让电脑把密钥推上来），才能聊。"); return; }
     input.value = "";
     input.style.height = "auto";
+    saveDraft();
     var cid = curConv();
     if (quoteText) {
       text = "「" + quoteText + "」\n" + text;
@@ -2298,6 +2444,7 @@
 
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
+  $("syncAt").onclick = openOutboxPanel;      // 点顶部那行看还没写回的条目
   // 侧栏只留最常用的两个入口，其余低频操作收进「⋯」
   $("btnMore").onclick = function () {
     openSheetWith("更多", [
@@ -2401,6 +2548,9 @@
               ["24 轮（聊得久一点）", function () { setTurnCap(24); }],
               ["40 轮（最长，费用会高些）", function () { setTurnCap(40); }],
             ]);
+          }],
+          ["现在整理一下记忆（已有 " + myMemory().length + " 条）", function () {
+            summarizeMemory(false);
           }],
           ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
           ["版本信息", function () {
@@ -2913,6 +3063,7 @@
     if (!el || !("scrollHeight" in el)) return;
     el.style.height = "auto";
     el.style.height = Math.min(96, el.scrollHeight || 0) + "px";
+    saveDraft();
   });
   // 是不是还在"打字态"：输入框有焦点，或者点到的是发送/表情这类输入区按钮
   function kbShouldStay() {
@@ -2959,6 +3110,7 @@
   bindLongPress();
   syncViewport();
   renderQuote();
+  loadDraft();
   renderMood();
   if (snap) renderAll();
   if (noticeOn()) startAgendaWatch();
@@ -2984,7 +3136,8 @@
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
-    history: historyForModel, turnCap: turnCap
+    history: historyForModel, turnCap: turnCap,
+    summarize: function () { summarizeMemory(false); }, myMemory: myMemory
   };
 })();
 </script>
