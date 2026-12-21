@@ -252,6 +252,22 @@
   .actions button { flex: 1; padding: 10px; }
   .actions .primary { background: #6E90D8; border-color: #6E90D8; color: #fff; }
   .msgline { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
+  .dlg .field textarea {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFFFF;
+    border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
+    resize: none; line-height: 1.6; min-height: 96px;
+  }
+  .dlg .field textarea:focus { outline: none; border-color: var(--blue); }
+  dialog { max-height: 86vh; overflow-y: auto; }
+  /* 写日记按钮：浮在手账页右下角 */
+  .fab {
+    position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
+    z-index: 6; width: 54px; height: 54px; padding: 0; border-radius: 50%;
+    font-size: 21px; line-height: 1; color: #fff;
+    background: #6E90D8; border-color: #6E90D8;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(90,110,160,.35);
+  }
 </style>
 </head>
 <body data-tab="chat">
@@ -290,6 +306,7 @@
   </article>
   <div id="emptyState" class="foot">还没有内容</div>
   <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
+  <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
 </div>
 
 <!-- 聊天 -->
@@ -385,6 +402,21 @@
   </div>
 </dialog>
 
+<dialog id="diaryEdit">
+  <div class="dlg">
+    <h2 id="diaryDate">写今天的日记</h2>
+    <p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p>
+    <div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div>
+    <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…"></textarea></div>
+    <div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div>
+    <div class="msgline" id="diaryMsg"></div>
+    <div class="actions">
+      <button id="btnDiaryCancel">取消</button>
+      <button id="btnDiarySave" class="primary">保存</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="confirm">
   <div class="dlg">
     <h2 id="confirmTitle">确定吗？</h2>
@@ -411,7 +443,7 @@
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v11";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v12";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
@@ -564,15 +596,76 @@
     } else if (made) {
       text.push("电脑写于 " + made);
     }
+    var pend = 0;
+    try { pend = outboxPack().lines.length; } catch (e) { pend = 0; }
+    if (pend) text.push("待回传 " + pend);
     text.push("页面 " + PAGE_VER);
     $("syncAt").textContent = text.join(" · ");
     $("drawerVer").textContent = "页面 " + PAGE_VER + " · " +
       (made ? "电脑写于 " + made + " · " : "") +
-      ((snap.threads && snap.threads.length) ? "电脑 " + snap.threads.length + " 段会话" : "只有手机手账");
+      ((snap.threads && snap.threads.length) ? "电脑 " + snap.threads.length + " 段会话" : "只有手机手账") +
+      " · " + displayMode();
+  }
+
+  // 桌面图标打开（standalone）和浏览器标签的键盘行为不一样，这里标出来好排查
+  function displayMode() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return "独立应用";
+      if (window.navigator && window.navigator.standalone) return "独立应用";
+    } catch (e) { /* 忽略 */ }
+    return "浏览器";
   }
 
   function renderAll() {
     renderMeta(); renderChips(); renderDay(); renderConvList(); renderChat();
+  }
+
+  // ---------- 写日记 ----------
+  var diaryDay = "";
+  function openDiaryEdit() {
+    var days = (snap && snap.days) || [];
+    var d = days[picked] || {};
+    diaryDay = d.date || todayStr();
+    var parts = diaryDay.split("-");
+    $("diaryDate").textContent = "写 " + (parts[1] || "") + " 月 " +
+      (parts[2] || "") + " 日的日记";
+    $("fDiaryTitle").value = d.highlight || "";
+    $("fDiaryNote").value = d.note || "";
+    $("fDiaryTags").value = d.tags || "";
+    $("diaryMsg").textContent = "";
+    if (!$("diaryEdit").open) $("diaryEdit").showModal();
+  }
+
+  function saveDiary() {
+    var title = String($("fDiaryTitle").value || "").trim();
+    var note = String($("fDiaryNote").value || "").trim();
+    var tags = String($("fDiaryTags").value || "").trim();
+    if (!title && !note) {
+      $("diaryMsg").textContent = "至少写一句标题或正文。";
+      return;
+    }
+    var day = diaryDay || todayStr();
+    // 先改本机缓存的快照，切回手账页立刻能看到
+    if (snap) {
+      snap.days = snap.days || [];
+      var hit = null;
+      for (var i = 0; i < snap.days.length; i++) {
+        if (snap.days[i] && snap.days[i].date === day) { hit = snap.days[i]; break; }
+      }
+      if (!hit) {
+        hit = { date: day, weekday: "", summary: "", life: [], stats: {} };
+        snap.days.unshift(hit);
+        picked = 0;
+      }
+      hit.highlight = title;
+      hit.note = note;
+      hit.tags = tags;
+      localStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+    }
+    queueOp("diary", { day: day, title: title, note: note, tags: tags });
+    $("diaryEdit").close();
+    renderAll();
+    banner("日记已保存，正在写回电脑。");
   }
 
   // ---------- 本地消息仓库（多会话）----------
@@ -727,7 +820,7 @@
     var line = { id: uid(), op: op };
     if (extra) {
       Object.keys(extra).forEach(function (k) {
-        if (extra[k] != null && extra[k] !== "") line[k] = extra[k];
+        if (extra[k] !== undefined) line[k] = extra[k];
       });
     }
     ops.push(line);
@@ -1068,6 +1161,7 @@
     addLocal(cid, "user", text);
     renderChat();
     renderConvList();
+    renderMeta();
     schedulePush();
     request(historyForModel(cid), cid);
   }
@@ -1398,6 +1492,9 @@
       if (o.title) line.title = o.title;
       if (o.mid) line.mid = o.mid;
       if (typeof o.on === "boolean") line.on = o.on;
+      if (o.day) line.day = o.day;
+      if (o.note !== undefined) line.note = o.note;
+      if (o.tags !== undefined) line.tags = o.tags;
       lines.push(JSON.stringify(line));
       ids.push(o.id);
     });
@@ -1444,6 +1541,7 @@
       });
       localStorage.setItem(OPS_KEY, JSON.stringify(left));
       setSyncNote("已写回电脑 " + pack.lines.length + " 条。");
+      renderMeta();
       setTimeout(function () { sync(false); }, 2500);
     }).catch(function (err) {
       setSyncNote("还没写进电脑（" + err.message + "），稍后会自动重试。");
@@ -1507,6 +1605,9 @@
 
   $("btnExport").onclick = function () { closeDrawer(); exportConv(); };
   $("btnChatCfg").onclick = function () { closeDrawer(); openChatSetup(""); };
+  $("btnDiaryEdit").onclick = openDiaryEdit;
+  $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
+  $("btnDiarySave").onclick = saveDiary;
   $("quoteCancel").onclick = function () { quoteText = ""; renderQuote(); };
   $("btnPickCancel").onclick = endPick;
   $("btnPickDel").onclick = deletePicked;
@@ -1606,14 +1707,29 @@
     return (Date.now() - t) > sec * 1000;
   }
 
-  // 可见高度：键盘弹出时 visualViewport 会缩小，聊天页跟着缩，输入框才不会被顶出屏幕
+  // 可见高度：键盘弹出时可视区会变小，聊天页跟着缩，输入框才不会被顶出屏幕。
+  // 平时不写像素值，交给 100dvh——桌面图标（独立应用）里有时拿不到 resize 事件，
+  // 写死像素反而会把输入框留在屏幕外。
   function syncViewport() {
-    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-    if (h > 0) document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+    var vv = window.visualViewport;
+    var h = vv ? Math.round(vv.height) : 0;
+    var full = window.innerHeight || 0;
+    var root = document.documentElement;
+    if (h > 0 && full > 0 && h < full - 60) root.style.setProperty("--vvh", h + "px");
+    else root.style.removeProperty("--vvh");
   }
   function scrollLogToEnd() {
     var log = $("chatLog");
     if (log) log.scrollTop = log.scrollHeight;
+  }
+  // 键盘弹出/收起时补几次，别指望只来一次事件
+  function syncViewportSoon() {
+    [0, 120, 320, 700].forEach(function (ms) {
+      setTimeout(function () {
+        syncViewport();
+        if (ms >= 320) scrollLogToEnd();
+      }, ms);
+    });
   }
   window.addEventListener("resize", syncViewport);
   window.addEventListener("orientationchange", function () {
@@ -1625,10 +1741,17 @@
   }
   $("chatInput").addEventListener("focus", function () {
     document.body.classList.add("typing");
-    setTimeout(function () { syncViewport(); scrollLogToEnd(); }, 260);
+    syncViewportSoon();
+    var input = $("chatInput");
+    setTimeout(function () {
+      try { input.scrollIntoView({ block: "end", behavior: "smooth" }); }
+      catch (e) { scrollLogToEnd(); }
+      scrollLogToEnd();
+    }, 320);
   });
   $("chatInput").addEventListener("blur", function () {
     document.body.classList.remove("typing");
+    syncViewportSoon();
   });
 
   document.addEventListener("visibilitychange", function () {
