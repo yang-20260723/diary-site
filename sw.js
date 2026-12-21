@@ -25,7 +25,8 @@ self.addEventListener("fetch", (event) => {
   // 页面导航先联网：改了页面手机上马上能看到，断网才退回缓存
   if (event.request.mode === "navigate" || accept.includes("text/html")) {
     event.respondWith(
-      fetch(event.request).then((res) => {
+      // no-store：绕开 WebView / GitHub Pages 的 HTTP 缓存，改完页面能立刻看到
+      fetch(event.request, { cache: "no-store" }).then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((cache) => cache.put("index.html", copy));
         return res;
