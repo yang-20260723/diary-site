@@ -635,11 +635,16 @@
       " · " + displayMode();
   }
 
-  // 桌面图标打开（standalone）和浏览器标签的键盘行为不一样，这里标出来好排查
+  // 桌面图标打开（独立应用）和浏览器标签的键盘行为不一样，这里标出来好排查
   function displayMode() {
     try {
-      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return "独立应用";
+      if (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches ||
+          window.matchMedia("(display-mode: minimal-ui)").matches ||
+          window.matchMedia("(display-mode: fullscreen)").matches)) return "独立应用";
       if (window.navigator && window.navigator.standalone) return "独立应用";
+      // 小米浏览器的网页应用不报 display-mode，用窗口和可视区高度差粗判（没有地址栏就差得很少）
+      var oh = window.outerHeight || 0, ih = window.innerHeight || 0;
+      if (oh > 0 && ih > 0 && Math.abs(oh - ih) < 40) return "独立应用";
     } catch (e) { /* 忽略 */ }
     return "浏览器";
   }
