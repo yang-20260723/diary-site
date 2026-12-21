@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -143,7 +143,7 @@
     flex: 1 1 auto; min-height: 0; overflow: hidden;
   }
   /* 桌面图标（独立应用）里键盘弹出时窗口不缩，只能按经验值把聊天区抬起来 */
-  body.kbfix #viewChat { padding-bottom: var(--kb, 300px); }
+  body.kbfix #viewChat { padding-bottom: var(--kb, 300px); transition: padding-bottom .16s ease; }
   body.kbfix[data-tab="chat"] { overflow: hidden; }
   body.kbfix dialog { max-height: calc(100dvh - var(--kb, 300px) - 24px); }
   .chatTop { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; flex: 0 0 auto; }
@@ -186,10 +186,15 @@
   .composer textarea:focus { outline: none; border-color: var(--blue); }
   .send { padding: 12px 17px; border-radius: 14px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
   .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
-  /* 键盘收起来但布局还抬着时，这个按钮一键恢复 */
-  .kbReset { display: none; flex: 0 0 auto; width: 34px; height: 46px; padding: 0;
-    border-radius: 12px; font-size: 15px; color: var(--ink2); }
-  body.kbfix .kbReset { display: flex; align-items: center; justify-content: center; }
+  /* 键盘收起后布局没复位时的兜底：不管在哪一页、哪个弹窗，点一下都能回来 */
+  #kbPill {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--kb, 300px) + 10px); z-index: 40;
+    padding: 7px 15px; border-radius: 999px; font-size: 12px;
+    background: rgba(74, 66, 56, .88); color: #fff;
+    box-shadow: 0 6px 18px rgba(60, 50, 40, .28);
+  }
+  body.kbfix #kbPill { display: block; }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -310,7 +315,7 @@
     resize: none; line-height: 1.6; min-height: 96px;
   }
   .dlg .field textarea:focus { outline: none; border-color: var(--blue); }
-  dialog { max-height: 86vh; overflow-y: auto; }
+  dialog { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   /* 写日记按钮：浮在手账页右下角 */
   .fab {
     position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
@@ -373,6 +378,7 @@
   <div id="emptyState" class="foot">还没有内容</div>
   <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
+  <button id="kbPill">⌄ 收起键盘</button>
 </div>
 
 <!-- 聊天 -->
@@ -389,7 +395,6 @@
   </div>
   <div class="quick" id="quickRow"></div>
   <div class="composer">
-    <button id="kbReset" class="kbReset" aria-label="收起">⌄</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -552,7 +557,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v19";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v20";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -566,6 +571,7 @@
   function openDlg(id) {
     var d = $(id);
     if (!d) return;
+    clearKbFix();          // 弹窗一律从"干净布局"开始，别继承上一处的抬起状态
     if (!d.open) d.showModal();
     try {
       var ae = document.activeElement;
@@ -693,11 +699,48 @@
     d.setDate(d.getDate() + delta);
     setDate(localDay(d));
   }
+  // 这周/这月里"有记录"的天数，顺手告诉你要不要补日记
+  function hasRecord(d) {
+    if (!d) return false;
+    if (d.summary || d.highlight || d.note) return true;
+    if ((d.life || []).length) return true;
+    return !!d.chat;
+  }
+  function rangeStats(kind) {
+    var parts = String(currentDate()).split("-");
+    var y = Number(parts[0]), mo = Number(parts[1]) - 1, dnum = Number(parts[2]);
+    var from, to, total;
+    if (kind === "week") {
+      var base = new Date(y, mo, dnum);
+      var monday = new Date(y, mo, dnum);
+      monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+      from = localDay(monday);
+      var sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      to = localDay(sunday);
+      total = 7;
+    } else {
+      from = y + "-" + pad(mo + 1) + "-01";
+      to = localDay(new Date(y, mo + 1, 0));
+      total = Number(to.slice(8, 10));
+    }
+    var hit = 0;
+    ((snap && snap.days) || []).forEach(function (x) {
+      if (!x || !x.date) return;
+      if (x.date >= from && x.date <= to && hasRecord(x)) hit++;
+    });
+    return { from: from, to: to, hit: hit, total: total };
+  }
   function renderDateBar() {
     var day = currentDate();
     var parts = day.split("-");
     $("btnPickDate").textContent = (parts[0] || "") + "/" + (parts[1] || "") + "/" +
       (parts[2] || "") + " " + weekdayOf(day) + (day === todayStr() ? "（今天）" : "");
+    var wk = rangeStats("week"), mn = rangeStats("month");
+    $("btnThisWeek").textContent = "本周 " + wk.hit + "/" + wk.total;
+    $("btnThisMonth").textContent = "本月 " + mn.hit + "/" + mn.total;
+    $("btnThisWeek").title = wk.from + " ~ " + wk.to + " 有 " + wk.hit + " 天记录";
+    $("btnThisMonth").title = mn.from + " ~ " + mn.to + " 有 " + mn.hit + " 天记录";
   }
 
   function renderChips() {
@@ -762,6 +805,14 @@
     $("emptyState").hidden = true;
   }
 
+  function fmtAt(iso) {
+    try {
+      var d = new Date(iso);
+      return (d.getMonth() + 1) + "/" + d.getDate() + " " +
+        pad(d.getHours()) + ":" + pad(d.getMinutes());
+    } catch (e) { return ""; }
+  }
+
   function renderMeta() {
     if (!snap) { $("syncAt").textContent = "还没同步"; return; }
     $("petName").textContent = (snap.char && snap.char.name) || "银";
@@ -769,9 +820,7 @@
     var made = snap.generated_at || "";
     var text = [];
     if (at) {
-      var d = new Date(at);
-      text.push("已同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
-        pad(d.getHours()) + ":" + pad(d.getMinutes()));
+      text.push("已同步 " + fmtAt(at));
     } else if (made) {
       text.push("电脑写于 " + made);
     }
@@ -1369,8 +1418,8 @@
     if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
     out.push("语气：回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]），"
       + owner + "那边会把它换成对应的小表情。");
-    out.push("表情：大约每两三句里，可以在句尾自然地带一个贴切的表情符号（如 😊 ☺️ 🥺 🤍），"
-      + "不要每句都加，也不要一次堆好几个。");
+    out.push("表情：大约每两三句里，可以在句尾自然地带一个贴切的表情符号（如 😊 ☺️ 🥺 🤍）"
+      + "或颜文字（如 (｡•́︿•̀｡)、(๑´ω`๑)），不要每句都加，也不要一次堆好几个。");
     return out.join("\n");
   }
 
@@ -1916,7 +1965,20 @@
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
   $("btnRefresh2").onclick = function () { closeDrawer(); sync(true); };
-  $("btnGear").onclick = function () { openSetup(""); };
+  $("btnGear").onclick = function () {
+    var at = localStorage.getItem(AT_KEY) || "";
+    openSheetWith("设置", [
+      ["立即同步一次", function () { sync(true); }],
+      ["角色与记忆", function () { openPersona(); }],
+      ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
+      ["给这天加一条日程", function () { openAgendaAdd(); }],
+      ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
+      ["关于这页", function () {
+        banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
+          " · 手账来自电脑桌宠");
+      }],
+    ]);
+  };
   $("btnDrawer").onclick = openDrawer;
   $("drawerMask").onclick = closeDrawer;
   $("btnNewConv").onclick = newConv;
@@ -2029,11 +2091,33 @@
     var p = String(currentDate()).split("-");
     setDate(p[0] + "-" + p[1] + "-01");                // 跳到本月 1 号
   };
-  $("kbReset").onclick = function () {
-    clearKbFix();
-    try { $("chatInput").blur(); } catch (e) { /* 忽略 */ }
-    scrollLogToEnd();
-  };
+  $("kbPill").onclick = dropKbFix;
+  // 弹窗里的输入框：抬起来 + 把焦点拉到可见区中间
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA")) return;
+    if (!t.closest || !t.closest("dialog")) return;      // 聊天输入框走另一套
+    setTimeout(function () {
+      applyKbFix();
+      try { t.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      catch (err) { /* 忽略 */ }
+    }, 260);
+  });
+  // 划聊天记录 = 在看消息，顺手把抬起复位（千万别在刚抬起那一瞬误判）
+  (function () {
+    var log = $("chatLog"), last = 0;
+    if (!log || !log.addEventListener) return;
+    log.addEventListener("scroll", function () {
+      if (!document.body.classList.contains("kbfix")) { last = log.scrollTop; return; }
+      if (Date.now() - kbFixAt < 800) { last = log.scrollTop; return; }
+      if (Math.abs(log.scrollTop - last) > 12) clearKbFix();
+      last = log.scrollTop;
+    });
+  })();
+  Array.prototype.forEach.call(document.querySelectorAll("dialog"), function (d) {
+    d.addEventListener("close", clearKbFix);
+    d.addEventListener("cancel", clearKbFix);
+  });
   $("btnPickDate").onclick = function () {
     var el = $("fJumpDate");
     el.value = currentDate();
@@ -2200,16 +2284,27 @@
     var ih = window.innerHeight || 800;
     return Math.round(Math.min(420, Math.max(260, ih * 0.4)));
   }
+  var kbFixAt = 0;
   function applyKbFix() {
     var vv = window.visualViewport;
     if (vv && fullVvh && fullVvh - Math.round(vv.height) > 60) return;  // 量得到就不用猜
     document.documentElement.style.setProperty("--kb", guessKeyboard() + "px");
     document.body.classList.add("kbfix");
+    kbFixAt = Date.now();
     scrollLogToEnd();
   }
   function clearKbFix() {
     document.body.classList.remove("kbfix");
     document.documentElement.style.removeProperty("--kb");
+  }
+  // 手动兜底：收键盘 + 复位布局
+  function dropKbFix() {
+    clearKbFix();
+    var ae = document.activeElement;
+    if (ae && typeof ae.blur === "function") {
+      try { ae.blur(); } catch (e) { /* 忽略 */ }
+    }
+    scrollLogToEnd();
   }
   function scrollLogToEnd() {
     var log = $("chatLog");
