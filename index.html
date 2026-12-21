@@ -120,6 +120,28 @@
   .conv p { margin: 2px 0; font-size: 13px; color: #6B6252; }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
+  /* ---- 表情快捷键 / 长按操作 ---- */
+  .quick { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+  .quick::-webkit-scrollbar { display: none; }
+  .quick button { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 12px; }
+  .msg .bubble { position: relative; }
+  .sheet {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end;
+    background: rgba(60, 55, 45, .28);
+  }
+  .sheet[hidden] { display: none; }
+  .sheetCard {
+    width: 100%; background: var(--paper); border-radius: 18px 18px 0 0;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(80, 70, 55, .18);
+  }
+  .sheetCard h5 { margin: 4px 8px 10px; font-size: 12px; font-weight: 500; color: var(--ink3); }
+  .sheetCard button {
+    display: block; width: 100%; text-align: left; padding: 12px 14px;
+    margin-bottom: 6px; font-size: 15px; border-radius: 12px;
+  }
+  .sheetCard .cancel { text-align: center; color: var(--ink2); margin-bottom: 0; }
+
   dialog {
     border: none; border-radius: 18px; padding: 0; width: min(94vw, 420px);
     background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(80, 70, 55, .25);
@@ -186,12 +208,21 @@
     <summary>电脑那边最近的聊天（只读）</summary>
     <div id="deskConvs"></div>
   </details>
+  <div class="quick" id="quickRow"></div>
   <div class="composer">
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
   <div class="foot">
     <button id="btnChatCfg" style="font-size:11px;padding:3px 10px;">聊天设置</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetCard">
+    <h5 id="sheetTitle">这条消息</h5>
+    <div id="sheetBtns"></div>
+    <button class="cancel" id="sheetCancel">取消</button>
   </div>
 </div>
 
@@ -218,6 +249,9 @@
     <div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#8D7C60;margin:2px 0 4px;">
+      <input type="checkbox" id="fTts"> 自动朗读回复（用手机自带语音）
+    </label>
     <div class="msgline" id="chatMsg"></div>
     <div class="actions">
       <button id="btnChatCancel">取消</button>
@@ -233,7 +267,10 @@
   var SNAP_KEY = "oc.handbook.snap";
   var AT_KEY = "oc.handbook.at";
   var CHAT_KEY = "oc.handbook.chat";
+  var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
+  var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
+  var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
   function $(id) { return document.getElementById(id); }
   function readJSON(key, fallback) {
@@ -411,6 +448,37 @@
     saveItems(items);
   }
 
+  // 本地所有天 + 电脑回传的线程合并成一条时间线；按 (角色, 秒级时间, 正文) 去重，
+  // 所以手机自己发过、电脑又回传回来的那条不会出现两次。
+  function allLocalItems() {
+    var store = chatStore(), out = [];
+    Object.keys(store).sort().forEach(function (day) {
+      (store[day] || []).forEach(function (m) {
+        if (m && m.id && m.text) out.push(m);
+      });
+    });
+    return out;
+  }
+  function itemKey(m) {
+    return String(m.role || "") + "|" + Math.round(Number(m.ts) || 0) + "|" +
+      String(m.text || "").slice(0, 60);
+  }
+  function hiddenMap() { return readJSON(HIDE_KEY, {}); }
+  function mergedItems() {
+    var hide = hiddenMap(), seen = {}, out = [];
+    function put(m) {
+      if (!m || !m.text) return;
+      var k = itemKey(m);
+      if (seen[k] || hide[k]) return;
+      seen[k] = 1;
+      out.push(m);
+    }
+    allLocalItems().forEach(put);
+    ((snap && snap.thread) || []).forEach(put);
+    out.sort(function (a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+    return out.slice(-120);
+  }
+
   function systemPrompt() {
     var c = (snap && snap.char) || {};
     var p = c.persona || {};
@@ -450,6 +518,8 @@
       out.push("你今天自己做过的小事（可以自然带到话题里，不必全部说出来）：\n"
         + life.map(function (x) { return "- " + x.text; }).join("\n"));
     }
+    var mem = String((snap && snap.memory) || "").trim();
+    if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
     out.push("回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]）控制语气，"
       + "标签不会显示给" + owner + "。");
     return out.join("\n");
@@ -461,13 +531,14 @@
 
   function renderChat() {
     var log = $("chatLog");
-    var items = todayItems();
+    var items = mergedItems();
     var html = items.map(function (m) {
       var who = m.role === "user" ? "me" : "pet";
-      return '<div class="msg ' + who + '"><div class="bubble">' + esc(m.text) + "</div></div>";
+      return '<div class="msg ' + who + '" data-key="' + esc(itemKey(m)) + '">' +
+        '<div class="bubble">' + esc(m.text) + "</div></div>";
     }).join("");
     if (!items.length) {
-      html = '<div class="msg sys"><div class="bubble">今天还没说话。说一句试试？</div></div>';
+      html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
     }
     if (busy) {
       html += '<div class="msg pet"><div class="bubble">…</div></div>';
@@ -484,25 +555,23 @@
   function chatModel() {
     return (cfg.apiModel || (snap && snap.chat && snap.chat.model) || "deepseek-chat").trim();
   }
+  function turnLimit() {
+    return (snap && snap.chat && snap.chat.context_turns) || 8;
+  }
+  function historyForModel() {
+    return mergedItems().slice(-turnLimit() * 2).map(function (m) {
+      return { role: m.role === "user" ? "user" : "assistant", content: m.text };
+    });
+  }
 
-  function sendChat() {
-    var input = $("chatInput");
-    var text = input.value.trim();
-    if (!text || busy) return;
+  function request(history) {
+    if (busy) return;
     if (!cfg.apiKey) { openChatSetup("先填一个 API Key，才能聊。"); return; }
-    input.value = "";
-    pushMsg("user", text);
     busy = true;
     $("btnSend").disabled = true;
     renderChat();
-
-    var turns = (snap && snap.chat && snap.chat.context_turns) || 8;
     var maxTokens = (snap && snap.chat && snap.chat.max_tokens) || 300;
-    var msgs = [{ role: "system", content: systemPrompt() }];
-    todayItems().slice(-turns * 2).forEach(function (m) {
-      msgs.push({ role: m.role, content: m.text });
-    });
-
+    var msgs = [{ role: "system", content: systemPrompt() }].concat(history || []);
     fetch(chatBase() + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.apiKey },
@@ -519,6 +588,7 @@
       if (!reply) throw new Error("模型没有返回内容");
       pushMsg("assistant", reply);
       schedulePush();
+      if (cfg.tts) speak(reply);
     }).catch(function (err) {
       pushMsg("assistant", "（没能连上模型：" + err.message + "）");
     }).then(function () {
@@ -528,10 +598,148 @@
     });
   }
 
+  function sendChat() {
+    var input = $("chatInput");
+    var text = input.value.trim();
+    if (!text || busy) return;
+    if (!cfg.apiKey) { openChatSetup("先填一个 API Key，才能聊。"); return; }
+    input.value = "";
+    input.style.height = "auto";
+    pushMsg("user", text);
+    request(historyForModel());
+  }
+
+  // 重新生成：把这条回复在本机隐藏，然后拿它之前的历史再问一次
+  function regenerate(old) {
+    hideItem(old, true);
+    var history = historyForModel();
+    if (!history.length) return;
+    request(history);
+  }
+
+  // ---------- 朗读 / 复制 / 长按操作 ----------
+  function supportsTTS() { return typeof window.speechSynthesis !== "undefined"; }
+  function speak(text) {
+    if (!supportsTTS()) return;
+    var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "");
+    if (!body) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(body);
+      u.lang = "zh-CN";
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* 手机不支持就安静跳过 */ }
+  }
+
+  function copyText(text) {
+    var body = String(text || "");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(body).then(function () {
+        setSyncNote("已复制。");
+      }).catch(function () { legacyCopy(body); });
+    } else {
+      legacyCopy(body);
+    }
+  }
+  function legacyCopy(body) {
+    var ta = document.createElement("textarea");
+    ta.value = body;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); setSyncNote("已复制。"); }
+    catch (e) { setSyncNote("复制失败，长按气泡手动选字吧。"); }
+    document.body.removeChild(ta);
+  }
+
+  function hideItem(m, silent) {
+    if (!m) return;
+    var hide = hiddenMap();
+    hide[itemKey(m)] = 1;
+    localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+    renderChat();
+    if (!silent) setSyncNote("只在实机上隐藏了这一条，电脑那边还在。");
+  }
+
+  function openSheet(m) {
+    if (!m) return;
+    pressItem = m;
+    var items = mergedItems();
+    var last = items.length ? items[items.length - 1] : null;
+    var isLastPet = m.role !== "user" && last && itemKey(last) === itemKey(m);
+    var plan = [["复制", function () { copyText(m.text); }]];
+    if (supportsTTS()) plan.push(["朗读", function () { speak(m.text); }]);
+    if (m.role === "user") {
+      plan.push(["回填到输入框", function () {
+        var input = $("chatInput");
+        input.value = m.text;
+        input.focus();
+      }]);
+    } else if (isLastPet) {
+      plan.push(["重新生成这条", function () { regenerate(m); }]);
+    }
+    plan.push(["只在本机隐藏", function () { hideItem(m, false); }]);
+    var box = $("sheetBtns");
+    box.innerHTML = "";
+    plan.forEach(function (kv) {
+      var b = document.createElement("button");
+      b.textContent = kv[0];
+      b.onclick = function () { $("sheet").hidden = true; kv[1](); };
+      box.appendChild(b);
+    });
+    $("sheetTitle").textContent = m.role === "user" ? "你说的" : "他说的";
+    $("sheet").hidden = false;
+  }
+
+  function bindLongPress() {
+    var log = $("chatLog");
+    log.addEventListener("pointerdown", function (e) {
+      var node = e.target && e.target.closest ? e.target.closest(".msg[data-key]") : null;
+      if (!node) return;
+      pressX = e.clientX;
+      pressY = e.clientY;
+      pressItem = null;
+      clearTimeout(pressTimer);
+      var key = node.getAttribute("data-key");
+      pressTimer = setTimeout(function () {
+        var items = mergedItems();
+        for (var i = items.length - 1; i >= 0; i--) {
+          if (itemKey(items[i]) === key) { openSheet(items[i]); break; }
+        }
+      }, 460);
+    });
+    log.addEventListener("pointerup", function () { clearTimeout(pressTimer); });
+    log.addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
+    log.addEventListener("pointermove", function (e) {
+      if (Math.abs(e.clientX - pressX) > 10 || Math.abs(e.clientY - pressY) > 10) {
+        clearTimeout(pressTimer);
+      }
+    });
+  }
+
+  var QUICK_EMOJI = ["😊", "🥺", "😳", "😴", "😤", "🤍", "🌸", "🍮", "☕", "🌙", "✨", "🫧"];
+  function renderQuick() {
+    var box = $("quickRow");
+    box.innerHTML = "";
+    QUICK_EMOJI.forEach(function (icon) {
+      var b = document.createElement("button");
+      b.textContent = icon;
+      b.onclick = function () {
+        var input = $("chatInput");
+        input.value = (input.value || "") + icon;
+        input.focus();
+      };
+      box.appendChild(b);
+    });
+  }
+
   function openChatSetup(message) {
     $("fBase").value = cfg.apiBase || ((snap && snap.chat && snap.chat.base_url) || "");
     $("fModel").value = cfg.apiModel || ((snap && snap.chat && snap.chat.model) || "");
     $("fKey").value = cfg.apiKey || "";
+    $("fTts").checked = !!cfg.tts;
     $("chatMsg").textContent = message || "";
     if (!$("chatSetup").open) $("chatSetup").showModal();
   }
@@ -554,10 +762,22 @@
 
   function setSyncNote(text) { $("syncNote").textContent = text || ""; }
 
+  function sentMap() { return readJSON(SENT_KEY, {}); }
+  function markSent(items) {
+    var sm = sentMap(), now = Math.floor(Date.now() / 1000);
+    items.forEach(function (m) { sm[m.id] = now; });
+    Object.keys(sm).forEach(function (k) {
+      if (Number(sm[k]) < now - 7 * 86400) delete sm[k];
+    });
+    localStorage.setItem(SENT_KEY, JSON.stringify(sm));
+  }
+
   function pushOutbox() {
     if (!cfg.owner || !cfg.repo || !cfg.token) return;
-    var items = todayItems();
-    if (!items.length) return;
+    var sm = sentMap();
+    // 只推还没写进电脑的增量：电脑删掉 outbox 后也不会被整份重写
+    var items = allLocalItems().filter(function (m) { return m.id && !sm[m.id]; });
+    if (!items.length) { setSyncNote("都已同步到电脑。"); return; }
     var body = items.map(function (m) {
       return JSON.stringify({ id: m.id, role: m.role, text: m.text, ts: m.ts });
     }).join("\n") + "\n";
@@ -588,12 +808,14 @@
       });
     }).then(function (res) {
       if (!res || !res.ok) throw new Error("写入失败 HTTP " + (res ? res.status : "?"));
-      setSyncNote("已写入电脑，等他开电脑后会并进日记。");
+      markSent(items);
+      setSyncNote("已写入电脑 " + items.length + " 条，等他开电脑后并进「手机手账」。");
     }).catch(function (err) {
       setSyncNote("还没写进电脑（" + err.message + "），稍后会自动重试。");
       schedulePush();
     });
   }
+
 
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
@@ -621,9 +843,14 @@
     cfg.apiBase = $("fBase").value.trim();
     cfg.apiModel = $("fModel").value.trim();
     cfg.apiKey = $("fKey").value.trim();
+    cfg.tts = $("fTts").checked;
     saveCfg();
     $("chatSetup").close();
     setSyncNote(cfg.apiKey ? "聊天已就绪。" : "还没填 API Key。");
+  };
+  $("sheetCancel").onclick = function () { $("sheet").hidden = true; };
+  $("sheet").onclick = function (e) {
+    if (e.target === $("sheet")) $("sheet").hidden = true;
   };
 
   $("btnSend").onclick = sendChat;
@@ -649,16 +876,28 @@
     $("tabChat").classList.add("on");
     $("tabDiary").classList.remove("on");
     renderChat();
+    if (staleSync(45)) sync(false);
   };
 
+  function staleSync(sec) {
+    var at = localStorage.getItem(AT_KEY);
+    if (!at) return true;
+    var t = Date.parse(at);
+    if (!t) return true;
+    return (Date.now() - t) > sec * 1000;
+  }
+
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") pushOutbox();
+    if (document.visibilityState === "hidden") { pushOutbox(); return; }
+    if (staleSync(60)) sync(false);
   });
   window.addEventListener("pagehide", function () { pushOutbox(); });
 
   // ---------- 启动 ----------
   loadCfg();
   snap = readJSON(SNAP_KEY, null);
+  renderQuick();
+  bindLongPress();
   if (snap) renderAll();
   if (!cfg.token) openSetup("");
   else sync(false);
