@@ -615,7 +615,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v33";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v34";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -1547,8 +1547,7 @@
     if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
     out.push("语气：可以在最开头给 0–1 个方括号标签（如 [smile][shy][nod][soft]）示意语气，"
       + "不必每条都给。");
-    out.push("表情：大多数回复不要带任何表情符号。隔几条可以偶尔在句尾放一个颜文字"
-      + "（如 (｡•́︿•̀｡)、(๑´ω`๑)、(´・ω・`)），一次最多一个，别堆。");
+    out.push("表情：正文里不要自己写 emoji 或颜文字，手机那边会按这句话的情绪统一配一个。");
     return out.join("\n");
   }
 
@@ -1561,40 +1560,88 @@
     smile: "😊", shy: "☺️", surprise: "😳", angry: "😣", blink: "😉",
     nod: "😌", tilt: "🙂", bow: "🙇", soft: "🤍", serious: "😶"
   };
-  // 颜文字也一样，按标签配一个贴近语气的
   var KAO_BY_TAG = {
     smile: "(๑´ω`๑)", shy: "(⁄ ⁄•⁄ω⁄•⁄ ⁄)", surprise: "(⊙_⊙)", angry: "(￣^￣)",
     blink: "(๑•̀ㅂ•́)و", nod: "(´｡• ᵕ •｡`)", tilt: "(・_・;)", bow: "m(_ _)m",
     soft: "(｡•́︿•̀｡)", serious: "(￣ω￣;)"
   };
-  var KAO_PLAIN = ["(๑´ω`๑)", "(´・ω・`)", "(´▽`ʃ♡ƪ)", "(・ω・)"];
-  var HAS_FACE = /[\uD83C-\uDBFF][\uDC00-\uDFFF]/;   // 正文自带 emoji 就不补
+  var HAS_FACE = /[\uD83C-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]/;  // 正文自带表情就不补
+  // 按正文算一个稳定的散列（FNV-1a）：同一条永远同一个结果，不用随机数
   function hashOf(s) {
-    var h = 0;
-    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    return Math.abs(h);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h;
+  }
+  // 一条回复最多挂一个表情：先把句子归到某类情绪，再从这一类的素材里挑
+  var FACE_SET = {
+    happy:    { kao: ["(๑´ω`๑)", "(◕‿◕)", "ヽ(•‿•)ノ"], emoji: ["🌸", "✨"] },
+    shy:      { kao: ["(⁄ ⁄•⁄ω⁄•⁄ ⁄)", "(〃▽〃)"], emoji: ["☺️", "🤍"] },
+    hurt:     { kao: ["(｡•́︿•̀｡)", "(╥﹏╥)"], emoji: ["🥺"] },
+    pout:     { kao: ["(￣^￣)", "(๑•̀ㅂ•́)و"], emoji: ["😤"] },
+    sleepy:   { kao: ["(´-ω-`)", "(－_－)"], emoji: ["🌙", "😴"] },
+    care:     { kao: ["(´｡• ᵕ •｡`)", "(・∀・)"], emoji: ["☕", "🤍"] },
+    surprise: { kao: ["(⊙_⊙)", "Σ(°△°)"], emoji: ["😳"] },
+    comfort:  { kao: ["(っ´ω`)っ", "(´･ω･`)"], emoji: ["🤍"] },
+    serious:  { kao: ["(￣ω￣;)", "(・_・;)"], emoji: ["😶"] },
+    thanks:   { kao: ["(´▽`ʃ♡ƪ)", "m(_ _)m"], emoji: ["🤍"] },
+    miss:     { kao: ["(´・ω・`)", "(๑´ω`๑)"], emoji: ["🥺", "🌙"] },
+  };
+  var FACE_DEFAULT = { kao: ["(´・ω・`)"], emoji: ["🤍"] };
+  // 放前面的更具体，先命中先赢
+  var FACE_RULES = [
+    ["sleepy", /晚安|睡觉|好困|犯困|熬夜|打哈欠|做梦|睡着了/],
+    ["miss", /想你|想见你|等你回来|别走|陪陪我|要抱/],
+    ["shy", /害羞|脸红|不好意思|别夸|害臊/],
+    ["hurt", /对不起|抱歉|难过|委屈|想哭|失落/],
+    ["thanks", /谢谢|多谢|辛苦了|麻烦你了/],
+    ["comfort", /没事的|别怕|我在呢|慢慢来|会好的|不怪你|别担心/],
+    ["pout", /哼|才不|讨厌|不理你|生气了|坏蛋/],
+    ["surprise", /真的吗|竟然|居然|没想到|诶|哇/],
+    ["happy", /开心|高兴|喜欢|太好了|好耶|幸福|哈哈|笑死/],
+    ["care", /吃点|喝水|休息|注意身体|多穿|早点睡|别太累|记得吃饭/],
+    ["serious", /一定要|好好|认真|记住/],
+  ];
+  var lastFace = "";
+  function faceKind(text) {
+    var t = String(text || "");
+    for (var i = 0; i < FACE_RULES.length; i++) {
+      if (FACE_RULES[i][1].test(t)) return FACE_RULES[i][0];
+    }
+    return "";
+  }
+  function pickFace(text, kind, tagKao, tagEmoji) {
+    var pool = FACE_SET[kind] || FACE_DEFAULT;
+    // 颜文字和 emoji 混着来，模型给了标签就优先用标签那个
+    var useKao = hashOf("k" + text) % 100 < 50;
+    var list = useKao ? (tagKao ? [tagKao].concat(pool.kao) : pool.kao)
+      : (tagEmoji ? [tagEmoji].concat(pool.emoji) : pool.emoji);
+    var out = list[hashOf("p" + text) % list.length];
+    if (out === lastFace && list.length > 1) out = list[(hashOf("p" + text) + 1) % list.length];
+    lastFace = out;
+    return out;
   }
   function renderReply(text) {
     var raw = String(text || "");
-    var emoji = "", kao = "";
+    var tagEmoji = "", tagKao = "";
     var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
     if (head) {
       var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
       for (var i = 0; i < tags.length; i++) {
         var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
-        if (!emoji && EMOJI_BY_TAG[name]) emoji = EMOJI_BY_TAG[name];
-        if (!kao && KAO_BY_TAG[name]) kao = KAO_BY_TAG[name];
+        if (!tagEmoji && EMOJI_BY_TAG[name]) tagEmoji = EMOJI_BY_TAG[name];
+        if (!tagKao && KAO_BY_TAG[name]) tagKao = KAO_BY_TAG[name];
       }
       raw = raw.slice(head[0].length);
     }
     raw = stripTags(raw).trim();
     if (!raw) return "";
-    // 别每条都挂表情：按正文算个固定档位，一半清清爽爽，其余才是表情或颜文字
-    if (HAS_FACE.test(raw)) return raw;
-    var mode = hashOf(raw) % 4;
-    if (mode === 2 && emoji) return emoji + " " + raw;
-    if (mode === 3) return raw + (kao || KAO_PLAIN[hashOf(raw) % KAO_PLAIN.length]);
-    return raw;
+    if (HAS_FACE.test(raw)) return raw;        // 模型自己带了就不再补
+    if (hashOf(raw) % 100 >= 50) return raw;   // 一半清清爽爽，一半挂一个
+    var pick = pickFace(raw, faceKind(raw), tagKao, tagEmoji);
+    return /^m?[（(]/.test(pick) ? raw + pick : raw + " " + pick;
   }
 
   function renderConvHead() {
@@ -2911,7 +2958,7 @@
     convList: convList, curConv: curConv, switchConv: switchConv,
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
-    renderReply: renderReply, mood: moodShort
+    renderReply: renderReply, mood: moodShort, faceKind: faceKind
   };
 })();
 </script>
