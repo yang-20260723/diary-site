@@ -755,7 +755,7 @@
     log.addEventListener("pointerup", function () { clearTimeout(pressTimer); });
     log.addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
     log.addEventListener("pointermove", function (e) {
-      if (Math.abs(e.clientX - pressX) > 10 || Math.abs(e.clientY - pressY) > 10) {
+      if (Math.abs(e.clientX - pressX) > 14 || Math.abs(e.clientY - pressY) > 14) {
         clearTimeout(pressTimer);
       }
     });
