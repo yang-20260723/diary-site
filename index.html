@@ -615,7 +615,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v32";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v33";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -896,23 +896,27 @@
       " · " + displayMode();
   }
 
-  // ---------- 页脚那行：OC 现在的心情（纯本机猜，不用电脑配合） ----------
+  // ---------- OC 现在的心情（纯本机猜，不用电脑配合） ----------
   var MOOD_KEY = "oc.mood";
   var MOODS = [
-    { icon: "🌙", text: "有点犯困", kw: /困|睡|晚安|做梦|熬夜/ },
-    { icon: "☕", text: "在发呆", kw: /发呆|无聊|安静|等你/ },
-    { icon: "🌸", text: "心情很好", kw: /开心|高兴|好耶|喜欢|爱你|太好了/ },
-    { icon: "🥺", text: "有点想你", kw: /想你|抱|陪我|别走|亲一下/ },
-    { icon: "😳", text: "被夸得有点脸热", kw: /可爱|好看|厉害|真棒|夸/ },
-    { icon: "😤", text: "在假装生气", kw: /哼|讨厌|生气|不理你/ },
-    { icon: "🍮", text: "想吃甜的", kw: /饿|吃|甜|布丁|草莓/ },
-    { icon: "✨", text: "在认真做事", kw: /画|工作|忙|加班|写/ },
-    { icon: "🫧", text: "在慢慢放空", kw: /累|休息|放空|喘口气/ },
+    { icon: "🌙", short: "犯困", text: "有点犯困", kw: /困|睡|晚安|做梦|熬夜/ },
+    { icon: "☕", short: "发呆", text: "在发呆", kw: /发呆|无聊|安静|等你/ },
+    { icon: "🌸", short: "开心", text: "心情很好", kw: /开心|高兴|好耶|喜欢|爱你|太好了/ },
+    { icon: "🥺", short: "想你", text: "有点想你", kw: /想你|抱|陪我|别走|亲一下/ },
+    { icon: "😳", short: "脸热", text: "被夸得有点脸热", kw: /可爱|好看|厉害|真棒|夸/ },
+    { icon: "😤", short: "装生气", text: "在假装生气", kw: /哼|讨厌|生气|不理你/ },
+    { icon: "🍮", short: "想吃甜", text: "想吃甜的", kw: /饿|吃|甜|布丁|草莓/ },
+    { icon: "✨", short: "做事", text: "在认真做事", kw: /画|工作|忙|加班|写/ },
+    { icon: "🫧", short: "放空", text: "在慢慢放空", kw: /累|休息|放空|喘口气/ },
   ];
   function moodNow() {
     var v = readJSON(MOOD_KEY, null);
     if (v && typeof v.i === "number" && MOODS[v.i]) return v.i;
     return 0;
+  }
+  function moodShort() {
+    var m = MOODS[moodNow()] || MOODS[0];
+    return m.icon + " " + (m.short || m.text);
   }
   function renderMood() {
     var m = MOODS[moodNow()] || MOODS[0];
@@ -923,6 +927,7 @@
     if (typeof i !== "number" || !MOODS[i]) return;
     localStorage.setItem(MOOD_KEY, JSON.stringify({ i: i, at: Date.now() }));
     renderMood();
+    renderConvHead();       // 聊天页标题条里也有一个短版，一起换
   }
   // 说话/回话时顺手换个心情：先看关键词，猜不出来就偶尔随机，别每条都变
   function moodFor(text) {
@@ -1266,7 +1271,7 @@
     localStorage.setItem(CONV_KEY, cid);
     pickMode = false; pickedKeys = {};
     quoteText = ""; renderQuote();
-    renderChat();
+    renderChat(true);          // 换了会话就从头看最新的
     renderConvList();
   }
 
@@ -1540,10 +1545,10 @@
     }
     var mem = String((snap && snap.memory) || "").trim();
     if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
-    out.push("语气：回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]），"
-      + owner + "那边会把它换成对应的小表情。");
-    out.push("表情：大约每两三句里，可以在句尾自然地带一个贴切的表情符号（如 😊 ☺️ 🥺 🤍）"
-      + "或颜文字（如 (｡•́︿•̀｡)、(๑´ω`๑)），不要每句都加，也不要一次堆好几个。");
+    out.push("语气：可以在最开头给 0–1 个方括号标签（如 [smile][shy][nod][soft]）示意语气，"
+      + "不必每条都给。");
+    out.push("表情：大多数回复不要带任何表情符号。隔几条可以偶尔在句尾放一个颜文字"
+      + "（如 (｡•́︿•̀｡)、(๑´ω`๑)、(´・ω・`)），一次最多一个，别堆。");
     return out.join("\n");
   }
 
@@ -1556,20 +1561,40 @@
     smile: "😊", shy: "☺️", surprise: "😳", angry: "😣", blink: "😉",
     nod: "😌", tilt: "🙂", bow: "🙇", soft: "🤍", serious: "😶"
   };
+  // 颜文字也一样，按标签配一个贴近语气的
+  var KAO_BY_TAG = {
+    smile: "(๑´ω`๑)", shy: "(⁄ ⁄•⁄ω⁄•⁄ ⁄)", surprise: "(⊙_⊙)", angry: "(￣^￣)",
+    blink: "(๑•̀ㅂ•́)و", nod: "(´｡• ᵕ •｡`)", tilt: "(・_・;)", bow: "m(_ _)m",
+    soft: "(｡•́︿•̀｡)", serious: "(￣ω￣;)"
+  };
+  var KAO_PLAIN = ["(๑´ω`๑)", "(´・ω・`)", "(´▽`ʃ♡ƪ)", "(・ω・)"];
+  var HAS_FACE = /[\uD83C-\uDBFF][\uDC00-\uDFFF]/;   // 正文自带 emoji 就不补
+  function hashOf(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
   function renderReply(text) {
     var raw = String(text || "");
-    var face = "";
+    var emoji = "", kao = "";
     var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
     if (head) {
       var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
       for (var i = 0; i < tags.length; i++) {
         var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
-        if (EMOJI_BY_TAG[name]) { face = EMOJI_BY_TAG[name]; break; }
+        if (!emoji && EMOJI_BY_TAG[name]) emoji = EMOJI_BY_TAG[name];
+        if (!kao && KAO_BY_TAG[name]) kao = KAO_BY_TAG[name];
       }
       raw = raw.slice(head[0].length);
     }
     raw = stripTags(raw).trim();
-    return face ? face + " " + raw : raw;
+    if (!raw) return "";
+    // 别每条都挂表情：按正文算个固定档位，一半清清爽爽，其余才是表情或颜文字
+    if (HAS_FACE.test(raw)) return raw;
+    var mode = hashOf(raw) % 4;
+    if (mode === 2 && emoji) return emoji + " " + raw;
+    if (mode === 3) return raw + (kao || KAO_PLAIN[hashOf(raw) % KAO_PLAIN.length]);
+    return raw;
   }
 
   function renderConvHead() {
@@ -1581,6 +1606,7 @@
     var bits = [c.local ? "手机上" : "电脑上", n + " 条"];
     if (c.pinned) bits.push("置顶");
     if (c.saved) bits.push("已收藏");
+    bits.push(moodShort());            // 聊天时也能看到它现在什么心情
     $("convMeta").textContent = bits.join(" · ");
   }
 
@@ -1601,7 +1627,7 @@
     return Number(p[1]) + "月" + Number(p[2]) + "日";
   }
 
-  function renderChat() {
+  function renderChat(forceBottom) {
     var cid = curConv();
     var items = msgsOf(cid);
     var lastDay = "";
@@ -1628,9 +1654,18 @@
         '<button class="mini" id="btnRetry">重试</button></div></div>';
     }
     var log = $("chatLog");
+    // 正翻着旧记录时别把人弹回底部，只挂个「回到最新」
+    var keep = !forceBottom &&
+      (log.scrollHeight - log.scrollTop - log.clientHeight) > 60;
+    var at = log.scrollTop;
     log.innerHTML = html;
-    log.scrollTop = log.scrollHeight;
-    $("btnJumpNew").hidden = true;      // 新消息渲染完就在底部
+    if (keep) {
+      log.scrollTop = at;
+      updateJumpNew();
+    } else {
+      log.scrollTop = log.scrollHeight;
+      $("btnJumpNew").hidden = true;
+    }
     var rb = $("btnRetry");
     if (rb) rb.onclick = retrySend;
     $("pickBar").hidden = !pickMode;
@@ -1914,6 +1949,8 @@
     var below = false;
     var top = r.top - mh - 10;
     if (top < 52) { top = r.bottom + 10; below = true; }
+    var vh = window.innerHeight || 600;
+    top = Math.max(8, Math.min(top, vh - mh - 8));   // 翻到下面也不许出屏
     menu.style.left = left + "px";
     menu.style.top = top + "px";
     // 小三角始终指着气泡中间，但别顶到圆角外面
@@ -2873,7 +2910,8 @@
   window.__oc = {
     convList: convList, curConv: curConv, switchConv: switchConv,
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
-    pushOutbox: pushOutbox, sync: sync, queueOp: queueOp
+    pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
+    renderReply: renderReply, mood: moodShort
   };
 })();
 </script>
