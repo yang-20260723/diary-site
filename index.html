@@ -615,7 +615,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v34";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v35";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -1592,12 +1592,12 @@
   var FACE_DEFAULT = { kao: ["(´・ω・`)"], emoji: ["🤍"] };
   // 放前面的更具体，先命中先赢
   var FACE_RULES = [
-    ["sleepy", /晚安|睡觉|好困|犯困|熬夜|打哈欠|做梦|睡着了/],
+    ["sleepy", /晚安|睡觉|好困|犯困|困了|熬夜|打哈欠|做梦|睡着了/],
     ["miss", /想你|想见你|等你回来|别走|陪陪我|要抱/],
     ["shy", /害羞|脸红|不好意思|别夸|害臊/],
+    ["comfort", /没事的|别怕|我在呢|慢慢来|会好的|不怪你|别担心|别难过|别哭|摸摸头/],
     ["hurt", /对不起|抱歉|难过|委屈|想哭|失落/],
     ["thanks", /谢谢|多谢|辛苦了|麻烦你了/],
-    ["comfort", /没事的|别怕|我在呢|慢慢来|会好的|不怪你|别担心/],
     ["pout", /哼|才不|讨厌|不理你|生气了|坏蛋/],
     ["surprise", /真的吗|竟然|居然|没想到|诶|哇/],
     ["happy", /开心|高兴|喜欢|太好了|好耶|幸福|哈哈|笑死/],
@@ -1639,8 +1639,10 @@
     raw = stripTags(raw).trim();
     if (!raw) return "";
     if (HAS_FACE.test(raw)) return raw;        // 模型自己带了就不再补
-    if (hashOf(raw) % 100 >= 50) return raw;   // 一半清清爽爽，一半挂一个
-    var pick = pickFace(raw, faceKind(raw), tagKao, tagEmoji);
+    var kind = faceKind(raw);
+    // 情绪明确的多挂几个，中性的话就少挂，整体还是一半上下
+    if (hashOf(raw) % 100 >= (kind ? 85 : 45)) return raw;
+    var pick = pickFace(raw, kind, tagKao, tagEmoji);
     return /^m?[（(]/.test(pick) ? raw + pick : raw + " " + pick;
   }
 
