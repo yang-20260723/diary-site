@@ -183,6 +183,15 @@
   /* 等回复 / 没接上：一个是呼吸感，一个是能点的重试 */
   @keyframes mmPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   .msg.pending .bubble { color: var(--ink3); animation: mmPulse 1.3s ease-in-out infinite; }
+  .msg.streaming .bubble::after {
+    content: "▍"; margin-left: 2px; color: var(--ink3);
+    animation: mmPulse .9s linear infinite;
+  }
+  .loadMore {
+    display: block; width: 100%; margin: 0 0 10px; padding: 6px 0;
+    font-size: 12px; color: var(--ink2); background: transparent;
+    border: 1px dashed var(--line2); border-radius: 10px;
+  }
   .msg.fail .bubble { background: #FDF3F4; border-color: #EFC9CF; color: #8C3B48; }
   .msg.fail button { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
   .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; margin-bottom: 4px; }
@@ -616,7 +625,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v37";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v38";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -715,7 +724,10 @@
       localStorage.setItem(SNAP_KEY, text);
       localStorage.setItem(AT_KEY, new Date().toISOString());
       if (!versionNotice) banner("");
-      curDate = curDate || todayStr();
+      if (!curDate) {               // 还没选过日期：今天没内容就带他看最近一天
+        jumpToLatestDay();
+        if (!curDate) curDate = todayStr();
+      }
       renderAll();
       refreshKeyNote();
     }).catch(function (err) {
@@ -755,6 +767,22 @@
     if (!day) return;
     curDate = String(day);
     renderChips(); renderDay(); renderAgenda(); renderDateBar();
+  }
+  // 今天还没写东西时，别给用户一片空白：先带他去看最近有记录的一天
+  function latestRecordDay() {
+    var best = "";
+    ((snap && snap.days) || []).forEach(function (d) {
+      if (d && d.date && hasRecord(d) && String(d.date) > best) best = String(d.date);
+    });
+    return best;
+  }
+  function jumpToLatestDay() {
+    if (!snap || curDate) return;                              // 自己选过日期就不动
+    if (hasRecord(dayEntry(todayStr(), false) || {})) return;   // 今天有内容
+    var latest = latestRecordDay();
+    if (!latest || latest === todayStr()) return;
+    setDate(latest);
+    banner("今天还没有记录，先带你看看 " + latest.replace(/-/g, "/") + " 那天。");
   }
   function shiftDate(delta) {
     var p = String(currentDate()).split("-");
@@ -1500,7 +1528,8 @@
       ["改名", function () { openRename(cid, c.title); }],
       [c.pinned ? "取消置顶" : "置顶", function () { togglePin(cid); }],
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
-      ["导出这段会话", function () { switchConv(cid); exportConv(); }],
+      ["导出为 Markdown", function () { switchConv(cid); exportConv(); }],
+      ["复制全文（Markdown）", function () { copyConv(cid); }],
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
        function () { toggleLocalOnly(cid); }],
     ];
@@ -1687,11 +1716,17 @@
     return Number(p[1]) + "月" + Number(p[2]) + "日";
   }
 
+  // 一次最多渲染 150 条，剩下的用顶部「加载更早」翻出来，长对话才不卡
+  var RENDER_STEP = 150;
+  var shownLimit = {};
   function renderChat(forceBottom) {
     var cid = curConv();
     var items = msgsOf(cid);
+    var limit = shownLimit[cid] || RENDER_STEP;
+    var hidden = items.length > limit ? items.length - limit : 0;
+    var view = hidden ? items.slice(hidden) : items;
     var lastDay = "";
-    var html = items.map(function (m) {
+    var html = view.map(function (m) {
       var who = m.role === "user" ? "me" : "pet";
       var key = itemKey(cid, m);
       var cls = "msg " + who + (pickMode && pickedKeys[key] ? " sel" : "");
@@ -1704,11 +1739,16 @@
       return sep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
         '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div></div>";
     }).join("");
-    if (!items.length) {
+    if (!view.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
+    } else if (hidden) {
+      html = '<button class="loadMore" id="btnLoadMore">加载更早的 ' + hidden + " 条</button>" + html;
     }
     if (busy && cid === busyCid) {
-      html += '<div class="msg pet pending"><div class="bubble">正在想…</div></div>';
+      var live = stripTags(streamText);
+      html += live
+        ? '<div class="msg pet streaming"><div class="bubble"><span id="streamText">' + esc(live) + "</span></div></div>"
+        : '<div class="msg pet pending"><div class="bubble">正在想…</div></div>';
     } else if (!busy && failCid === cid) {
       html += '<div class="msg pet fail"><div class="bubble">没能接上模型' +
         '<button class="mini" id="btnRetry">重试</button></div></div>';
@@ -1728,6 +1768,13 @@
     }
     var rb = $("btnRetry");
     if (rb) rb.onclick = retrySend;
+    var lm = $("btnLoadMore");
+    if (lm) lm.onclick = function () {
+      var keepH = log.scrollHeight, keepT = log.scrollTop;
+      shownLimit[cid] = (shownLimit[cid] || RENDER_STEP) + RENDER_STEP;
+      renderChat();
+      log.scrollTop = log.scrollHeight - keepH + keepT;   // 加载完停在原来那句上
+    };
     $("pickBar").hidden = !pickMode;
     var count = Object.keys(pickedKeys).length;
     $("pickCount").textContent = "已选 " + count + " 条";
@@ -1806,7 +1853,7 @@
   function memTick() {
     var n = msgsOf(curConv()).length;
     var last = parseInt(localStorage.getItem(MYMEM_TICK), 10) || 0;
-    if (n - last < 12) return;
+    if (n - last < memEvery() * 2) return;
     localStorage.setItem(MYMEM_TICK, String(n));
     summarizeMemory(true);
   }
@@ -1904,8 +1951,74 @@
     openSheetWith("还没写回电脑", plan);
   }
 
+  var LONG_KEY = "oc.chat.long";
+  function longAlways() { return localStorage.getItem(LONG_KEY) === "1"; }
+  function setLongAlways(on) {
+    if (on) localStorage.setItem(LONG_KEY, "1");
+    else localStorage.removeItem(LONG_KEY);
+    setSyncNote(on ? "以后每条都按详细写。" : "恢复成日常的短回复。");
+  }
+  var MEMEVERY_KEY = "oc.chat.memevery";
+  function memEvery() {
+    var v = parseInt(localStorage.getItem(MEMEVERY_KEY), 10);
+    if (!v || v < 2) v = 6;
+    return Math.min(40, v);
+  }
+  function setMemEvery(n) {
+    var v = Math.max(2, Math.min(40, parseInt(n, 10) || 6));
+    localStorage.setItem(MEMEVERY_KEY, String(v));
+    setSyncNote("以后每 " + v + " 轮整理一次记忆。");
+  }
+  function viewMyMemory() {
+    var list = myMemory();
+    if (!list.length) { setSyncNote("手机这边还没记下什么，聊几句再点「现在整理」。"); return; }
+    var plan = list.slice(-20).reverse().map(function (x) {
+      return ["· " + x.text, function () { setSyncNote("手机上记着：" + x.text); }];
+    });
+    plan.push(["清空手机这边的记忆", function () {
+      localStorage.removeItem(MYMEM_KEY);
+      setSyncNote("手机记忆清空了（电脑那份不受影响）。");
+    }]);
+    openSheetWith("手机记下的（" + list.length + " 条）", plan);
+  }
   function taskLike(text) {
-    return /帮我写|写一[个份篇段]|总结|整理一下|列[个出]|方案|大纲|计划书|翻译|润色|改[写编]|分析一下|代码|文案|邮件|清单|步骤|怎么做|给我讲/.test(String(text || ""));
+    return /帮我写|写一[个份篇段]|总结|整理一下|列[个出]|方案|大纲|计划书|翻译|润色|改[写编]|分析一下|代码|文案|邮件|清单|步骤|怎么做|给我讲|说长点|多说点|多写点|详细说|展开说|讲详细|具体点/.test(String(text || ""));
+  }
+
+  // ---------- 流式：让它一个字一个字打出来 ----------
+  var streamText = "";
+  function paintStream() {
+    var box = $("streamText");
+    if (!box) { renderChat(); return; }
+    box.textContent = stripTags(streamText);
+    var log = $("chatLog");
+    if (log && nearBottom(log)) log.scrollTop = log.scrollHeight;
+  }
+  function readStream(res) {
+    var reader = res.body.getReader();
+    var dec = (typeof TextDecoder === "function") ? new TextDecoder("utf-8") : null;
+    var buf = "";
+    function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) return streamText;
+        if (dec) buf += dec.decode(r.value, { stream: true });
+        var lines = buf.split("\n");
+        buf = lines.pop();
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (line.indexOf("data:") !== 0) continue;
+          var payload = line.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          var j = null;
+          try { j = JSON.parse(payload); } catch (e) { continue; }
+          var dlt = j && j.choices && j.choices[0] &&
+            (j.choices[0].delta || j.choices[0].message);
+          if (dlt && dlt.content) { streamText += dlt.content; paintStream(); }
+        }
+        return pump();
+      });
+    }
+    return pump();
   }
 
   function request(history, cid) {
@@ -1918,26 +2031,37 @@
     failCid = "";
     $("btnSend").disabled = true;
     // 电脑端有任务模式，手机上也给一份：要成篇的内容就别只回两句
-    longAsk = taskLike((history || []).length ? history[history.length - 1].content : "");
+    longAsk = longAlways() || taskLike((history || []).length ? history[history.length - 1].content : "");
     renderChat();
     var daily = (snap && snap.chat && snap.chat.max_tokens) || 300;
     var maxTokens = longAsk ? 1600 : Math.max(daily, 360);
     var temp = (snap && snap.chat && snap.chat.temperature);
     temp = (typeof temp === "number") ? temp : 0.8;
     var msgs = [{ role: "system", content: systemPrompt() }].concat(history || []);
+    streamText = "";
     fetch(chatBase() + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({ model: chatModel(), messages: msgs, temperature: temp, max_tokens: maxTokens })
+      body: JSON.stringify({
+        model: chatModel(), messages: msgs, temperature: temp,
+        max_tokens: maxTokens, stream: true
+      })
     }).then(function (res) {
       if (!res.ok) return res.text().then(function (t) {
         throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
       });
-      return res.json();
-    }).then(function (data) {
-      var reply = "";
-      try { reply = data.choices[0].message.content || ""; } catch (e) { reply = ""; }
-      reply = renderReply(reply);
+      var ct = (res.headers && res.headers.get) ? String(res.headers.get("content-type") || "") : "";
+      if (res.body && res.body.getReader && ct.indexOf("json") < 0) {
+        return readStream(res);            // 边收边显示
+      }
+      return res.json().then(function (data) {
+        var t = "";
+        try { t = data.choices[0].message.content || ""; } catch (e) { t = ""; }
+        return t;                          // 不支持流式的接口，一次性拿回来
+      });
+    }).then(function (text) {
+      var reply = renderReply(text);
+      streamText = "";
       if (!reply) throw new Error("模型没有返回内容");
       addLocal(target, "assistant", reply);
       moodFor(reply);
@@ -1946,6 +2070,7 @@
       if (cfg.tts && supportsTTS()) speak(reply);
     }).catch(function (err) {
       // 别硬塞一条假回复：留个「重试」，点一下就把这段历史再问一次
+      streamText = "";
       failCid = target;
       setSyncNote("没接上模型：" + err.message);
     }).then(function () {
@@ -2285,32 +2410,40 @@
   }
 
   // ---------- 导出 ----------
-  function exportConv() {
-    var cid = curConv();
+  function convMarkdown(cid) {
     var c = convById(cid) || { title: "会话" };
     var name = String(c.title || "会话").replace(/[\\/:*?"<>|]/g, "_");
     var lines = msgsOf(cid).map(function (m) {
       var t = new Date((Number(m.ts) || 0) * 1000);
-      return "[" + pad(t.getMonth() + 1) + "/" + pad(t.getDate()) + " " +
-        pad(t.getHours()) + ":" + pad(t.getMinutes()) + "] " +
-        (m.role === "user" ? "我" : "银") + "：" + m.text;
+      var stamp = pad(t.getMonth() + 1) + "/" + pad(t.getDate()) + " " +
+        pad(t.getHours()) + ":" + pad(t.getMinutes());
+      return "**" + (m.role === "user" ? "我" : "银") + "**（" + stamp + "）：\n\n" + m.text;
     });
-    var text = "《" + name + "》\n\n" + lines.join("\n") + "\n";
+    return { name: name, text: "# " + name + "\n\n" + lines.join("\n\n") + "\n" };
+  }
+  function exportConv() {
+    var cid = curConv();
+    var md = convMarkdown(cid);
     try {
-      var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      var blob = new Blob([md.text], { type: "text/markdown;charset=utf-8" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = name + ".txt";
+      a.download = md.name + ".md";
       document.body.appendChild(a);
       a.click();
       setTimeout(function () {
         try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { /* 忽略 */ }
       }, 1000);
-      setSyncNote("已导出 " + lines.length + " 条。");
+      setSyncNote("已导出 Markdown：" + md.name + ".md");
     } catch (e) {
-      copyText(text);
+      copyText(md.text);
       setSyncNote("浏览器不让下载，已把全文复制到剪贴板。");
     }
+  }
+  function copyConv(cid) {
+    var md = convMarkdown(cid || curConv());
+    copyText(md.text);
+    setSyncNote("这段会话已复制成 Markdown。");
   }
 
   // ---------- 写回电脑（outbox）----------
@@ -2448,7 +2581,8 @@
   // 侧栏只留最常用的两个入口，其余低频操作收进「⋯」
   $("btnMore").onclick = function () {
     openSheetWith("更多", [
-      ["导出这段会话", function () { closeDrawer(); exportConv(); }],
+      ["导出为 Markdown", function () { closeDrawer(); exportConv(); }],
+      ["复制全文（Markdown）", function () { closeDrawer(); copyConv(); }],
       ["立即同步一次", function () { closeDrawer(); sync(true); }],
       ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
       ["版本信息", function () {
@@ -2551,6 +2685,20 @@
           }],
           ["现在整理一下记忆（已有 " + myMemory().length + " 条）", function () {
             summarizeMemory(false);
+          }],
+          ["查看手机记下的记忆（" + myMemory().length + " 条）", function () {
+            viewMyMemory();
+          }],
+          ["记忆整理间隔（现在 " + memEvery() + " 轮）", function () {
+            openSheetWith("多久整理一次", [
+              ["每 4 轮（勤快一点）", function () { setMemEvery(4); }],
+              ["每 6 轮（默认）", function () { setMemEvery(6); }],
+              ["每 10 轮", function () { setMemEvery(10); }],
+              ["每 20 轮（最省请求）", function () { setMemEvery(20); }],
+            ]);
+          }],
+          [longAlways() ? "总是详细回复：开" : "总是详细回复：关（点一下开）", function () {
+            setLongAlways(!longAlways());
           }],
           ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
           ["版本信息", function () {
@@ -2704,7 +2852,8 @@
       ["改名", function () { openRename(cid, c.title); }],
       [c.pinned ? "取消置顶" : "置顶这段会话", function () { togglePin(cid); }],
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
-      ["导出这段会话", exportConv],
+      ["导出为 Markdown", exportConv],
+      ["复制全文（Markdown）", function () { copyConv(); }],
       ["多选消息", function () { startPick(""); }],
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
        function () { toggleLocalOnly(cid); }],
@@ -3112,6 +3261,7 @@
   renderQuote();
   loadDraft();
   renderMood();
+  jumpToLatestDay();
   if (snap) renderAll();
   if (noticeOn()) startAgendaWatch();
   if (!cfg.token) openSetup("");
@@ -3137,7 +3287,8 @@
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
     history: historyForModel, turnCap: turnCap,
-    summarize: function () { summarizeMemory(false); }, myMemory: myMemory
+    summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
+    memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown
   };
 })();
 </script>
