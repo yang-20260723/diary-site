@@ -301,7 +301,7 @@
   var CHAT_KEY = "oc.handbook.chat";
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
-  var PAGE_VER = "v9";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v10";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
@@ -697,7 +697,15 @@
   }
   function renderTtsBtn() {
     var b = $("btnTts");
-    if (b) b.textContent = cfg.tts ? "朗读：开" : "朗读：关";
+    if (!b) return;
+    if (!supportsTTS()) {
+      // 小米/夸克这类浏览器不带 Web Speech，别给个点了没反应的开关
+      b.textContent = "朗读：本浏览器不支持";
+      b.disabled = true;
+      b.style.opacity = ".55";
+      return;
+    }
+    b.textContent = cfg.tts ? "朗读：开" : "朗读：关";
   }
 
   function copyText(text) {
