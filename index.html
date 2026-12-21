@@ -531,7 +531,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v16";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v17";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
@@ -1766,6 +1766,8 @@
       if (o.tags !== undefined) line.tags = o.tags;
       if (o.aid) line.aid = o.aid;
       if (o.act) line.act = o.act;
+      if (o.text !== undefined) line.text = o.text;
+      if (o.at !== undefined) line.at = o.at;
       if (o.patch) line.patch = o.patch;
       if (o.op === "diary") {   // 日记三个字段全带上，空值也是「清空」的意思
         line.title = o.title || "";
