@@ -14,7 +14,7 @@
   :root {
     --paper: #FFFDF8; --line: #EDE3D2; --line2: #EFE5D3;
     --ink: #5E5648; --ink2: #8D7C60; --ink3: #B3A489;
-    --blue: #AFC6EC; --blueSoft: #F5F9FF; --pink: #F2C4CD;
+    --blue: #AFC6EC; --blueSoft: #F5F9FF; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
     --bg0: #F8F4EC; --bg1: #EFEBF7;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -27,7 +27,7 @@
   }
   header {
     position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
-    padding: 10px 2px 8px; margin-bottom: 10px;
+    padding: 10px 2px 8px; margin-bottom: 6px;
     background: linear-gradient(180deg, rgba(248,244,236,.96), rgba(248,244,236,.72) 70%, transparent);
     backdrop-filter: blur(6px);
   }
@@ -39,6 +39,14 @@
     border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
   }
   button:active { background: #F3ECDD; }
+  button:disabled { opacity: .55; }
+  .tabs { display: flex; gap: 8px; margin: 0 2px 10px; }
+  .tab {
+    flex: 1; text-align: center; padding: 8px 0; border-radius: 12px; font-size: 14px;
+    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink2);
+  }
+  .tab.on { background: #E4EDFB; border-color: #B9C9E8; color: #2E4A7A; font-weight: 600; }
+  body[data-tab="chat"] #viewDiary, body[data-tab="diary"] #viewChat { display: none; }
   .banner {
     margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
     background: #FFF4E6; border: 1px solid #F0DCC0; color: #8A6A42;
@@ -60,6 +68,7 @@
     box-shadow: 0 6px 18px rgba(120, 105, 80, .07);
   }
   .tape { position: absolute; left: 16px; right: 16px; top: 0; height: 4px; border-radius: 2px; background: var(--blue); }
+  .tape.pink { background: var(--pink); }
   .date { font-size: 20px; letter-spacing: .5px; color: #4A4238; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
   .summary { margin: 10px 0 0; font-size: 13px; color: #6B6252; }
@@ -77,8 +86,40 @@
   .body { font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
   .hl { color: #7A6A50; font-size: 15px; margin-bottom: 6px; }
   .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { font-size: 11px; color: #9A5A63; background: #FBE9EC; border-radius: 8px; padding: 2px 8px; }
+  .tag { font-size: 11px; color: #9A5A63; background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
   .foot { text-align: center; font-size: 11px; color: #B6AC99; padding: 6px 0 2px; }
+
+  /* ---- 聊天 ---- */
+  #viewChat { display: flex; flex-direction: column; min-height: calc(100vh - 130px); }
+  .chatLog { flex: 1; overflow-y: auto; padding: 2px 2px 8px; }
+  .msg { display: flex; margin-bottom: 10px; }
+  .msg .bubble {
+    max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14.5px;
+    white-space: pre-wrap; word-break: break-word; box-shadow: 0 2px 6px rgba(120,105,80,.06);
+  }
+  .msg.pet { justify-content: flex-start; }
+  .msg.pet .bubble { background: #FFFFFF; border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+  .msg.me { justify-content: flex-end; }
+  .msg.me .bubble { background: #E4EDFB; border: 1px solid #B9C9E8; border-bottom-right-radius: 5px; color: #2C3E5E; }
+  .msg.sys { justify-content: center; }
+  .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
+  .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; }
+  .composer textarea {
+    flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: #FFFFFF;
+    border: 1px solid var(--line2); border-radius: 12px; padding: 9px 12px;
+    resize: none; min-height: 44px; max-height: 120px; line-height: 1.5;
+  }
+  .composer textarea:focus { outline: none; border-color: var(--blue); }
+  .send { padding: 11px 16px; border-radius: 12px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
+  .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
+  details.desk { margin-top: 12px; }
+  details.desk summary { font-size: 12px; color: #8A7A62; letter-spacing: 1px; }
+  .conv { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--line2); }
+  .conv h4 { margin: 0 0 4px; font-size: 13px; color: #4A4238; font-weight: 600; }
+  .conv .at { font-size: 11px; color: var(--ink3); margin-left: 6px; font-weight: 400; }
+  .conv p { margin: 2px 0; font-size: 13px; color: #6B6252; }
+  .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
+
   dialog {
     border: none; border-radius: 18px; padding: 0; width: min(94vw, 420px);
     background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(80, 70, 55, .25);
@@ -97,51 +138,90 @@
   .actions { display: flex; gap: 8px; margin-top: 14px; }
   .actions button { flex: 1; padding: 10px; }
   .actions .primary { background: #6E90D8; border-color: #6E90D8; color: #fff; }
-  .msg { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
+  .msgline { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
 </style>
 </head>
-<body>
+<body data-tab="diary">
 <header>
   <div class="who"><b id="petName">银</b><span id="syncAt">还没同步</span></div>
   <button id="btnRefresh">刷新</button>
   <button id="btnGear">设置</button>
 </header>
 
+<div class="tabs">
+  <button class="tab on" id="tabDiary">手账</button>
+  <button class="tab" id="tabChat">聊天</button>
+</div>
+
 <div id="banner" class="banner" hidden></div>
-<div id="chips" class="chips"></div>
 
-<article id="card" class="paper" hidden>
-  <div class="tape"></div>
-  <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
-  <div id="summary" class="summary"></div>
-  <div id="life" class="life" hidden>
-    <div class="lifeHead">今天的小事</div>
-    <div id="lifeRows"></div>
+<!-- 手账 -->
+<div id="viewDiary">
+  <div id="chips" class="chips"></div>
+  <article id="card" class="paper" hidden>
+    <div class="tape"></div>
+    <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
+    <div id="summary" class="summary"></div>
+    <div id="life" class="life" hidden>
+      <div class="lifeHead">今天的小事</div>
+      <div id="lifeRows"></div>
+    </div>
+    <section id="chatWrap" hidden><h3>银的记录</h3><div id="chat" class="body"></div></section>
+    <section id="mineWrap" hidden>
+      <h3>我的记录</h3>
+      <div id="highlight" class="hl"></div>
+      <div id="note" class="body"></div>
+      <div id="tags" class="tags"></div>
+    </section>
+  </article>
+  <div id="emptyState" class="foot">还没有内容</div>
+  <div class="foot">只读手账 · 数据来自电脑上的桌宠</div>
+</div>
+
+<!-- 聊天 -->
+<div id="viewChat">
+  <div id="chatLog" class="chatLog"></div>
+  <div class="syncNote" id="syncNote"></div>
+  <details class="desk" id="deskBox" hidden>
+    <summary>电脑那边最近的聊天（只读）</summary>
+    <div id="deskConvs"></div>
+  </details>
+  <div class="composer">
+    <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
+    <button class="send" id="btnSend">发送</button>
   </div>
-  <section id="chatWrap" hidden><h3>银的记录</h3><div id="chat" class="body"></div></section>
-  <section id="mineWrap" hidden>
-    <h3>我的记录</h3>
-    <div id="highlight" class="hl"></div>
-    <div id="note" class="body"></div>
-    <div id="tags" class="tags"></div>
-  </section>
-</article>
-
-<div id="emptyState" class="foot">还没有内容</div>
-<div class="foot">只读手账 · 数据来自电脑上的桌宠</div>
+  <div class="foot">
+    <button id="btnChatCfg" style="font-size:11px;padding:3px 10px;">聊天设置</button>
+  </div>
+</div>
 
 <dialog id="setup">
   <div class="dlg">
     <h2>连接到你的仓库</h2>
     <p>填一次就会记住。token 只存在这台手机的浏览器里，不会发给别人。</p>
-    <div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 inori" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 yang-20260723" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>数据仓库名（私有）</label><input id="fRepo" placeholder="例如 oc-diary-data" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>分支</label><input id="fBranch" placeholder="main" autocapitalize="off" autocorrect="off"></div>
-    <div class="field"><label>访问 token（该仓库只读权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div>
-    <div class="msg" id="setupMsg"></div>
+    <div class="field"><label>访问 token（该仓库读写权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div>
+    <div class="msgline" id="setupMsg"></div>
     <div class="actions">
       <button id="btnCancel">取消</button>
       <button id="btnSave" class="primary">保存并同步</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="chatSetup">
+  <div class="dlg">
+    <h2>聊天设置</h2>
+    <p>手机上直接调模型，密钥只存这台手机。没填也能看手账，只是不能聊。</p>
+    <div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div>
+    <div class="msgline" id="chatMsg"></div>
+    <div class="actions">
+      <button id="btnChatCancel">取消</button>
+      <button id="btnChatSave" class="primary">保存</button>
     </div>
   </div>
 </dialog>
@@ -152,7 +232,8 @@
   var CFG_KEY = "oc.handbook.cfg";
   var SNAP_KEY = "oc.handbook.snap";
   var AT_KEY = "oc.handbook.at";
-  var cfg = {}, snap = null, picked = 0;
+  var CHAT_KEY = "oc.handbook.chat";
+  var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
 
   function $(id) { return document.getElementById(id); }
   function readJSON(key, fallback) {
@@ -164,11 +245,14 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function localDay(d) {
-    var m = d.getMonth() + 1, day = d.getDate();
-    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
   function todayStr() { return localDay(new Date()); }
+  function uid() {
+    return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
 
   function banner(text) {
     var el = $("banner");
@@ -176,14 +260,54 @@
     el.hidden = false; el.textContent = text;
   }
 
+  // ---------- 配置 ----------
   function loadCfg() {
     cfg = readJSON(CFG_KEY, {});
     if (!cfg.branch) cfg.branch = "main";
   }
-  function saveCfg(next) {
-    cfg = next; localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+
+  // ---------- 快照 ----------
+  function openSetup(message) {
+    $("fOwner").value = cfg.owner || "";
+    $("fRepo").value = cfg.repo || "";
+    $("fBranch").value = cfg.branch || "main";
+    $("fToken").value = cfg.token || "";
+    $("setupMsg").textContent = message || "";
+    if (!$("setup").open) $("setup").showModal();
   }
 
+  function snapshotUrl() {
+    return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" +
+      encodeURIComponent(cfg.repo) + "/contents/snapshot.json?ref=" +
+      encodeURIComponent(cfg.branch || "main");
+  }
+
+  function sync(manual) {
+    if (!cfg.owner || !cfg.repo || !cfg.token) { openSetup("先把下面的几项填完。"); return; }
+    $("btnRefresh").disabled = true;
+    fetch(snapshotUrl(), {
+      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github.raw" },
+      cache: "no-store"
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) throw new Error("token 无效或没有该仓库的读权限");
+      if (res.status === 404) throw new Error("仓库里还没有 snapshot.json（先在电脑上推送一次）");
+      if (!res.ok) throw new Error("读取失败 HTTP " + res.status);
+      return res.text();
+    }).then(function (text) {
+      snap = JSON.parse(text);
+      localStorage.setItem(SNAP_KEY, text);
+      localStorage.setItem(AT_KEY, new Date().toISOString());
+      banner("");
+      picked = 0;
+      renderAll();
+    }).catch(function (err) {
+      if (snap) banner("没连上（" + err.message + "），下面显示的是上次同步的内容。");
+      else { banner(err.message); $("emptyState").textContent = "还没有内容：" + err.message; }
+    }).then(function () { $("btnRefresh").disabled = false; });
+  }
+
+  // ---------- 手账 ----------
   function renderChips() {
     var box = $("chips");
     box.innerHTML = "";
@@ -245,79 +369,301 @@
     if (at) {
       var d = new Date(at);
       text.push("同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
-        ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2));
+        pad(d.getHours()) + ":" + pad(d.getMinutes()));
     }
     $("syncAt").textContent = text.join(" · ") || "已同步";
   }
 
-  function render() { renderMeta(); renderChips(); renderDay(); }
-
-  function openSetup(message) {
-    $("fOwner").value = cfg.owner || "";
-    $("fRepo").value = cfg.repo || "";
-    $("fBranch").value = cfg.branch || "main";
-    $("fToken").value = cfg.token || "";
-    $("setupMsg").textContent = message || "";
-    if (!$("setup").open) $("setup").showModal();
+  function renderDeskConvs() {
+    var box = $("deskConvs");
+    var convs = (snap && snap.convs) || [];
+    $("deskBox").hidden = convs.length === 0;
+    box.innerHTML = convs.map(function (c) {
+      var lines = (c.lines || []).map(function (l) {
+        return "<p>" + esc(l.who) + "：" + esc(l.text) + "</p>";
+      }).join("");
+      return '<div class="conv"><h4>' + esc(c.title || "对话") +
+        (c.at ? '<span class="at">' + esc(c.at) + "</span>" : "") + "</h4>" + lines + "</div>";
+    }).join("");
   }
 
-  function snapshotUrl() {
+  function renderAll() { renderMeta(); renderChips(); renderDay(); renderDeskConvs(); renderChat(); }
+
+  // ---------- 聊天 ----------
+  function chatStore() {
+    var store = readJSON(CHAT_KEY, {});
+    return (store && typeof store === "object") ? store : {};
+  }
+  function todayItems() {
+    var store = chatStore();
+    return store[todayStr()] || [];
+  }
+  function saveItems(items) {
+    var store = chatStore();
+    store[todayStr()] = items.slice(-200);
+    var keys = Object.keys(store).sort();
+    while (keys.length > 7) { delete store[keys[0]]; keys.shift(); }
+    localStorage.setItem(CHAT_KEY, JSON.stringify(store));
+  }
+  function pushMsg(role, text) {
+    var items = todayItems();
+    items.push({ id: uid(), role: role, text: text, ts: Math.floor(Date.now() / 1000) });
+    saveItems(items);
+  }
+
+  function systemPrompt() {
+    var c = (snap && snap.char) || {};
+    var p = c.persona || {};
+    var name = c.name || "银";
+    var owner = p.owner_name || c.owner || "主人";
+    var out = ["你正在扮演「" + name + "」，是" + owner + "手机上的陪伴型角色。"
+      + "始终以第一人称保持角色，不要解释自己是 AI 或模型。"];
+    var pairs = [["age_hint", "年龄感"], ["personality", "性格"],
+      ["speech_style", "说话风格"], ["service_posture", "相处姿态"],
+      ["world", "世界观"], ["background", "背景故事"]];
+    pairs.forEach(function (kv) {
+      var v = p[kv[0]];
+      if (v) out.push(kv[1] + "：" + v);
+    });
+    function joinList(v) {
+      if (!v) return "";
+      if (Array.isArray(v)) return v.map(function (x) { return String(x).trim(); }).filter(Boolean).join("；");
+      return String(v).trim();
+    }
+    var quirks = joinList(p.quirks);
+    if (quirks) out.push("习惯与口癖：" + quirks);
+    if (p.gender) out.push("性别：" + p.gender);
+    var t = p.traits || {};
+    var shy = Math.max(0, Math.min(100, parseInt(t.shyness, 10) || 30));
+    var act = Math.max(0, Math.min(100, parseInt(t.initiative, 10) || 65));
+    out.push("性格权重：害羞 " + shy + "；主动 " + act + "。");
+    var taboos = joinList(p.taboos);
+    if (taboos) out.push("绝对避免：" + taboos);
+    var ex = p.examples;
+    if (Array.isArray(ex) && ex.length) out.push("对话示例：\n" + ex.join("\n"));
+    out.push("表达要求：用中文口语回答，称呼对方为「" + owner + "」，通常 2–4 句，"
+      + "自然具体；可以顺带问一句关于" + owner + "的小事，但不要句句反问；"
+      + "不要写旁白、动作括号或 Markdown。");
+    out.push("反重复：不要重复你最近说过的话或同一个反应，每次换一个具体细节。");
+    var life = ((snap && snap.days && snap.days[0] && snap.days[0].life) || []).slice(-4);
+    if (life.length) {
+      out.push("你今天自己做过的小事（可以自然带到话题里，不必全部说出来）：\n"
+        + life.map(function (x) { return "- " + x.text; }).join("\n"));
+    }
+    out.push("回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]）控制语气，"
+      + "标签不会显示给" + owner + "。");
+    return out.join("\n");
+  }
+
+  function stripTags(text) {
+    return String(text || "").replace(/^\s*(?:\[[A-Za-z_]{2,12}\]\s*)+/, "").trim();
+  }
+
+  function renderChat() {
+    var log = $("chatLog");
+    var items = todayItems();
+    var html = items.map(function (m) {
+      var who = m.role === "user" ? "me" : "pet";
+      return '<div class="msg ' + who + '"><div class="bubble">' + esc(m.text) + "</div></div>";
+    }).join("");
+    if (!items.length) {
+      html = '<div class="msg sys"><div class="bubble">今天还没说话。说一句试试？</div></div>';
+    }
+    if (busy) {
+      html += '<div class="msg pet"><div class="bubble">…</div></div>';
+    }
+    log.innerHTML = html;
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function chatBase() {
+    var base = (cfg.apiBase || (snap && snap.chat && snap.chat.base_url) || "").trim();
+    if (!base) base = "https://api.deepseek.com/v1";
+    return base.replace(/\/+$/, "");
+  }
+  function chatModel() {
+    return (cfg.apiModel || (snap && snap.chat && snap.chat.model) || "deepseek-chat").trim();
+  }
+
+  function sendChat() {
+    var input = $("chatInput");
+    var text = input.value.trim();
+    if (!text || busy) return;
+    if (!cfg.apiKey) { openChatSetup("先填一个 API Key，才能聊。"); return; }
+    input.value = "";
+    pushMsg("user", text);
+    busy = true;
+    $("btnSend").disabled = true;
+    renderChat();
+
+    var turns = (snap && snap.chat && snap.chat.context_turns) || 8;
+    var maxTokens = (snap && snap.chat && snap.chat.max_tokens) || 300;
+    var msgs = [{ role: "system", content: systemPrompt() }];
+    todayItems().slice(-turns * 2).forEach(function (m) {
+      msgs.push({ role: m.role, content: m.text });
+    });
+
+    fetch(chatBase() + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.apiKey },
+      body: JSON.stringify({ model: chatModel(), messages: msgs, temperature: 0.8, max_tokens: maxTokens })
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (t) {
+        throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
+      });
+      return res.json();
+    }).then(function (data) {
+      var reply = "";
+      try { reply = data.choices[0].message.content || ""; } catch (e) { reply = ""; }
+      reply = stripTags(reply);
+      if (!reply) throw new Error("模型没有返回内容");
+      pushMsg("assistant", reply);
+      schedulePush();
+    }).catch(function (err) {
+      pushMsg("assistant", "（没能连上模型：" + err.message + "）");
+    }).then(function () {
+      busy = false;
+      $("btnSend").disabled = false;
+      renderChat();
+    });
+  }
+
+  function openChatSetup(message) {
+    $("fBase").value = cfg.apiBase || ((snap && snap.chat && snap.chat.base_url) || "");
+    $("fModel").value = cfg.apiModel || ((snap && snap.chat && snap.chat.model) || "");
+    $("fKey").value = cfg.apiKey || "";
+    $("chatMsg").textContent = message || "";
+    if (!$("chatSetup").open) $("chatSetup").showModal();
+  }
+
+  // ---------- 写回电脑（outbox）----------
+  function schedulePush() {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushOutbox, 20000);
+  }
+
+  function outboxPath() {
+    return "outbox/" + todayStr() + ".jsonl";
+  }
+
+  function outboxUrl() {
     return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" +
-      encodeURIComponent(cfg.repo) + "/contents/snapshot.json?ref=" +
+      encodeURIComponent(cfg.repo) + "/contents/" + outboxPath() + "?ref=" +
       encodeURIComponent(cfg.branch || "main");
   }
 
-  function sync(manual) {
-    if (!cfg.owner || !cfg.repo || !cfg.token) { openSetup("先把下面的几项填完。"); return; }
-    $("btnRefresh").disabled = true;
-    fetch(snapshotUrl(), {
-      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github.raw" },
+  function setSyncNote(text) { $("syncNote").textContent = text || ""; }
+
+  function pushOutbox() {
+    if (!cfg.owner || !cfg.repo || !cfg.token) return;
+    var items = todayItems();
+    if (!items.length) return;
+    var body = items.map(function (m) {
+      return JSON.stringify({ id: m.id, role: m.role, text: m.text, ts: m.ts });
+    }).join("\n") + "\n";
+    setSyncNote("正在写入电脑…");
+    var sha = "";
+    fetch(outboxUrl(), {
+      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github+json" },
       cache: "no-store"
     }).then(function (res) {
-      if (res.status === 401 || res.status === 403) throw new Error("token 无效或没有该仓库的读权限");
-      if (res.status === 404) throw new Error("仓库里还没有 snapshot.json（先在电脑上推送一次）");
-      if (!res.ok) throw new Error("读取失败 HTTP " + res.status);
-      return res.text();
-    }).then(function (text) {
-      var data = JSON.parse(text);
-      snap = data;
-      localStorage.setItem(SNAP_KEY, text);
-      localStorage.setItem(AT_KEY, new Date().toISOString());
-      banner("");
-      picked = 0;
-      render();
+      if (!res.ok) return null;
+      return res.json();
+    }).then(function (info) {
+      if (info && info.sha) sha = info.sha;
+      var payload = {
+        message: "手机聊天 " + todayStr() + " " + pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()),
+        branch: cfg.branch || "main",
+        content: btoa(unescape(encodeURIComponent(body)))
+      };
+      if (sha) payload.sha = sha;
+      return fetch(outboxUrl().replace(/\?.*$/, ""), {
+        method: "PUT",
+        headers: {
+          "Authorization": "Bearer " + cfg.token,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error("写入失败 HTTP " + (res ? res.status : "?"));
+      setSyncNote("已写入电脑，等他开电脑后会并进日记。");
     }).catch(function (err) {
-      if (snap) banner("没连上（" + err.message + "），下面显示的是上次同步的内容。");
-      else { banner(err.message); $("emptyState").textContent = "还没有内容：" + err.message; }
-    }).then(function () { $("btnRefresh").disabled = false; });
+      setSyncNote("还没写进电脑（" + err.message + "），稍后会自动重试。");
+      schedulePush();
+    });
   }
 
+  // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
   $("btnGear").onclick = function () { openSetup(""); };
   $("btnCancel").onclick = function () { $("setup").close(); };
   $("btnSave").onclick = function () {
-    var next = {
-      owner: $("fOwner").value.trim(),
-      repo: $("fRepo").value.trim(),
-      branch: $("fBranch").value.trim() || "main",
-      token: $("fToken").value.trim()
-    };
-    if (!next.owner || !next.repo || !next.token) {
+    cfg.owner = $("fOwner").value.trim();
+    cfg.repo = $("fRepo").value.trim();
+    cfg.branch = $("fBranch").value.trim() || "main";
+    cfg.token = $("fToken").value.trim();
+    if (!cfg.owner || !cfg.repo || !cfg.token) {
       $("setupMsg").textContent = "用户名、仓库名、token 都要填。";
       return;
     }
-    saveCfg(next);
+    saveCfg();
     $("setup").close();
     snap = null;
     localStorage.removeItem(SNAP_KEY);
     sync(true);
   };
 
+  $("btnChatCfg").onclick = function () { openChatSetup(""); };
+  $("btnChatCancel").onclick = function () { $("chatSetup").close(); };
+  $("btnChatSave").onclick = function () {
+    cfg.apiBase = $("fBase").value.trim();
+    cfg.apiModel = $("fModel").value.trim();
+    cfg.apiKey = $("fKey").value.trim();
+    saveCfg();
+    $("chatSetup").close();
+    setSyncNote(cfg.apiKey ? "聊天已就绪。" : "还没填 API Key。");
+  };
+
+  $("btnSend").onclick = sendChat;
+  $("chatInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+  $("chatInput").addEventListener("input", function () {
+    var el = $("chatInput");
+    el.style.height = "auto";
+    el.style.height = Math.min(120, el.scrollHeight) + "px";
+  });
+
+  $("tabDiary").onclick = function () {
+    document.body.dataset.tab = "diary";
+    $("tabDiary").classList.add("on");
+    $("tabChat").classList.remove("on");
+  };
+  $("tabChat").onclick = function () {
+    document.body.dataset.tab = "chat";
+    $("tabChat").classList.add("on");
+    $("tabDiary").classList.remove("on");
+    renderChat();
+  };
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") pushOutbox();
+  });
+  window.addEventListener("pagehide", function () { pushOutbox(); });
+
+  // ---------- 启动 ----------
   loadCfg();
   snap = readJSON(SNAP_KEY, null);
-  if (snap) render();
+  if (snap) renderAll();
   if (!cfg.token) openSetup("");
   else sync(false);
+  if (!cfg.apiKey) setSyncNote("还没填聊天密钥：点下面「聊天设置」。");
+  else setSyncNote("聊天已就绪。");
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").catch(function () {});
