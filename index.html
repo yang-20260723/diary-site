@@ -227,13 +227,20 @@
   /* ---- 会话抽屉 ---- */
   .drawer { position: fixed; inset: 0; z-index: 25; }
   .drawer[hidden] { display: none; }
-  .drawerMask { position: absolute; inset: 0; background: rgba(50,45,38,.32); }
+  .drawerMask { position: absolute; inset: 0; background: rgba(50,45,38,.32); opacity: 0; transition: opacity .22s ease; }
   .drawerPanel {
     position: absolute; left: 0; top: 0; bottom: 0; width: min(85vw, 336px);
     display: flex; flex-direction: column;
     padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
     background: var(--paper); box-shadow: 6px 0 28px rgba(80,70,55,.18);
+    transform: translateX(-100%); transition: transform .26s cubic-bezier(.2,.9,.25,1);
+    will-change: transform;
   }
+  .drawer.on .drawerMask { opacity: 1; }
+  .drawer.on .drawerPanel { transform: translateX(0); }
+  /* 手指拖动时不要过渡，跟手才顺 */
+  .drawer.dragging .drawerMask,
+  .drawer.dragging .drawerPanel { transition: none; }
   .drawerTop { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; }
   .drawerTop b { font-size: 15px; color: #4A4238; }
   .drawerTop button { padding: 5px 11px; font-size: 12px; }
@@ -560,9 +567,10 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v25";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v26";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
+  var drawerOpen = false;
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
   var pickMode = false, pickedKeys = {};
@@ -1359,8 +1367,34 @@
     box.innerHTML = html || '<div class="ciEmpty">没有匹配的会话</div>';
   }
 
-  function openDrawer() { renderConvList(); $("drawer").hidden = false; }
-  function closeDrawer() { $("drawer").hidden = true; }
+  function drawerPanel() {
+    var el = $("drawer");
+    return (el && el.querySelector) ? el.querySelector(".drawerPanel") : null;
+  }
+  function nextTick(fn) {
+    if (window.requestAnimationFrame) window.requestAnimationFrame(fn);
+    else setTimeout(fn, 16);
+  }
+
+  function openDrawer() {
+    renderConvList();
+    var el = $("drawer");
+    el.hidden = false;
+    el.classList.remove("dragging");
+    var panel = drawerPanel();
+    if (panel) panel.style.transform = "";
+    nextTick(function () { el.classList.add("on"); });
+    drawerOpen = true;
+  }
+  function closeDrawer() {
+    var el = $("drawer");
+    if (!el || el.hidden) return;
+    el.classList.remove("on", "dragging");
+    var panel = drawerPanel();
+    if (panel) panel.style.transform = "";
+    setTimeout(function () { if (!el.classList.contains("on")) el.hidden = true; }, 240);
+    drawerOpen = false;
+  }
 
   function openConvSheet(cid) {
     var c = convById(cid);
@@ -1984,6 +2018,73 @@
   };
   $("btnDrawer").onclick = openDrawer;
   $("drawerMask").onclick = closeDrawer;
+  // ---- 抽屉手势：屏幕左边缘右滑拉出，左滑推回去（跟手，不跟手就没法用）----
+  (function () {
+    var el = $("drawer");
+    if (!el || !document.addEventListener) return;
+    var panel = drawerPanel();
+    var startX = 0, startY = 0, w = 300, mode = "", moved = false;
+    function setX(px) {
+      if (panel) panel.style.transform = "translateX(" + px + "px)";
+      var mask = $("drawerMask");
+      if (mask) mask.style.opacity = String(Math.max(0, Math.min(1, 1 + px / w)));
+    }
+    function reset() {
+      el.classList.remove("dragging");
+      if (panel) panel.style.transform = "";
+      var mask = $("drawerMask");
+      if (mask) mask.style.opacity = "";
+    }
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) return;
+      if (document.querySelector("dialog[open]:not(.kbPillDlg)")) return;  // 弹窗开着不抢手势
+      var t = e.touches[0];
+      startX = t.clientX; startY = t.clientY; moved = false;
+      w = panel ? (panel.offsetWidth || 300) : 300;
+      if (drawerOpen) {
+        mode = "close";
+      } else if (startX <= 24) {
+        mode = "open";
+        renderConvList();
+        el.hidden = false;
+        el.classList.remove("on");
+        el.classList.add("dragging");
+        setX(-w);
+      } else {
+        mode = "";
+      }
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!mode || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      var dx = t.clientX - startX, dy = t.clientY - startY;
+      if (!moved && Math.abs(dy) > Math.abs(dx) + 8) {   // 竖着划是滚页面，别抢
+        mode = "";
+        reset();
+        return;
+      }
+      moved = true;
+      setX(mode === "open" ? Math.min(0, -w + dx) : Math.min(0, dx));
+    }, { passive: true });
+    document.addEventListener("touchend", function () {
+      if (!mode) return;
+      var m = /translateX\((-?[\d.]+)px\)/.exec((panel && panel.style.transform) || "");
+      var cur = m ? parseFloat(m[1]) : (drawerOpen ? 0 : -w);
+      var show = mode === "open" ? cur > -w * 0.6 : cur > -w * 0.4;
+      reset();
+      if (show) {
+        el.classList.add("on");
+        drawerOpen = true;
+      } else {
+        el.classList.remove("on");          // 让 CSS 过渡把它推回去
+        drawerOpen = false;
+        setTimeout(function () {
+          if (!el.classList.contains("on")) el.hidden = true;
+        }, 240);
+      }
+      mode = "";
+    });
+  })();
   $("btnNewConv").onclick = newConv;
   $("convSearch").addEventListener("input", renderConvList);
   $("convList").addEventListener("click", function (e) {
@@ -2298,14 +2399,19 @@
   function showKbPill(on) {
     var el = $("kbPill");
     if (!el || !el.show) return;
+    var prev = document.activeElement;
     try {
-      if (on) {
-        if (el.open) el.close();     // 重新 show 一次，才能盖在后来打开的弹窗上面
-        el.show();
-      } else if (el.open) {
-        el.close();
+      if (!on) {
+        if (el.open) el.close();
+        return;
       }
-    } catch (e) { /* 忽略 */ }
+      if (el.open) return;          // 已经显示就别再 show()：show 会把焦点抢走、键盘立刻收
+      el.show();
+    } catch (e) { return; }
+    // 把焦点还给刚才那个输入框，否则用户"点一下就跳走"
+    if (prev && prev !== el && typeof prev.focus === "function") {
+      try { prev.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+    }
   }
   function applyKbFix() {
     var vv = window.visualViewport;
