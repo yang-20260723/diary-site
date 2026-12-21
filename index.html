@@ -625,7 +625,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v38";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v39";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -727,6 +727,9 @@
       if (!curDate) {               // 还没选过日期：今天没内容就带他看最近一天
         jumpToLatestDay();
         if (!curDate) curDate = todayStr();
+      } else if (curDate !== todayStr() && curDate === latestRecordDay()) {
+        // 自动跳到的那天，同步一次后提醒还在，别让人以为今天没内容
+        banner("今天还没有记录，先带你看看 " + curDate.replace(/-/g, "/") + " 那天。");
       }
       renderAll();
       refreshKeyNote();
