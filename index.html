@@ -169,6 +169,14 @@
   .msg.me .bubble { background: #E4EDFB; border: 1px solid #B9C9E8; border-bottom-right-radius: 5px; color: #2C3E5E; }
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
+  /* 按日期分隔，翻聊天时知道哪天说的 */
+  .daySep {
+    display: flex; align-items: center; gap: 8px;
+    margin: 12px 4px 8px; font-size: 11px; color: var(--ink3);
+  }
+  .daySep::before, .daySep::after {
+    content: ""; flex: 1; height: 1px; background: var(--line2);
+  }
   .msg.sel .bubble { outline: 2px solid #6E90D8; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
   .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; margin-bottom: 4px; }
@@ -567,7 +575,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v27";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v28";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var drawerOpen = false;
@@ -1497,14 +1505,38 @@
     $("convMeta").textContent = bits.join(" · ");
   }
 
+  function dayOfTs(ts) {
+    var t = Number(ts) || 0;
+    if (!t) return "";
+    if (t < 1e12) t *= 1000;
+    var d = new Date(t);
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function dayLabel(day) {
+    if (!day) return "";
+    if (day === todayStr()) return "今天";
+    var y = new Date();
+    y.setDate(y.getDate() - 1);
+    if (day === localDay(y)) return "昨天";
+    var p = String(day).split("-");
+    return Number(p[1]) + "月" + Number(p[2]) + "日";
+  }
+
   function renderChat() {
     var cid = curConv();
     var items = msgsOf(cid);
+    var lastDay = "";
     var html = items.map(function (m) {
       var who = m.role === "user" ? "me" : "pet";
       var key = itemKey(cid, m);
       var cls = "msg " + who + (pickMode && pickedKeys[key] ? " sel" : "");
-      return '<div class="' + cls + '" data-key="' + esc(key) + '">' +
+      var day = dayOfTs(m.ts);
+      var sep = "";
+      if (day && day !== lastDay) {
+        lastDay = day;
+        sep = '<div class="daySep"><span>' + esc(dayLabel(day)) + "</span></div>";
+      }
+      return sep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
         '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div></div>";
     }).join("");
     if (!items.length) {
@@ -2002,6 +2034,82 @@
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
   $("btnRefresh2").onclick = function () { closeDrawer(); sync(true); };
+  // ---------- 到点提醒（手机本地通知，页面开着才有效） ----------
+  var NOTICE_KEY = "oc.notice";
+  var NOTIFIED_KEY = "oc.notified";
+  var agendaTimer = 0;
+
+  function noticeOn() { return localStorage.getItem(NOTICE_KEY) === "1"; }
+  function goDiary() {
+    document.body.dataset.tab = "diary";
+    $("tabDiary").classList.add("on");
+    $("tabChat").classList.remove("on");
+  }
+  function tickAgendaNotice() {
+    if (!snap) return;
+    var day = todayStr();
+    var now = new Date();
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var entry = dayEntry(day, false);
+    var rows = (entry && entry.agenda) || [];
+    var seen = {};
+    try { seen = JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "{}") || {}; }
+    catch (e) { seen = {}; }
+    var fired = 0;
+    rows.forEach(function (r) {
+      if (!r || r.done || !r.at || !r.text) return;
+      var p = String(r.at).split(":");
+      var m = Number(p[0]) * 60 + Number(p[1]);
+      if (isNaN(m)) return;
+      var diff = nowMin - m;
+      if (diff < 0 || diff > 3) return;      // 只补 3 分钟内错过的
+      var key = day + "|" + (r.id || r.text);
+      if (seen[key]) return;
+      seen[key] = now.getTime();
+      fired++;
+      var title = "到 " + r.at + " 了";
+      if (noticeOn() && window.Notification
+          && Notification.permission === "granted") {
+        try {
+          var n = new Notification(title, { body: String(r.text), tag: key });
+          n.onclick = function () {
+            try { window.focus(); } catch (e) { /* 忽略 */ }
+            curDate = day;
+            renderAll();
+            goDiary();
+            n.close();
+          };
+        } catch (e) { banner(title + "：" + r.text); }
+      } else {
+        banner(title + "：" + r.text);
+      }
+    });
+    if (fired) localStorage.setItem(NOTIFIED_KEY, JSON.stringify(seen));
+  }
+  function startAgendaWatch() {
+    if (agendaTimer) return;
+    agendaTimer = setInterval(tickAgendaNotice, 60000);
+    setTimeout(tickAgendaNotice, 3000);
+  }
+  function askNotice() {
+    if (!window.Notification) { banner("这台手机的浏览器不支持系统通知"); return; }
+    if (Notification.permission === "granted") {
+      localStorage.setItem(NOTICE_KEY, "1");
+      banner("已开启：到点弹系统通知，点通知直接看那天的日程");
+      startAgendaWatch();
+      return;
+    }
+    Notification.requestPermission().then(function (p) {
+      if (p === "granted") {
+        localStorage.setItem(NOTICE_KEY, "1");
+        banner("已开启到点提醒");
+        startAgendaWatch();
+      } else {
+        banner("没给通知权限，只能在页面里提示");
+      }
+    }, function () { banner("申请通知权限失败"); });
+  }
+
   $("btnGear").onclick = function () {
     var at = localStorage.getItem(AT_KEY) || "";
     openSheetWith("设置", [
@@ -2009,6 +2117,8 @@
       ["角色与记忆", function () { openPersona(); }],
       ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
       ["给这天加一条日程", function () { openAgendaAdd(); }],
+      [noticeOn() ? "到点提醒：已开启（点一下重设）" : "开启到点提醒（本机通知）",
+       function () { askNotice(); }],
       ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
       ["关于这页", function () {
         banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
@@ -2479,6 +2589,12 @@
       scrollLogToEnd();
     }, 320);
   });
+  $("chatInput").addEventListener("input", function () {
+    var el = $("chatInput");
+    if (!el || !("scrollHeight" in el)) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(96, el.scrollHeight || 0) + "px";
+  });
   $("chatInput").addEventListener("blur", function () {
     if (kbPillBusy) return;          // 是我们自己弹收起键导致的失焦
     document.body.classList.remove("typing");
@@ -2517,6 +2633,7 @@
   renderQuote();
   $("pageVer").textContent = "手账来自电脑上的桌宠 · 聊天会写回电脑 · 页面 " + PAGE_VER;
   if (snap) renderAll();
+  if (noticeOn()) startAgendaWatch();
   if (!cfg.token) openSetup("");
   else sync(false);
   refreshKeyNote();
