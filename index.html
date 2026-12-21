@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>银的手账</title>
+<meta name="theme-color" content="#FFFDF8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="手账">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --paper: #FFFDF8; --line: #EDE3D2; --line2: #EFE5D3;
+    --ink: #5E5648; --ink2: #8D7C60; --ink3: #B3A489;
+    --blue: #AFC6EC; --blueSoft: #F5F9FF; --pink: #F2C4CD;
+    --bg0: #F8F4EC; --bg1: #EFEBF7;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--ink);
+    background: linear-gradient(135deg, var(--bg0), var(--bg1));
+    font: 15px/1.7 "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 12px calc(18px + env(safe-area-inset-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
+    padding: 10px 2px 8px; margin-bottom: 10px;
+    background: linear-gradient(180deg, rgba(248,244,236,.96), rgba(248,244,236,.72) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .who { flex: 1; min-width: 0; }
+  .who b { font-size: 19px; letter-spacing: .5px; color: #4A4238; }
+  .who span { display: block; font-size: 11px; color: var(--ink3); }
+  button {
+    font: inherit; font-size: 13px; color: #4A4238; background: #FFFFFF;
+    border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
+  }
+  button:active { background: #F3ECDD; }
+  .banner {
+    margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
+    background: #FFF4E6; border: 1px solid #F0DCC0; color: #8A6A42;
+  }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; min-width: 58px; text-align: center; padding: 7px 10px;
+    border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line);
+    color: var(--ink2); font-size: 12px; line-height: 1.35;
+  }
+  .chip b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
+  .chip.on { background: #E4EDFB; border-color: #B9C9E8; }
+  .chip.on b { color: #2E4A7A; }
+  .paper {
+    position: relative; margin: 0 0 14px; padding: 16px 16px 18px;
+    background: linear-gradient(160deg, #FFFEFB, #FFFDF8 55%, #FBF5E9);
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(120, 105, 80, .07);
+  }
+  .tape { position: absolute; left: 16px; right: 16px; top: 0; height: 4px; border-radius: 2px; background: var(--blue); }
+  .date { font-size: 20px; letter-spacing: .5px; color: #4A4238; }
+  .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
+  .summary { margin: 10px 0 0; font-size: 13px; color: #6B6252; }
+  .life {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: #F7F0E2; border: 1px dashed #DCCDAF;
+  }
+  .lifeHead { font-size: 11px; letter-spacing: 1px; color: var(--ink2); margin-bottom: 4px; }
+  .lifeRow { font-size: 13px; color: #6B6252; }
+  .lifeRow i { font-style: normal; color: #A99879; margin-right: 6px; }
+  h3 {
+    margin: 16px 0 6px; font-size: 12px; font-weight: 600;
+    letter-spacing: 1px; color: #8A7A62;
+  }
+  .body { font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
+  .hl { color: #7A6A50; font-size: 15px; margin-bottom: 6px; }
+  .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; color: #9A5A63; background: #FBE9EC; border-radius: 8px; padding: 2px 8px; }
+  .foot { text-align: center; font-size: 11px; color: #B6AC99; padding: 6px 0 2px; }
+  dialog {
+    border: none; border-radius: 18px; padding: 0; width: min(94vw, 420px);
+    background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(80, 70, 55, .25);
+  }
+  dialog::backdrop { background: rgba(60, 55, 45, .35); }
+  .dlg { padding: 18px; }
+  .dlg h2 { margin: 0 0 4px; font-size: 16px; }
+  .dlg p { margin: 0 0 12px; font-size: 12px; color: var(--ink2); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 4px; }
+  .field input {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFFFF;
+    border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
+  }
+  .field input:focus { outline: none; border-color: var(--blue); }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .actions button { flex: 1; padding: 10px; }
+  .actions .primary { background: #6E90D8; border-color: #6E90D8; color: #fff; }
+  .msg { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="who"><b id="petName">银</b><span id="syncAt">还没同步</span></div>
+  <button id="btnRefresh">刷新</button>
+  <button id="btnGear">设置</button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+<div id="chips" class="chips"></div>
+
+<article id="card" class="paper" hidden>
+  <div class="tape"></div>
+  <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
+  <div id="summary" class="summary"></div>
+  <div id="life" class="life" hidden>
+    <div class="lifeHead">今天的小事</div>
+    <div id="lifeRows"></div>
+  </div>
+  <section id="chatWrap" hidden><h3>银的记录</h3><div id="chat" class="body"></div></section>
+  <section id="mineWrap" hidden>
+    <h3>我的记录</h3>
+    <div id="highlight" class="hl"></div>
+    <div id="note" class="body"></div>
+    <div id="tags" class="tags"></div>
+  </section>
+</article>
+
+<div id="emptyState" class="foot">还没有内容</div>
+<div class="foot">只读手账 · 数据来自电脑上的桌宠</div>
+
+<dialog id="setup">
+  <div class="dlg">
+    <h2>连接到你的仓库</h2>
+    <p>填一次就会记住。token 只存在这台手机的浏览器里，不会发给别人。</p>
+    <div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 inori" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>数据仓库名（私有）</label><input id="fRepo" placeholder="例如 oc-diary-data" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>分支</label><input id="fBranch" placeholder="main" autocapitalize="off" autocorrect="off"></div>
+    <div class="field"><label>访问 token（该仓库只读权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div>
+    <div class="msg" id="setupMsg"></div>
+    <div class="actions">
+      <button id="btnCancel">取消</button>
+      <button id="btnSave" class="primary">保存并同步</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var CFG_KEY = "oc.handbook.cfg";
+  var SNAP_KEY = "oc.handbook.snap";
+  var AT_KEY = "oc.handbook.at";
+  var cfg = {}, snap = null, picked = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function readJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function localDay(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
+  function todayStr() { return localDay(new Date()); }
+
+  function banner(text) {
+    var el = $("banner");
+    if (!text) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false; el.textContent = text;
+  }
+
+  function loadCfg() {
+    cfg = readJSON(CFG_KEY, {});
+    if (!cfg.branch) cfg.branch = "main";
+  }
+  function saveCfg(next) {
+    cfg = next; localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  }
+
+  function renderChips() {
+    var box = $("chips");
+    box.innerHTML = "";
+    if (!snap || !snap.days) return;
+    snap.days.slice(0, 21).forEach(function (d, i) {
+      var parts = String(d.date).split("-");
+      var b = document.createElement("button");
+      b.className = "chip" + (i === picked ? " on" : "");
+      b.innerHTML = "<b>" + esc(parts[2] || d.date) + "</b>" + esc(d.weekday || "");
+      b.onclick = function () { picked = i; renderChips(); renderDay(); };
+      box.appendChild(b);
+    });
+  }
+
+  function renderDay() {
+    var card = $("card");
+    var days = (snap && snap.days) || [];
+    if (!days.length) { card.hidden = true; $("emptyState").hidden = false; return; }
+    if (picked >= days.length) picked = 0;
+    var d = days[picked];
+    var parts = String(d.date).split("-");
+    $("dateLabel").textContent = (parts[1] || "") + "月" + (parts[2] || "") + "日";
+    var hints = [];
+    if (parts[0]) hints.push(parts[0]);
+    if (d.date === todayStr()) hints.push("今天");
+    if (days.length > 1) hints.push("共 " + days.length + " 天");
+    $("hint").textContent = hints.join(" · ");
+    $("summary").textContent = d.summary || "";
+    $("summary").hidden = !d.summary;
+
+    var life = d.life || [];
+    $("life").hidden = life.length === 0;
+    $("lifeRows").innerHTML = life.map(function (x) {
+      return '<div class="lifeRow">' + (x.t ? "<i>" + esc(x.t) + "</i>" : "") + esc(x.text) + "</div>";
+    }).join("");
+
+    $("chatWrap").hidden = !d.chat;
+    $("chat").textContent = d.chat || "";
+    var hasMine = !!(d.highlight || d.note || d.tags);
+    $("mineWrap").hidden = !hasMine;
+    $("highlight").textContent = d.highlight ? "「" + d.highlight + "」" : "";
+    $("highlight").hidden = !d.highlight;
+    $("note").textContent = d.note || "";
+    $("note").hidden = !d.note;
+    var tags = String(d.tags || "").split(/[,，\s]+/).filter(Boolean);
+    $("tags").innerHTML = tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
+    $("tags").hidden = tags.length === 0;
+    card.hidden = false;
+    $("emptyState").hidden = true;
+  }
+
+  function renderMeta() {
+    if (!snap) { $("syncAt").textContent = "还没同步"; return; }
+    $("petName").textContent = (snap.char && snap.char.name) || "银";
+    var at = localStorage.getItem(AT_KEY) || "";
+    var made = snap.generated_at || "";
+    var text = [];
+    if (made) text.push("电脑写于 " + made);
+    if (at) {
+      var d = new Date(at);
+      text.push("同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
+        ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2));
+    }
+    $("syncAt").textContent = text.join(" · ") || "已同步";
+  }
+
+  function render() { renderMeta(); renderChips(); renderDay(); }
+
+  function openSetup(message) {
+    $("fOwner").value = cfg.owner || "";
+    $("fRepo").value = cfg.repo || "";
+    $("fBranch").value = cfg.branch || "main";
+    $("fToken").value = cfg.token || "";
+    $("setupMsg").textContent = message || "";
+    if (!$("setup").open) $("setup").showModal();
+  }
+
+  function snapshotUrl() {
+    return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" +
+      encodeURIComponent(cfg.repo) + "/contents/snapshot.json?ref=" +
+      encodeURIComponent(cfg.branch || "main");
+  }
+
+  function sync(manual) {
+    if (!cfg.owner || !cfg.repo || !cfg.token) { openSetup("先把下面的几项填完。"); return; }
+    $("btnRefresh").disabled = true;
+    fetch(snapshotUrl(), {
+      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github.raw" },
+      cache: "no-store"
+    }).then(function (res) {
+      if (res.status === 401 || res.status === 403) throw new Error("token 无效或没有该仓库的读权限");
+      if (res.status === 404) throw new Error("仓库里还没有 snapshot.json（先在电脑上推送一次）");
+      if (!res.ok) throw new Error("读取失败 HTTP " + res.status);
+      return res.text();
+    }).then(function (text) {
+      var data = JSON.parse(text);
+      snap = data;
+      localStorage.setItem(SNAP_KEY, text);
+      localStorage.setItem(AT_KEY, new Date().toISOString());
+      banner("");
+      picked = 0;
+      render();
+    }).catch(function (err) {
+      if (snap) banner("没连上（" + err.message + "），下面显示的是上次同步的内容。");
+      else { banner(err.message); $("emptyState").textContent = "还没有内容：" + err.message; }
+    }).then(function () { $("btnRefresh").disabled = false; });
+  }
+
+  $("btnRefresh").onclick = function () { sync(true); };
+  $("btnGear").onclick = function () { openSetup(""); };
+  $("btnCancel").onclick = function () { $("setup").close(); };
+  $("btnSave").onclick = function () {
+    var next = {
+      owner: $("fOwner").value.trim(),
+      repo: $("fRepo").value.trim(),
+      branch: $("fBranch").value.trim() || "main",
+      token: $("fToken").value.trim()
+    };
+    if (!next.owner || !next.repo || !next.token) {
+      $("setupMsg").textContent = "用户名、仓库名、token 都要填。";
+      return;
+    }
+    saveCfg(next);
+    $("setup").close();
+    snap = null;
+    localStorage.removeItem(SNAP_KEY);
+    sync(true);
+  };
+
+  loadCfg();
+  snap = readJSON(SNAP_KEY, null);
+  if (snap) render();
+  if (!cfg.token) openSetup("");
+  else sync(false);
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
