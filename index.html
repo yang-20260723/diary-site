@@ -417,6 +417,7 @@
   var quoteText = "";
   var pickMode = false, pickedKeys = {};
   var renameTarget = "";
+  var convPressFired = false;   // 会话列表长按后，别让随后的 click 又切一次会话
 
   function $(id) { return document.getElementById(id); }
   function readJSON(key, fallback) {
@@ -1040,7 +1041,7 @@
       if (!reply) throw new Error("模型没有返回内容");
       addLocal(target, "assistant", reply);
       schedulePush();
-      if (cfg.tts) speak(reply);
+      if (cfg.tts && supportsTTS()) speak(reply);
     }).catch(function (err) {
       addLocal(target, "assistant", "（没能连上模型：" + err.message + "）");
     }).then(function () {
@@ -1459,6 +1460,7 @@
   $("btnNewConv").onclick = newConv;
   $("convSearch").addEventListener("input", renderConvList);
   $("convList").addEventListener("click", function (e) {
+    if (convPressFired) { convPressFired = false; return; }
     var node = e.target && e.target.closest ? e.target.closest(".convItem[data-conv]") : null;
     if (!node) return;
     switchConv(node.getAttribute("data-conv"));
@@ -1470,9 +1472,10 @@
     if (!node) return;
     pressX = e.clientX;
     pressY = e.clientY;
+    convPressFired = false;
     clearTimeout(pressTimer);
     var cid = node.getAttribute("data-conv");
-    pressTimer = setTimeout(function () { openConvSheet(cid); }, 460);
+    pressTimer = setTimeout(function () { convPressFired = true; openConvSheet(cid); }, 460);
   });
   $("convList").addEventListener("pointerup", function () { clearTimeout(pressTimer); });
   $("convList").addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
