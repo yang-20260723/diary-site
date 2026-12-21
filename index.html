@@ -179,6 +179,11 @@
   }
   .msg.sel .bubble { outline: 2px solid #6E90D8; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
+  /* 等回复 / 没接上：一个是呼吸感，一个是能点的重试 */
+  @keyframes mmPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+  .msg.pending .bubble { color: var(--ink3); animation: mmPulse 1.3s ease-in-out infinite; }
+  .msg.fail .bubble { background: #FDF3F4; border-color: #EFC9CF; color: #8C3B48; }
+  .msg.fail button { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
   .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; margin-bottom: 4px; }
   body[data-tab="chat"] .composer,
   body[data-tab="chat"] .quick,
@@ -287,6 +292,47 @@
   }
   .sheetCard .cancel { text-align: center; color: var(--ink2); margin-bottom: 0; }
 
+  /* ---- 长按气泡的小菜单：贴在气泡旁边的深色横条 ---- */
+  .msgMenu {
+    position: fixed; z-index: 40; display: flex; align-items: stretch;
+    padding: 0; border-radius: 10px; background: rgba(46,42,36,.94);
+    box-shadow: 0 10px 26px rgba(40,35,28,.26);
+    animation: mmIn .12s ease-out;
+  }
+  .msgMenu[hidden] { display: none; }
+  @keyframes mmIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  .mmRow { display: flex; align-items: stretch; }
+  .mmRow button {
+    flex: 0 0 auto; padding: 9px 10px; border: none; border-radius: 0;
+    background: transparent; color: #FBF8F2; font-size: 13px; line-height: 1.2;
+    white-space: nowrap;
+  }
+  .mmRow button:first-child { border-radius: 10px 0 0 10px; }
+  .mmRow button:last-child { border-radius: 0 10px 10px 0; }
+  .mmRow button:active { background: rgba(255,255,255,.18); }
+  .mmRow .mmDanger { color: #FFB6AF; }
+  .mmArrow {
+    position: absolute; width: 9px; height: 9px; margin-left: -4.5px;
+    background: rgba(46,42,36,.94); transform: rotate(45deg);
+  }
+  .mmArrow.down { bottom: -4px; }
+  .mmArrow.up { top: -4px; }
+  /* 长按时气泡自己亮一下，比震动更安静 */
+  .msg.pressing .bubble { box-shadow: 0 0 0 2px rgba(110,144,216,.45); }
+
+  /* 上翻聊天记录后右下角出现的「回到最新」 */
+  #viewChat { position: relative; }
+  .jumpNew {
+    position: absolute; right: 8px; bottom: 112px; z-index: 6;
+    padding: 6px 12px; border: none; border-radius: 999px;
+    background: rgba(46,42,36,.86); color: #FBF8F2; font-size: 12px;
+    box-shadow: 0 6px 18px rgba(40,35,28,.2);
+  }
+  .jumpNew[hidden] { display: none; }
+
+  /* 页脚那行从版本号换成了 OC 现在的心情 */
+  .foot.mood { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
   dialog {
     border: none; border-radius: 18px; padding: 0; width: min(94vw, 420px);
     /* 贴在可见区域顶部：键盘弹出时按钮不会被压到屏幕外，内容多了就在框内滚 */
@@ -384,7 +430,7 @@
     </section>
   </article>
   <div id="emptyState" class="foot">还没有内容</div>
-  <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
+  <div class="foot mood" id="pageMood">🌙 银现在有点犯困</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
 </div>
 
@@ -395,6 +441,7 @@
     <button id="btnConvMenu" class="ico" style="width:34px;height:34px;padding:0;font-size:16px;">⋯</button>
   </div>
   <div id="chatLog" class="chatLog"></div>
+  <button class="jumpNew" id="btnJumpNew" hidden>回到最新 ↓</button>
   <div class="syncNote" id="syncNote"></div>
   <div class="quoteBar" id="quoteBar" hidden>
     <span id="quoteText"></span>
@@ -434,6 +481,11 @@
     <div id="sheetBtns"></div>
     <button class="cancel" id="sheetCancel">取消</button>
   </div>
+</div>
+
+<div class="msgMenu" id="msgMenu" hidden>
+  <div class="mmRow" id="msgMenuBtns"></div>
+  <i class="mmArrow down" id="mmArrow"></i>
 </div>
 
 <dialog id="setup">
@@ -563,8 +615,10 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v31";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v32";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
+  var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
+  var busyCid = "";           // 正在等回复的那段会话
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var drawerOpen = false;
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -842,6 +896,43 @@
       " · " + displayMode();
   }
 
+  // ---------- 页脚那行：OC 现在的心情（纯本机猜，不用电脑配合） ----------
+  var MOOD_KEY = "oc.mood";
+  var MOODS = [
+    { icon: "🌙", text: "有点犯困", kw: /困|睡|晚安|做梦|熬夜/ },
+    { icon: "☕", text: "在发呆", kw: /发呆|无聊|安静|等你/ },
+    { icon: "🌸", text: "心情很好", kw: /开心|高兴|好耶|喜欢|爱你|太好了/ },
+    { icon: "🥺", text: "有点想你", kw: /想你|抱|陪我|别走|亲一下/ },
+    { icon: "😳", text: "被夸得有点脸热", kw: /可爱|好看|厉害|真棒|夸/ },
+    { icon: "😤", text: "在假装生气", kw: /哼|讨厌|生气|不理你/ },
+    { icon: "🍮", text: "想吃甜的", kw: /饿|吃|甜|布丁|草莓/ },
+    { icon: "✨", text: "在认真做事", kw: /画|工作|忙|加班|写/ },
+    { icon: "🫧", text: "在慢慢放空", kw: /累|休息|放空|喘口气/ },
+  ];
+  function moodNow() {
+    var v = readJSON(MOOD_KEY, null);
+    if (v && typeof v.i === "number" && MOODS[v.i]) return v.i;
+    return 0;
+  }
+  function renderMood() {
+    var m = MOODS[moodNow()] || MOODS[0];
+    var who = (snap && snap.char && snap.char.name) || "银";
+    $("pageMood").textContent = m.icon + " " + who + "现在" + m.text;
+  }
+  function setMood(i) {
+    if (typeof i !== "number" || !MOODS[i]) return;
+    localStorage.setItem(MOOD_KEY, JSON.stringify({ i: i, at: Date.now() }));
+    renderMood();
+  }
+  // 说话/回话时顺手换个心情：先看关键词，猜不出来就偶尔随机，别每条都变
+  function moodFor(text) {
+    var t = String(text || "");
+    for (var i = 0; i < MOODS.length; i++) {
+      if (MOODS[i].kw.test(t)) { setMood(i); return; }
+    }
+    if (Math.random() < 0.12) setMood(Math.floor(Math.random() * MOODS.length));
+  }
+
   // 桌面图标打开（独立应用）和浏览器标签的键盘行为不一样，这里标出来好排查
   function displayMode() {
     try {
@@ -857,7 +948,7 @@
   }
 
   function renderAll() {
-    renderMeta(); renderChips(); renderDay(); renderAgenda();
+    renderMeta(); renderMood(); renderChips(); renderDay(); renderAgenda();
     renderConvList(); renderChat();
   }
 
@@ -1530,10 +1621,18 @@
     if (!items.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
     }
-    if (busy) html += '<div class="msg pet"><div class="bubble">…</div></div>';
+    if (busy && cid === busyCid) {
+      html += '<div class="msg pet pending"><div class="bubble">正在想…</div></div>';
+    } else if (!busy && failCid === cid) {
+      html += '<div class="msg pet fail"><div class="bubble">没能接上模型' +
+        '<button class="mini" id="btnRetry">重试</button></div></div>';
+    }
     var log = $("chatLog");
     log.innerHTML = html;
     log.scrollTop = log.scrollHeight;
+    $("btnJumpNew").hidden = true;      // 新消息渲染完就在底部
+    var rb = $("btnRetry");
+    if (rb) rb.onclick = retrySend;
     $("pickBar").hidden = !pickMode;
     var count = Object.keys(pickedKeys).length;
     $("pickCount").textContent = "已选 " + count + " 条";
@@ -1571,6 +1670,8 @@
     var key = chatKey();
     if (!key) { openChatSetup("先填一个 API Key（或者让电脑把密钥推上来），才能聊。"); return; }
     busy = true;
+    busyCid = target;
+    failCid = "";
     $("btnSend").disabled = true;
     renderChat();
     var maxTokens = (snap && snap.chat && snap.chat.max_tokens) || 300;
@@ -1592,16 +1693,27 @@
       reply = renderReply(reply);
       if (!reply) throw new Error("模型没有返回内容");
       addLocal(target, "assistant", reply);
+      moodFor(reply);
       schedulePush();
       if (cfg.tts && supportsTTS()) speak(reply);
     }).catch(function (err) {
-      addLocal(target, "assistant", "（没能连上模型：" + err.message + "）");
+      // 别硬塞一条假回复：留个「重试」，点一下就把这段历史再问一次
+      failCid = target;
+      setSyncNote("没接上模型：" + err.message);
     }).then(function () {
       busy = false;
       $("btnSend").disabled = false;
       renderChat();
       renderConvList();
     });
+  }
+
+  function retrySend() {
+    if (busy) return;
+    var cid = failCid || curConv();
+    failCid = "";
+    renderChat();
+    request(historyForModel(cid), cid);
   }
 
   function sendChat() {
@@ -1618,6 +1730,7 @@
       renderQuote();
     }
     addLocal(cid, "user", text);
+    moodFor(text);
     renderChat();
     renderConvList();
     renderMeta();
@@ -1628,7 +1741,7 @@
   // 重新生成：把这条回复在本机隐藏，然后拿它之前的历史再问一次
   function regenerate(key) {
     var cid = curConv();
-    hideKey(key, true);
+    hideKey(key);
     var msgs = msgsOf(cid);
     if (!msgs.length) return;
     var history = msgs.slice(-turnLimit() * 2).map(function (m) {
@@ -1648,13 +1761,12 @@
     $("quoteText").textContent = quoteText ? "引用：" + quoteText : "";
   }
 
-  function hideKey(key, silent) {
+  function hideKey(key) {
     var hide = hiddenMap();
     hide[key] = 1;
     localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
     renderChat();
     renderConvList();
-    if (!silent) setSyncNote("只在实机上隐藏了这一条，电脑那边还在。");
   }
 
   function removeMsg(m, key) {
@@ -1663,14 +1775,14 @@
     var canSync = mid.charAt(0) === "p";
     askConfirm("删掉这条？", canSync ? "电脑上也会一起删掉，删了找不回来。" : "这条还没同步到电脑，只删手机上的。",
       function () {
-        hideKey(key, true);
+        hideKey(key);
         if (canSync) queueOp("delmsg", { conv: cid, mid: mid });
         setSyncNote("已删除。");
       });
   }
 
   function editResend(m, key) {
-    hideKey(key, true);
+    hideKey(key);
     var input = $("chatInput");
     input.value = m.text;
     input.focus();
@@ -1779,24 +1891,81 @@
     $("sheet").hidden = false;
   }
 
-  function openMsgSheet(m, key) {
+  // 长按气泡弹出的小菜单：贴着气泡的深色横条，点空白收起
+  var menuNode = null;
+  function closeMsgMenu() {
+    if (menuNode && menuNode.classList) menuNode.classList.remove("pressing");
+    menuNode = null;
+    $("msgMenu").hidden = true;
+  }
+  function msgRect(node) {
+    var bub = (node && node.querySelector && node.querySelector(".bubble")) || node;
+    if (bub && typeof bub.getBoundingClientRect === "function") return bub.getBoundingClientRect();
+    return { left: 40, right: 240, top: 140, bottom: 180, width: 200, height: 40 };
+  }
+  function placeMsgMenu(node) {
+    var menu = $("msgMenu");
+    var r = msgRect(node);
+    var mw = menu.offsetWidth || 0, mh = menu.offsetHeight || 0;
+    var vw = window.innerWidth || 360;
+    var left = r.left + r.width / 2 - mw / 2;
+    left = Math.max(8, Math.min(left, vw - mw - 8));
+    // 指哪儿弹哪儿：上方放不下就翻到气泡下面
+    var below = false;
+    var top = r.top - mh - 10;
+    if (top < 52) { top = r.bottom + 10; below = true; }
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+    // 小三角始终指着气泡中间，但别顶到圆角外面
+    var ax = Math.min(Math.max(r.left + r.width / 2 - left, 14), Math.max(14, mw - 14));
+    var arrow = $("mmArrow");
+    arrow.style.left = ax + "px";
+    arrow.className = "mmArrow " + (below ? "up" : "down");
+  }
+  function openMsgMenu(node, m, key) {
     var cid = curConv();
     var isMine = m.role === "user";
     var msgs = msgsOf(cid);
     var last = msgs.length ? msgs[msgs.length - 1] : null;
-    var isLast = last && itemKey(cid, last) === key;
+    var isLast = !!last && itemKey(cid, last) === key;
+    // 低频操作收进「⋯」，主行只留常用的几个
+    var low = [];
+    if (isMine) low.push(["编辑重发", function () { editResend(m, key); }]);
+    if (!isMine && isLast) low.push(["重新生成", function () { regenerate(key); }]);
+
     var plan = [
       ["复制", function () { copyText(m.text); }],
+      ["引用", function () { setQuote(m.text); }],
+      [isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }],
     ];
     if (supportsTTS()) plan.push(["朗读", function () { speak(m.text); }]);
-    plan.push([isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }]);
-    plan.push(["引用这条", function () { setQuote(m.text); }]);
-    if (isMine) plan.push(["编辑重发", function () { editResend(m, key); }]);
-    if (!isMine && isLast) plan.push(["重新生成这条", function () { regenerate(key); }]);
     plan.push(["多选", function () { startPick(key); }]);
-    plan.push([isMine ? "撤回" : "删除", function () { removeMsg(m, key); }]);
-    plan.push(["只在本机隐藏", function () { hideKey(key, false); }]);
-    openSheetWith(isMine ? "你说的" : "他说的", plan);
+    plan.push([isMine ? "撤回" : "删除", function () { removeMsg(m, key); }, "mmDanger"]);
+    if (low.length) plan.push(["⋯", function () {
+      openSheetWith(isMine ? "这条消息" : "这条回复", low);
+    }]);
+
+    var row = $("msgMenuBtns");
+    row.innerHTML = "";
+    plan.forEach(function (kv) {
+      var b = document.createElement("button");
+      b.textContent = kv[0];
+      if (kv[2]) b.className = kv[2];
+      b.onclick = function () { closeMsgMenu(); kv[1](); };
+      row.appendChild(b);
+    });
+    if (menuNode && menuNode !== node && menuNode.classList) menuNode.classList.remove("pressing");
+    menuNode = node;
+    if (node && node.classList) node.classList.add("pressing");
+    $("msgMenu").hidden = false;
+    placeMsgMenu(node);
+  }
+  // 点菜单以外的地方就收起（这条监听一直挂着，手指按下的那一次早就在之前派发完了）
+  function onMenuOutside(e) {
+    if ($("msgMenu").hidden) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("#msgMenu")) return;
+    closeMsgMenu();
   }
 
   function bindLongPress() {
@@ -1813,7 +1982,7 @@
         if (pickMode) return;
         var msgs = msgsOf(curConv());
         for (var i = msgs.length - 1; i >= 0; i--) {
-          if (itemKey(curConv(), msgs[i]) === key) { openMsgSheet(msgs[i], key); break; }
+          if (itemKey(curConv(), msgs[i]) === key) { openMsgMenu(node, msgs[i], key); break; }
         }
       }, 460);
     });
@@ -1823,6 +1992,13 @@
       if (Math.abs(e.clientX - pressX) > 14 || Math.abs(e.clientY - pressY) > 14) {
         clearTimeout(pressTimer);
       }
+    });
+    log.addEventListener("scroll", function () {
+      if (!$("msgMenu").hidden) closeMsgMenu();     // 位置会飘，滚了就收
+    });
+    document.addEventListener("pointerdown", onMenuOutside, true);
+    window.addEventListener("resize", function () {
+      if (!$("msgMenu").hidden) closeMsgMenu();
     });
     log.addEventListener("click", function (e) {
       if (!pickMode) return;
@@ -2027,7 +2203,7 @@
       ["导出这段会话", function () { closeDrawer(); exportConv(); }],
       ["立即同步一次", function () { closeDrawer(); sync(true); }],
       ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
-      ["关于这页", function () {
+      ["版本信息", function () {
         banner("页面 " + PAGE_VER + " · 手账来自电脑桌宠");
       }],
     ]);
@@ -2118,7 +2294,7 @@
         openSheetWith("更多配置", [
           ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
           ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
-          ["关于这页", function () {
+          ["版本信息", function () {
             banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
               " · 手账来自电脑桌宠");
           }],
@@ -2483,6 +2659,24 @@
   };
 
   $("btnSend").onclick = sendChat;
+  // ---------- 上翻记录后右下角的「回到最新」 ----------
+  function nearBottom(log) {
+    return (log.scrollHeight - log.scrollTop - log.clientHeight) < 60;
+  }
+  function updateJumpNew() {
+    var log = $("chatLog");
+    if (!log || typeof log.scrollHeight !== "number") return;
+    $("btnJumpNew").hidden = nearBottom(log);
+  }
+  function jumpToNew() {
+    var log = $("chatLog");
+    if (!log) return;
+    if (log.scrollTo) log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
+    else log.scrollTop = log.scrollHeight;
+    $("btnJumpNew").hidden = true;
+  }
+  $("btnJumpNew").onclick = jumpToNew;
+  $("chatLog").addEventListener("scroll", updateJumpNew);
   $("chatInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -2501,6 +2695,7 @@
   function switchTab(name) {
     if (name !== "diary" && name !== "chat") return;
     if (document.body.dataset.tab === name) return;
+    closeMsgMenu();
     document.body.dataset.tab = name;
     if (name === "diary") {
       $("tabDiary").classList.add("on");
@@ -2655,7 +2850,7 @@
   bindLongPress();
   syncViewport();
   renderQuote();
-  $("pageVer").textContent = "手账来自电脑上的桌宠 · 聊天会写回电脑 · 页面 " + PAGE_VER;
+  renderMood();
   if (snap) renderAll();
   if (noticeOn()) startAgendaWatch();
   if (!cfg.token) openSetup("");
