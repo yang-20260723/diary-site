@@ -240,6 +240,7 @@
     <button class="send" id="btnSend">发送</button>
   </div>
   <div class="foot">
+    <button id="btnTts" style="font-size:11px;padding:3px 10px;">朗读：关</button>
     <button id="btnChatCfg" style="font-size:11px;padding:3px 10px;">聊天设置</button>
   </div>
 </div>
@@ -295,7 +296,7 @@
   var CHAT_KEY = "oc.handbook.chat";
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
-  var PAGE_VER = "v6";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v7";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
@@ -660,17 +661,38 @@
 
   // ---------- 朗读 / 复制 / 长按操作 ----------
   function supportsTTS() { return typeof window.speechSynthesis !== "undefined"; }
+  function zhVoice() {
+    if (!supportsTTS()) return null;
+    var list = window.speechSynthesis.getVoices() || [];
+    var zh = list.filter(function (v) {
+      return /zh|cmn|Chinese/i.test(String(v.lang) + " " + String(v.name));
+    });
+    zh.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
+    return zh[0] || null;
+  }
   function speak(text) {
-    if (!supportsTTS()) return;
-    var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "");
+    if (!supportsTTS()) { setSyncNote("这台手机的浏览器不支持朗读。"); return; }
+    var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "").trim();
     if (!body) return;
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(body);
       u.lang = "zh-CN";
       u.rate = 1.0;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* 手机不支持就安静跳过 */ }
+      var v = zhVoice();
+      if (v) u.voice = v;
+      // Chrome 安卓上 cancel() 后立刻 speak() 偶尔吞音，隔一帧再说
+      setTimeout(function () {
+        try { window.speechSynthesis.resume(); } catch (e) { /* 忽略 */ }
+        window.speechSynthesis.speak(u);
+      }, 60);
+    } catch (e) {
+      setSyncNote("朗读没起来：可以长按气泡选「朗读」再试。");
+    }
+  }
+  function renderTtsBtn() {
+    var b = $("btnTts");
+    if (b) b.textContent = cfg.tts ? "朗读：开" : "朗读：关";
   }
 
   function copyText(text) {
@@ -891,6 +913,14 @@
   };
 
   $("btnChatCfg").onclick = function () { openChatSetup(""); };
+  $("btnTts").onclick = function () {
+    cfg.tts = !cfg.tts;
+    saveCfg();
+    renderTtsBtn();
+    $("fTts").checked = !!cfg.tts;
+    if (cfg.tts) speak("好，我会把回复念给你听。");
+    else setSyncNote("已关闭朗读。");
+  };
   $("btnChatCancel").onclick = function () { $("chatSetup").close(); };
   $("btnChatSave").onclick = function () {
     cfg.apiBase = $("fBase").value.trim();
@@ -898,6 +928,7 @@
     cfg.apiKey = $("fKey").value.trim();
     cfg.tts = $("fTts").checked;
     saveCfg();
+    renderTtsBtn();
     $("chatSetup").close();
     setSyncNote(cfg.apiKey ? "聊天已就绪。" : "还没填 API Key。");
   };
@@ -973,6 +1004,7 @@
   renderQuick();
   bindLongPress();
   syncViewport();
+  renderTtsBtn();
   $("pageVer").textContent = "手账来自电脑上的桌宠 · 聊天会写回电脑 · 页面 " + PAGE_VER;
   if (snap) renderAll();
   if (!cfg.token) openSetup("");
