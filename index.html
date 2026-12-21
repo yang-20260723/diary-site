@@ -18,6 +18,8 @@
     --bg0: #F8F4EC; --bg1: #EFEBF7;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* flex 布局的元素会盖掉浏览器默认的 [hidden]，这里统一压回去 */
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
     min-height: 100vh; color: var(--ink);
@@ -554,14 +556,17 @@
     var at = localStorage.getItem(AT_KEY) || "";
     var made = snap.generated_at || "";
     var text = [];
-    if (made) text.push("电脑写于 " + made);
     if (at) {
       var d = new Date(at);
-      text.push("同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
+      text.push("已同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
         pad(d.getHours()) + ":" + pad(d.getMinutes()));
+    } else if (made) {
+      text.push("电脑写于 " + made);
     }
-    $("syncAt").textContent = (text.join(" · ") || "已同步") + " · 页面 " + PAGE_VER;
+    text.push("页面 " + PAGE_VER);
+    $("syncAt").textContent = text.join(" · ");
     $("drawerVer").textContent = "页面 " + PAGE_VER + " · " +
+      (made ? "电脑写于 " + made + " · " : "") +
       ((snap.threads && snap.threads.length) ? "电脑 " + snap.threads.length + " 段会话" : "只有手机手账");
   }
 
