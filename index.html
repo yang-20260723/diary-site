@@ -62,6 +62,8 @@
   .dateBar { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
   .dateBar .ico { width: 34px; height: 34px; padding: 0; border-radius: 11px; font-size: 17px; }
   #btnPickDate { flex: 1; padding: 7px 0; font-size: 13px; color: #4A4238; }
+  .dateQuick { display: flex; gap: 8px; margin: 0 2px 8px; }
+  .dateQuick button { flex: 1; padding: 5px 0; font-size: 12px; color: var(--ink2); }
   .hiddenDate { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .chip {
     flex: 0 0 auto; min-width: 58px; text-align: center; padding: 7px 10px;
@@ -184,6 +186,10 @@
   .composer textarea:focus { outline: none; border-color: var(--blue); }
   .send { padding: 12px 17px; border-radius: 14px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
   .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
+  /* 键盘收起来但布局还抬着时，这个按钮一键恢复 */
+  .kbReset { display: none; flex: 0 0 auto; width: 34px; height: 46px; padding: 0;
+    border-radius: 12px; font-size: 15px; color: var(--ink2); }
+  body.kbfix .kbReset { display: flex; align-items: center; justify-content: center; }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -338,6 +344,10 @@
     <button id="btnPickDate">今天</button>
     <button id="btnNextDay" class="ico" aria-label="后一天">›</button>
   </div>
+  <div class="dateQuick">
+    <button id="btnThisWeek">本周</button>
+    <button id="btnThisMonth">本月</button>
+  </div>
   <input id="fJumpDate" type="date" class="hiddenDate">
   <div id="chips" class="chips"></div>
   <div id="agenda" class="agenda" hidden>
@@ -379,6 +389,7 @@
   </div>
   <div class="quick" id="quickRow"></div>
   <div class="composer">
+    <button id="kbReset" class="kbReset" aria-label="收起">⌄</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -541,7 +552,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v18";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v19";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -2008,6 +2019,21 @@
   $("btnAgendaSave").onclick = saveAgenda;
   $("btnPrevDay").onclick = function () { shiftDate(-1); };
   $("btnNextDay").onclick = function () { shiftDate(1); };
+  $("btnThisWeek").onclick = function () {
+    var p = String(currentDate()).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // 跳到本周一
+    setDate(localDay(d));
+  };
+  $("btnThisMonth").onclick = function () {
+    var p = String(currentDate()).split("-");
+    setDate(p[0] + "-" + p[1] + "-01");                // 跳到本月 1 号
+  };
+  $("kbReset").onclick = function () {
+    clearKbFix();
+    try { $("chatInput").blur(); } catch (e) { /* 忽略 */ }
+    scrollLogToEnd();
+  };
   $("btnPickDate").onclick = function () {
     var el = $("fJumpDate");
     el.value = currentDate();
@@ -2222,9 +2248,21 @@
     clearKbFix();
     syncViewportSoon();
   });
+  // 有的壳用返回键收键盘时不给 blur：点别处、切后台都顺手复位，免得布局一直抬着
+  document.addEventListener("pointerdown", function (e) {
+    if (!document.body.classList.contains("kbfix")) return;
+    var t = e.target;
+    if (t && t.closest && (t.closest(".composer") || t.closest("dialog") ||
+        t.closest(".sheet") || t.closest(".quick"))) return;
+    clearKbFix();
+  }, true);
 
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") { pushOutbox(); return; }
+    if (document.visibilityState === "hidden") {
+      clearKbFix();
+      pushOutbox();
+      return;
+    }
     if (staleSync(60)) sync(false);
   });
   window.addEventListener("pagehide", function () { pushOutbox(); });
