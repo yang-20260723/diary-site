@@ -145,7 +145,7 @@
   /* 桌面图标（独立应用）里键盘弹出时窗口不缩，只能按经验值把聊天区抬起来 */
   body.kbfix #viewChat { padding-bottom: var(--kb, 300px); transition: padding-bottom .16s ease; }
   body.kbfix[data-tab="chat"] { overflow: hidden; }
-  body.kbfix dialog { max-height: calc(100dvh - var(--kb, 300px) - 24px); }
+  body.kbfix dialog { max-height: calc(100vh - var(--kb, 300px) - 24px); }
   .chatTop { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; flex: 0 0 auto; }
   .chatTop .ctitle { flex: 1; min-width: 0; }
   .chatTop b {
@@ -287,7 +287,8 @@
     /* 贴在可见区域顶部：键盘弹出时按钮不会被压到屏幕外，内容多了就在框内滚 */
     position: fixed; top: calc(12px + env(safe-area-inset-top));
     left: 0; right: 0; margin: 0 auto;
-    max-height: calc(var(--vvh, 100dvh) - 34px); overflow-y: auto;
+    /* vh 而不是 dvh：这个壳的 dvh 会跟着键盘/滚动乱跳，弹窗会被莫名截断 */
+    max-height: 92vh; overflow-y: auto;
     background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(80, 70, 55, .25);
   }
   dialog:focus { outline: none; }
@@ -559,7 +560,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v22";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v23";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
