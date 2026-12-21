@@ -38,7 +38,7 @@
     font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
   }
   .who { flex: 1; min-width: 0; text-align: center; }
-  .who b { display: block; font-size: 17px; letter-spacing: .5px; color: #4A4238; }
+  .who b { display: block; font-size: 16px; letter-spacing: .3px; color: #4A4238; }
   .who span { display: block; font-size: 10.5px; color: var(--ink3); }
   button {
     font: inherit; font-size: 13px; color: #4A4238; background: #FFFFFF;
@@ -157,11 +157,11 @@
     flex: 1 1 auto; min-height: 0; overflow-y: auto;
     padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
-  .msg { display: flex; margin-bottom: 10px; }
+  .msg { display: flex; margin-bottom: 8px; }
   .msg .bubble {
-    max-width: 84%; padding: 9px 13px; border-radius: 15px; font-size: 15.5px;
-    line-height: 1.62; white-space: pre-wrap; word-break: break-word;
-    box-shadow: 0 2px 6px rgba(120,105,80,.06);
+    max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 15px;
+    line-height: 1.58; white-space: pre-wrap; word-break: break-word;
+    box-shadow: 0 1px 3px rgba(120,105,80,.05);
   }
   .msg.pet { justify-content: flex-start; }
   .msg.pet .bubble { background: #FFFFFF; border: 1px solid var(--line); border-bottom-left-radius: 5px; }
@@ -169,13 +169,13 @@
   .msg.me .bubble { background: #E4EDFB; border: 1px solid #B9C9E8; border-bottom-right-radius: 5px; color: #2C3E5E; }
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
-  /* 按日期分隔，翻聊天时知道哪天说的 */
+  /* 日期分隔：只留中间一行小字 + 两侧短线，别抢视线 */
   .daySep {
-    display: flex; align-items: center; gap: 8px;
-    margin: 12px 4px 8px; font-size: 11px; color: var(--ink3);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 14px 0 10px; font-size: 10.5px; letter-spacing: .5px; color: var(--ink3);
   }
   .daySep::before, .daySep::after {
-    content: ""; flex: 1; height: 1px; background: var(--line2);
+    content: ""; flex: 0 0 18px; height: 1px; background: var(--line2);
   }
   .msg.sel .bubble { outline: 2px solid #6E90D8; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
@@ -230,8 +230,9 @@
     display: flex; flex-direction: column;
     padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
     background: var(--paper); box-shadow: 6px 0 28px rgba(80,70,55,.18);
-    transform: translateX(-100%); transition: transform .26s cubic-bezier(.2,.9,.25,1);
+    transform: translateX(-100%); transition: transform .28s cubic-bezier(.22,1,.36,1);
     will-change: transform;
+    touch-action: pan-y;              /* 横向交给 JS 手势，纵向照常滚列表 */
   }
   .drawer.on .drawerMask { opacity: 1; }
   .drawer.on .drawerPanel { transform: translateX(0); }
@@ -419,10 +420,9 @@
     <input id="convSearch" class="convSearch" placeholder="搜索标题或消息…">
     <div id="convList" class="convList"></div>
     <div class="drawerFoot">
-      <button id="btnExport">导出</button>
       <button id="btnPersona">角色</button>
       <button id="btnChatCfg">聊天</button>
-      <button id="btnRefresh2">刷新</button>
+      <button id="btnMore">⋯</button>
     </div>
     <div class="drawerVer" id="drawerVer"></div>
   </aside>
@@ -563,7 +563,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v30";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v31";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var drawerOpen = false;
@@ -2021,7 +2021,17 @@
 
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
-  $("btnRefresh2").onclick = function () { closeDrawer(); sync(true); };
+  // 侧栏只留最常用的两个入口，其余低频操作收进「⋯」
+  $("btnMore").onclick = function () {
+    openSheetWith("更多", [
+      ["导出这段会话", function () { closeDrawer(); exportConv(); }],
+      ["立即同步一次", function () { closeDrawer(); sync(true); }],
+      ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
+      ["关于这页", function () {
+        banner("页面 " + PAGE_VER + " · 手账来自电脑桌宠");
+      }],
+    ]);
+  };
   // ---------- 到点提醒（手机本地通知，页面开着才有效） ----------
   var NOTICE_KEY = "oc.notice";
   var NOTIFIED_KEY = "oc.notified";
@@ -2029,9 +2039,7 @@
 
   function noticeOn() { return localStorage.getItem(NOTICE_KEY) === "1"; }
   function goDiary() {
-    document.body.dataset.tab = "diary";
-    $("tabDiary").classList.add("on");
-    $("tabChat").classList.remove("on");
+    switchTab("diary");
   }
   function tickAgendaNotice() {
     if (!snap) return;
@@ -2102,85 +2110,129 @@
     var at = localStorage.getItem(AT_KEY) || "";
     openSheetWith("设置", [
       ["立即同步一次", function () { sync(true); }],
-      ["角色与记忆", function () { openPersona(); }],
-      ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
       ["给这天加一条日程", function () { openAgendaAdd(); }],
       [noticeOn() ? "到点提醒：已开启（点一下重设）" : "开启到点提醒（本机通知）",
        function () { askNotice(); }],
-      ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
-      ["关于这页", function () {
-        banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
-          " · 手账来自电脑桌宠");
+      ["角色与记忆", function () { openPersona(); }],
+      ["更多配置（接口 / 朗读 / 仓库）", function () {
+        openSheetWith("更多配置", [
+          ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
+          ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
+          ["关于这页", function () {
+            banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
+              " · 手账来自电脑桌宠");
+          }],
+        ]);
       }],
     ]);
   };
   $("btnDrawer").onclick = openDrawer;
   $("drawerMask").onclick = closeDrawer;
-  // ---- 抽屉手势：屏幕左边缘右滑拉出，左滑推回去（跟手，不跟手就没法用）----
+  // ---- 手势：左边缘右滑拉抽屉 / 抽屉里左滑关掉 / 内容区左右滑切「手账·聊天」----
+  // 参考 vaul 与 Emil Kowalski 的 drawer 方案：跟手拖动 + 松手按速度吸附 + 边界阻尼。
+  // 关键点：MIUI 的侧滑返回会吃掉最外 ~20px，所以感应区放宽到 40px；快甩也认（不要求拖满）。
   (function () {
     var el = $("drawer");
     if (!el || !document.addEventListener) return;
     var panel = drawerPanel();
-    var startX = 0, startY = 0, w = 300, mode = "", moved = false;
+    var EDGE = 40;         // 左侧边缘感应区（CSS px）
+    var FLICK = 0.35;      // 松手速度 px/ms，超过就按方向吸附
+    var DAMP = 0.35;       // 拖过两端的阻尼
+    var MIN = 8;           // 起手位移小于它先不判断方向
+    var TAB_MIN = 56;      // 切页要横向划够这么长
+    var mode = "";         // open / close / tab
+    var w = 300, startX = 0, startY = 0, baseX = 0, curX = 0;
+    var lastX = 0, lastT = 0, vel = 0, moved = false;
+
     function setX(px) {
+      curX = px;
       if (panel) panel.style.transform = "translateX(" + px + "px)";
       var mask = $("drawerMask");
       if (mask) mask.style.opacity = String(Math.max(0, Math.min(1, 1 + px / w)));
     }
-    function reset() {
+    function rubber(px) {                 // 超出两端时越拖越"黏"，手感接近原生
+      if (px > 0) return px * DAMP;
+      if (px < -w) return -w + (px + w) * DAMP;
+      return px;
+    }
+    function beginDrag() {
+      el.hidden = false;
+      el.classList.remove("on");
+      el.classList.add("dragging");
+      if (mode === "open") {
+        renderConvList();
+        baseX = -w;
+        setX(-w);
+      } else {
+        baseX = 0;
+      }
+    }
+    function endDrag(open) {
       el.classList.remove("dragging");
       if (panel) panel.style.transform = "";
       var mask = $("drawerMask");
       if (mask) mask.style.opacity = "";
+      if (open) {
+        el.hidden = false;
+        el.classList.add("on");
+        drawerOpen = true;
+      } else {
+        el.classList.remove("on");
+        drawerOpen = false;
+        setTimeout(function () {
+          if (!el.classList.contains("on")) el.hidden = true;
+        }, 260);
+      }
     }
     document.addEventListener("touchstart", function (e) {
+      mode = ""; moved = false; vel = 0;
       if (e.touches.length !== 1) return;
-      if (document.querySelector("dialog[open]")) return;  // 弹窗开着不抢手势
+      if (document.querySelector("dialog[open]")) return;   // 弹窗开着不抢手势
       var t = e.touches[0];
-      startX = t.clientX; startY = t.clientY; moved = false;
-      w = panel ? (panel.offsetWidth || 300) : 300;
-      if (drawerOpen) {
-        mode = "close";
-      } else if (startX <= 24) {
-        mode = "open";
-        renderConvList();
-        el.hidden = false;
-        el.classList.remove("on");
-        el.classList.add("dragging");
-        setX(-w);
-      } else {
-        mode = "";
-      }
+      startX = lastX = t.clientX;
+      startY = t.clientY;
+      lastT = Date.now();
+      w = (panel && panel.offsetWidth) || 300;
+      if (drawerOpen) mode = "close";
+      else if (startX <= EDGE) mode = "open";
+      else mode = "tab";
     }, { passive: true });
+
     document.addEventListener("touchmove", function (e) {
       if (!mode || e.touches.length !== 1) return;
       var t = e.touches[0];
       var dx = t.clientX - startX, dy = t.clientY - startY;
-      if (!moved && Math.abs(dy) > Math.abs(dx) + 8) {   // 竖着划是滚页面，别抢
-        mode = "";
-        reset();
-        return;
+      if (!moved) {
+        if (Math.abs(dx) < MIN && Math.abs(dy) < MIN) return;      // 还看不出要干什么
+        if (Math.abs(dy) > Math.abs(dx) * 1.2) { mode = ""; return; }  // 竖划＝滚页面，不抢
+        if (mode === "tab" && Math.abs(dx) < TAB_MIN) return;      // 切页要划够一段
+        moved = true;
+        if (mode !== "tab") beginDrag();
       }
-      moved = true;
-      setX(mode === "open" ? Math.min(0, -w + dx) : Math.min(0, dx));
-    }, { passive: true });
+      e.preventDefault();                  // 方向已锁定，别再让页面/系统抢
+      var now = Date.now();
+      if (now > lastT) vel = (t.clientX - lastX) / (now - lastT);
+      lastX = t.clientX; lastT = now;
+      if (mode === "open") setX(rubber(baseX + dx));
+      else if (mode === "close") setX(rubber(dx));
+    }, { passive: false });
+
     document.addEventListener("touchend", function () {
       if (!mode) return;
-      var m = /translateX\((-?[\d.]+)px\)/.exec((panel && panel.style.transform) || "");
-      var cur = m ? parseFloat(m[1]) : (drawerOpen ? 0 : -w);
-      var show = mode === "open" ? cur > -w * 0.6 : cur > -w * 0.4;
-      reset();
-      if (show) {
-        el.classList.add("on");
-        drawerOpen = true;
-      } else {
-        el.classList.remove("on");          // 让 CSS 过渡把它推回去
-        drawerOpen = false;
-        setTimeout(function () {
-          if (!el.classList.contains("on")) el.hidden = true;
-        }, 240);
-      }
+      var m = mode;
+      var dx = lastX - startX;
       mode = "";
+      if (m === "tab") {
+        if (moved && Math.abs(dx) >= TAB_MIN && Math.abs(vel) > 0.08) {
+          switchTab(dx < 0 ? "chat" : "diary");
+        }
+        return;
+      }
+      if (!moved) return;                  // 只是点了一下边缘，不打开
+      var open = (m === "open")
+        ? (vel > FLICK || curX > -w * 0.35)          // 快甩 or 拖过 35% 就开
+        : !(vel < -FLICK || curX < -w * 0.5);        // 快甩 or 拖过一半才关
+      endDrag(open);
     });
   })();
   $("btnNewConv").onclick = newConv;
@@ -2233,7 +2285,6 @@
     openSheetWith("这段会话", plan);
   };
 
-  $("btnExport").onclick = function () { closeDrawer(); exportConv(); };
   $("btnChatCfg").onclick = function () { closeDrawer(); openChatSetup(""); };
   $("btnPersona").onclick = function () { closeDrawer(); openPersona(); };
   $("btnPerCancel").onclick = function () { $("personaDlg").close(); };
@@ -2444,18 +2495,24 @@
     el.style.height = Math.min(120, el.scrollHeight) + "px";
   });
 
-  $("tabDiary").onclick = function () {
-    document.body.dataset.tab = "diary";
-    $("tabDiary").classList.add("on");
-    $("tabChat").classList.remove("on");
-  };
-  $("tabChat").onclick = function () {
-    document.body.dataset.tab = "chat";
+  $("tabDiary").onclick = function () { switchTab("diary"); };
+  $("tabChat").onclick = function () { switchTab("chat"); };
+  // 两个 tab 的切换只在这一处做，手势、通知、按钮都走它，省得状态各写一份
+  function switchTab(name) {
+    if (name !== "diary" && name !== "chat") return;
+    if (document.body.dataset.tab === name) return;
+    document.body.dataset.tab = name;
+    if (name === "diary") {
+      $("tabDiary").classList.add("on");
+      $("tabChat").classList.remove("on");
+      clearKbFix();                       // 换页就把键盘留下的抬起复位
+      return;
+    }
     $("tabChat").classList.add("on");
     $("tabDiary").classList.remove("on");
     renderChat();
     if (staleSync(45)) sync(false);
-  };
+  }
 
   function staleSync(sec) {
     var at = localStorage.getItem(AT_KEY);
