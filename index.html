@@ -1631,6 +1631,11 @@
   $("btnDiaryEdit").onclick = openDiaryEdit;
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
+  // 任何输入框拿到焦点都补测一次可见高度（弹窗里的输入框也算）
+  document.addEventListener("focusin", function (e) {
+    var t = e && e.target;
+    if (t && /^(INPUT|TEXTAREA)$/.test(String(t.tagName || ""))) syncViewportSoon();
+  });
   $("quoteCancel").onclick = function () { quoteText = ""; renderQuote(); };
   $("btnPickCancel").onclick = endPick;
   $("btnPickDel").onclick = deletePicked;
@@ -1730,15 +1735,18 @@
     return (Date.now() - t) > sec * 1000;
   }
 
-  // 可见高度：键盘弹出时可视区会变小，聊天页跟着缩，输入框才不会被顶出屏幕。
-  // 平时不写像素值，交给 100dvh——桌面图标（独立应用）里有时拿不到 resize 事件，
-  // 写死像素反而会把输入框留在屏幕外。
+  // 可见高度：键盘弹出时可视区会变小，聊天页/弹窗跟着缩，输入框才不会被顶出屏幕。
+  // 这里的浏览器 100dvh 不跟着键盘变，所以用 visualViewport 量；只有比"没键盘时的最大高度"
+  // 明显变小才写像素值，平时交给 100dvh，免得桌面图标（独立应用）里拿到过期高度。
+  var fullVvh = 0;
   function syncViewport() {
     var vv = window.visualViewport;
     var h = vv ? Math.round(vv.height) : 0;
-    var full = window.innerHeight || 0;
+    if (!h) h = window.innerHeight || 0;
+    if (!h) return;
+    if (h > fullVvh) fullVvh = h;
     var root = document.documentElement;
-    if (h > 0 && full > 0 && h < full - 60) root.style.setProperty("--vvh", h + "px");
+    if (fullVvh - h > 60) root.style.setProperty("--vvh", h + "px");
     else root.style.removeProperty("--vvh");
   }
   function scrollLogToEnd() {
