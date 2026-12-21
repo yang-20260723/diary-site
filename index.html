@@ -298,7 +298,6 @@
 </div>
 
 <div id="banner" class="banner" hidden></div>
-<div id="dbg" style="position:fixed;left:4px;top:2px;z-index:99;font:9px/1.3 monospace;color:#fff;background:rgba(0,0,0,.55);padding:2px 4px;border-radius:4px;pointer-events:none;"></div>
 
 <!-- 手账 -->
 <div id="viewDiary">
@@ -458,13 +457,14 @@
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v14";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v15";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
   var pickMode = false, pickedKeys = {};
   var renameTarget = "";
   var convPressFired = false;   // 会话列表长按后，别让随后的 click 又切一次会话
+  var versionNotice = false;    // 有新版页面：别让同步成功把提示条清掉
 
   // 弹窗统一入口：不让它自动把焦点丢给输入框（一打开就弹键盘，按钮会被压到屏幕外）
   function openDlg(id) {
@@ -549,7 +549,7 @@
       snap = JSON.parse(text);
       localStorage.setItem(SNAP_KEY, text);
       localStorage.setItem(AT_KEY, new Date().toISOString());
-      banner("");
+      if (!versionNotice) banner("");
       picked = 0;
       renderAll();
       refreshKeyNote();
@@ -1693,13 +1693,22 @@
   $("btnRenameOk").onclick = applyRename;
   $("btnConfirmCancel").onclick = function () { $("confirm").close(); };
 
-  // 版本自检：线上换了页面就提示刷新，免得一直看缓存的旧版
+  // 版本自检：线上换了页面就自动刷一次；刷完还是旧的再给个可点的提示条。
+  // 桌面图标（独立应用）里 WebView 的 HTTP 缓存很顽固，只有换 URL 才拿得到新页面。
   function checkNewer() {
     fetch("index.html?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
       return r.ok ? r.text() : "";
     }).then(function (html2) {
       var m = String(html2).match(/PAGE_VER = "(v\d+)"/);
       if (!m || m[1] === PAGE_VER) return;
+      versionNotice = true;
+      var done = "";
+      try { done = sessionStorage.getItem("oc.handbook.reloaded") || ""; } catch (e) { done = ""; }
+      if (done !== m[1] && typeof location !== "undefined") {
+        try { sessionStorage.setItem("oc.handbook.reloaded", m[1]); } catch (e) { /* 忽略 */ }
+        location.replace(location.pathname + "?r=" + Date.now());
+        return;
+      }
       var el = $("banner");
       el.hidden = false;
       el.textContent = "有新版本 " + m[1] + "，点这里刷新";
@@ -1708,7 +1717,7 @@
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
             navigator.serviceWorker.getRegistrations().then(function (rs) {
               rs.forEach(function (r) { r.update(); });
-              location.reload();
+              location.replace(location.pathname + "?r=" + Date.now());
             }).catch(function () { location.reload(); });
             return;
           }
@@ -1770,15 +1779,6 @@
     var root = document.documentElement;
     if (fullVvh - h > 60) root.style.setProperty("--vvh", h + "px");
     else root.style.removeProperty("--vvh");
-    showDbg();
-  }
-  function showDbg() {
-    var el = $("dbg");
-    if (!el) return;
-    var vv = window.visualViewport;
-    el.textContent = "vv=" + (vv ? Math.round(vv.height) + "@" + Math.round(vv.offsetTop) : "-") +
-      " ih=" + window.innerHeight + " ch=" + document.documentElement.clientHeight +
-      " vvh=" + (fullVvh || 0) + " mode=" + displayMode();
   }
 
   // 独立应用里量不到键盘高度时按经验值抬一下（约 40% 屏高，限制在 260–420px）
