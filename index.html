@@ -118,7 +118,7 @@
   .msg.me .bubble { background: #E4EDFB; border: 1px solid #B9C9E8; border-bottom-right-radius: 5px; color: #2C3E5E; }
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
-  .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; }
+  .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; margin-bottom: 4px; }
   body[data-tab="chat"] .composer,
   body[data-tab="chat"] .quick,
   body[data-tab="chat"] .syncNote,
@@ -144,6 +144,11 @@
   .quick { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
   .quick::-webkit-scrollbar { display: none; }
   .quick button { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 12px; }
+  /* 朗读/设置放在输入框上方，屏幕最底部被系统导航栏压住也看得到 */
+  .bar { display: flex; gap: 8px; justify-content: center; padding: 4px 0 2px; }
+  body[data-tab="chat"] .bar { flex: 0 0 auto; }
+  /* 打字时把占地方的几行收起来，只留消息区和输入框 */
+  body.typing .bar, body.typing .quick, body.typing details.desk { display: none; }
   .msg .bubble { position: relative; }
   /* 长按要弹自己的操作条，先关掉系统选中/长按菜单，否则两套菜单会打架 */
   .chatLog { touch-action: pan-y; }
@@ -234,14 +239,14 @@
     <summary>电脑那边最近的聊天（只读）</summary>
     <div id="deskConvs"></div>
   </details>
+  <div class="bar" id="chatBar">
+    <button id="btnTts" style="font-size:11px;padding:3px 10px;">朗读：关</button>
+    <button id="btnChatCfg" style="font-size:11px;padding:3px 10px;">聊天设置</button>
+  </div>
   <div class="quick" id="quickRow"></div>
   <div class="composer">
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
-  </div>
-  <div class="foot">
-    <button id="btnTts" style="font-size:11px;padding:3px 10px;">朗读：关</button>
-    <button id="btnChatCfg" style="font-size:11px;padding:3px 10px;">聊天设置</button>
   </div>
 </div>
 
@@ -296,7 +301,7 @@
   var CHAT_KEY = "oc.handbook.chat";
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
-  var PAGE_VER = "v8";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v9";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
@@ -437,7 +442,7 @@
       text.push("同步 " + (d.getMonth() + 1) + "/" + d.getDate() + " " +
         pad(d.getHours()) + ":" + pad(d.getMinutes()));
     }
-    $("syncAt").textContent = text.join(" · ") || "已同步";
+    $("syncAt").textContent = (text.join(" · ") || "已同步") + " · 页面 " + PAGE_VER;
   }
 
   function renderDeskConvs() {
@@ -1014,7 +1019,11 @@
     window.visualViewport.addEventListener("scroll", syncViewport);
   }
   $("chatInput").addEventListener("focus", function () {
+    document.body.classList.add("typing");
     setTimeout(function () { syncViewport(); scrollLogToEnd(); }, 260);
+  });
+  $("chatInput").addEventListener("blur", function () {
+    document.body.classList.remove("typing");
   });
 
   document.addEventListener("visibilitychange", function () {
