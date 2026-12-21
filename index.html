@@ -95,6 +95,34 @@
   .tag { font-size: 11px; color: #9A5A63; background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
   .foot { text-align: center; font-size: 11px; color: #B6AC99; padding: 6px 0 2px; }
 
+  /* ---- 日程 ---- */
+  .agenda {
+    margin: 0 0 12px; padding: 11px 13px; border-radius: 14px;
+    background: #FFFDF8; border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(120,105,80,.06);
+  }
+  .agendaHead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8A7A62; }
+  .agendaHead b { flex: 1; min-width: 0; font-weight: 600; letter-spacing: 1px; }
+  .agendaHead span { font-size: 10.5px; color: var(--ink3); }
+  .agendaHead button { padding: 3px 10px; font-size: 12px; }
+  .aRow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line2); }
+  .aRow:last-child { border-bottom: none; }
+  .aBox {
+    flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border-radius: 7px;
+    border: 1px solid #C9D6EE; background: #fff; color: #6E90D8;
+    font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .aRow.done .aBox { background: #E4EDFB; border-color: #B9C9E8; }
+  .aAt { flex: 0 0 auto; width: 42px; font-size: 11px; color: #A99879; }
+  .aText { flex: 1; min-width: 0; font-size: 13.5px; color: #5E5648; word-break: break-word; }
+  .aRow.done .aText { color: #B3A489; text-decoration: line-through; }
+  .aDel { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; font-size: 14px; color: #C3B7A2; background: transparent; border: none; }
+  .aEmpty { padding: 5px 0 2px; font-size: 12px; color: #B3A489; }
+  .mini { padding: 3px 10px; font-size: 12px; }
+  .memRow { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; font-size: 13px; color: #6B6252; border-bottom: 1px dashed var(--line2); }
+  .memRow span { flex: 1; min-width: 0; }
+  .memRow button { padding: 0 6px; font-size: 13px; color: #C3B7A2; background: transparent; border: none; }
+
   /* ---- 聊天：占满可见高度，输入框永远在屏幕内 ---- */
   body[data-tab="chat"] {
     height: var(--vvh, 100dvh); min-height: 0; overflow: hidden;
@@ -302,6 +330,10 @@
 <!-- 手账 -->
 <div id="viewDiary">
   <div id="chips" class="chips"></div>
+  <div id="agenda" class="agenda" hidden>
+    <div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div>
+    <div id="agendaRows"></div>
+  </div>
   <article id="card" class="paper" hidden>
     <div class="tape"></div>
     <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
@@ -356,7 +388,8 @@
     <div id="convList" class="convList"></div>
     <div class="drawerFoot">
       <button id="btnExport">导出</button>
-      <button id="btnChatCfg">聊天设置</button>
+      <button id="btnPersona">角色</button>
+      <button id="btnChatCfg">聊天</button>
       <button id="btnRefresh2">刷新</button>
     </div>
     <div class="drawerVer" id="drawerVer"></div>
@@ -423,10 +456,50 @@
     <div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div>
     <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…"></textarea></div>
     <div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div>
+    <button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button>
     <div class="msgline" id="diaryMsg"></div>
     <div class="actions">
       <button id="btnDiaryCancel">取消</button>
       <button id="btnDiarySave" class="primary">保存</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="agendaAdd">
+  <div class="dlg">
+    <h2 id="agendaDay">加一条日程</h2>
+    <div class="field"><label>时间（可留空）</label><input id="fAgendaAt" type="time"></div>
+    <div class="field"><label>做什么</label><input id="fAgendaText" maxlength="60" placeholder="准备明天的稿子"></div>
+    <div class="msgline" id="agendaMsg"></div>
+    <div class="actions">
+      <button id="btnAgendaCancel">取消</button>
+      <button id="btnAgendaSave" class="primary">加进去</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="personaDlg">
+  <div class="dlg">
+    <h2>角色与记忆</h2>
+    <p>改完写回电脑，电脑端和手机端共用这一份。</p>
+    <div class="field"><label>性格</label><textarea id="fPerPersonality" maxlength="600"></textarea></div>
+    <div class="field"><label>说话风格</label><textarea id="fPerSpeech" maxlength="600"></textarea></div>
+    <div class="field"><label>相处姿态</label><textarea id="fPerPosture" maxlength="600"></textarea></div>
+    <div class="field"><label>世界观</label><textarea id="fPerWorld" maxlength="600"></textarea></div>
+    <div class="field"><label>背景</label><textarea id="fPerBg" maxlength="600"></textarea></div>
+    <div class="field"><label>口癖（逗号隔开）</label><input id="fPerQuirks" maxlength="120"></div>
+    <div class="field"><label>禁忌（逗号隔开）</label><input id="fPerTaboos" maxlength="120"></div>
+    <div class="field"><label>长期记忆（点 × 删，写回电脑）</label>
+      <div id="memList"></div>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <input id="fMemAdd" maxlength="80" placeholder="加一条记忆…" style="flex:1;">
+        <button id="btnMemAdd" class="mini">加</button>
+      </div>
+    </div>
+    <div class="msgline" id="personaMsg"></div>
+    <div class="actions">
+      <button id="btnPerCancel">取消</button>
+      <button id="btnPerSave" class="primary">保存</button>
     </div>
   </div>
 </dialog>
@@ -456,8 +529,9 @@
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 / 指令 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
+  var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v15";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v16";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
@@ -569,7 +643,7 @@
       var b = document.createElement("button");
       b.className = "chip" + (i === picked ? " on" : "");
       b.innerHTML = "<b>" + esc(parts[2] || d.date) + "</b>" + esc(d.weekday || "");
-      b.onclick = function () { picked = i; renderChips(); renderDay(); };
+      b.onclick = function () { picked = i; renderChips(); renderDay(); renderAgenda(); };
       box.appendChild(b);
     });
   }
@@ -650,7 +724,104 @@
   }
 
   function renderAll() {
-    renderMeta(); renderChips(); renderDay(); renderConvList(); renderChat();
+    renderMeta(); renderChips(); renderDay(); renderAgenda();
+    renderConvList(); renderChat();
+  }
+
+  // ---------- 日程（按天，手机记、电脑存）----------
+  function pickedDay() {
+    var days = (snap && snap.days) || [];
+    var d = days[picked] || {};
+    return String(d.date || todayStr());
+  }
+  function dayEntry(day, create) {
+    if (!snap) return null;
+    snap.days = snap.days || [];
+    for (var i = 0; i < snap.days.length; i++) {
+      if (snap.days[i] && snap.days[i].date === day) return snap.days[i];
+    }
+    if (!create) return null;
+    var hit = { date: day, weekday: "", summary: "", life: [], agenda: [], stats: {} };
+    snap.days.push(hit);
+    snap.days.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    for (var j = 0; j < snap.days.length; j++) {
+      if (snap.days[j].date === day) picked = j;
+    }
+    return hit;
+  }
+  function saveSnapCache() {
+    if (snap) localStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+  }
+  function agendaRowsOf(day) {
+    var d = dayEntry(day, false);
+    return (d && Array.isArray(d.agenda)) ? d.agenda : [];
+  }
+
+  function renderAgenda() {
+    var day = pickedDay();
+    var rows = agendaRowsOf(day);
+    var doneN = rows.filter(function (r) { return r.done; }).length;
+    $("agenda").hidden = false;
+    $("agendaNote").textContent = day.replace(/-/g, "/") +
+      (rows.length ? " · 完成 " + doneN + "/" + rows.length : "");
+    $("agendaRows").innerHTML = rows.length ? rows.map(function (r, i) {
+      return '<div class="aRow' + (r.done ? " done" : "") + '" data-i="' + i + '">' +
+        '<button class="aBox">' + (r.done ? "✓" : "") + "</button>" +
+        '<span class="aAt">' + esc(r.at || "--:--") + "</span>" +
+        '<span class="aText">' + esc(r.text) + "</span>" +
+        '<button class="aDel">×</button></div>';
+    }).join("") : '<div class="aEmpty">这天还没有安排，点「＋ 加一条」</div>';
+  }
+
+  function addAgenda(day, at, text) {
+    var d = dayEntry(day, true);
+    if (!d) return;
+    d.agenda = Array.isArray(d.agenda) ? d.agenda : [];
+    var row = { id: "a" + uid().slice(1), at: at || "", text: text, done: false };
+    d.agenda.push(row);
+    saveSnapCache();
+    queueOp("agenda", { act: "add", day: day, aid: row.id, at: row.at, text: row.text });
+    renderAll();
+    schedulePush();
+  }
+  function toggleAgenda(day, idx) {
+    var rows = agendaRowsOf(day);
+    var r = rows[idx];
+    if (!r) return;
+    r.done = !r.done;
+    saveSnapCache();
+    queueOp("agenda", { act: "done", day: day, aid: r.id, done: r.done });
+    renderAll();
+    schedulePush();
+  }
+  function delAgenda(day, idx) {
+    var rows = agendaRowsOf(day);
+    var r = rows[idx];
+    if (!r) return;
+    rows.splice(idx, 1);
+    saveSnapCache();
+    queueOp("agenda", { act: "del", day: day, aid: r.id });
+    renderAll();
+    schedulePush();
+  }
+
+  var agendaDay = "";
+  function openAgendaAdd() {
+    agendaDay = pickedDay();
+    var parts = agendaDay.split("-");
+    $("agendaDay").textContent = "加一条 " + (parts[1] || "") + " 月 " +
+      (parts[2] || "") + " 日的日程";
+    $("fAgendaAt").value = "";
+    $("fAgendaText").value = "";
+    $("agendaMsg").textContent = "";
+    openDlg("agendaAdd");
+  }
+  function saveAgenda() {
+    var text = String($("fAgendaText").value || "").trim();
+    if (!text) { $("agendaMsg").textContent = "写点要做什么。"; return; }
+    addAgenda(agendaDay || pickedDay(), String($("fAgendaAt").value || "").trim(), text);
+    $("agendaAdd").close();
+    banner("日程记下了，正在写回电脑。");
   }
 
   // ---------- 写日记 ----------
@@ -699,6 +870,50 @@
     $("diaryEdit").close();
     renderAll();
     banner("日记已保存，正在写回电脑。");
+  }
+
+  // ---------- 角色与记忆（写回电脑）----------
+  function openPersona() {
+    var p = (snap && snap.char && snap.char.persona) || {};
+    $("fPerPersonality").value = p.personality || "";
+    $("fPerSpeech").value = p.speech_style || "";
+    $("fPerPosture").value = p.service_posture || "";
+    $("fPerWorld").value = p.world || "";
+    $("fPerBg").value = p.background || "";
+    $("fPerQuirks").value = Array.isArray(p.quirks) ? p.quirks.join("，") : String(p.quirks || "");
+    $("fPerTaboos").value = Array.isArray(p.taboos) ? p.taboos.join("，") : String(p.taboos || "");
+    $("personaMsg").textContent = "";
+    renderMemList();
+    openDlg("personaDlg");
+  }
+
+  function renderMemList() {
+    var items = (snap && Array.isArray(snap.memory_items)) ? snap.memory_items : [];
+    $("memList").innerHTML = items.length ? items.map(function (m, i) {
+      return '<div class="memRow" data-i="' + i + '"><span>' + esc(m.text) +
+        '</span><button class="memDel">×</button></div>';
+    }).join("") : '<div class="aEmpty">还没有记忆条目</div>';
+  }
+
+  function savePersona() {
+    var patch = {
+      personality: String($("fPerPersonality").value || "").trim(),
+      speech_style: String($("fPerSpeech").value || "").trim(),
+      service_posture: String($("fPerPosture").value || "").trim(),
+      world: String($("fPerWorld").value || "").trim(),
+      background: String($("fPerBg").value || "").trim(),
+      quirks: String($("fPerQuirks").value || "").trim(),
+      taboos: String($("fPerTaboos").value || "").trim()
+    };
+    if (snap) {
+      snap.char = snap.char || {};
+      snap.char.persona = Object.assign({}, snap.char.persona || {}, patch);
+      saveSnapCache();
+    }
+    queueOp("persona", { patch: patch });
+    $("personaDlg").close();
+    setSyncNote("人设已保存，正在写回电脑。");
+    schedulePush();
   }
 
   // ---------- 本地消息仓库（多会话）----------
@@ -807,17 +1022,18 @@
     var out = [];
     var mainMsgs = msgsOf(MAIN);
     out.push({ id: MAIN, title: mainTitle(), local: true, pinned: false,
-               saved: false, ts: mainMsgs.length ? mainMsgs[mainMsgs.length - 1].ts : 0 });
+               saved: false, localOnly: isLocalOnly(MAIN),
+               ts: mainMsgs.length ? mainMsgs[mainMsgs.length - 1].ts : 0 });
     lconvs().forEach(function (c) {
       var msgs = msgsOf(c.id);
       out.push({ id: c.id, title: c.title || "新的会话", local: true,
-                 pinned: !!c.pinned, saved: !!c.saved,
+                 pinned: !!c.pinned, saved: !!c.saved, localOnly: isLocalOnly(c.id),
                  ts: msgs.length ? msgs[msgs.length - 1].ts : (Number(c.at) || 0) });
     });
     deskThreads().forEach(function (t) {
       var msgs = msgsOf(t.id);
       out.push({ id: t.id, title: t.title || "对话", local: false,
-                 pinned: !!t.pinned, saved: !!t.saved,
+                 pinned: !!t.pinned, saved: !!t.saved, localOnly: isLocalOnly(t.id),
                  ts: Number(t.ts) || (msgs.length ? msgs[msgs.length - 1].ts : 0) });
     });
     out.sort(function (a, b) {
@@ -846,8 +1062,24 @@
   }
 
   // ---------- 会话操作 ----------
+  function localOnlyMap() {
+    var v = readJSON(LOCALONLY_KEY, {});
+    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+  }
+  function isLocalOnly(cid) { return !!localOnlyMap()[cid]; }
+  function toggleLocalOnly(cid) {
+    var map = localOnlyMap();
+    if (map[cid]) delete map[cid];
+    else map[cid] = 1;
+    localStorage.setItem(LOCALONLY_KEY, JSON.stringify(map));
+    renderAll();
+    setSyncNote(map[cid] ? "这段对话只留在手机上，不上传。" : "这段对话恢复同步。");
+  }
+
   // 写回电脑的指令先排在本地，pushOutbox 时一起发
   function queueOp(op, extra) {
+    // 「仅本机」的会话：连改名/置顶这种指令也不上传
+    if (extra && extra.conv && isLocalOnly(extra.conv)) return null;
     var ops = readJSON(OPS_KEY, []);
     if (!Array.isArray(ops)) ops = [];
     var line = { id: uid(), op: op };
@@ -1004,7 +1236,8 @@
       var when = c.ts ? stampText(c.ts) : "";
       html += '<div class="convItem' + (c.id === cur ? " on" : "") +
         '" data-conv="' + esc(c.id) + '">' +
-        '<div class="ciTop"><b>' + (c.pinned ? "★ " : "") + esc(c.title) +
+        '<div class="ciTop"><b>' + (c.pinned ? "★ " : "") +
+        (c.localOnly ? "🔒 " : "") + esc(c.title) +
         '</b><span>' + esc(when) + "</span></div>" +
         '<div class="ciSub">' + esc(prev || (c.local ? "手机上的一段会话" : "电脑上的会话")) +
         "</div></div>";
@@ -1023,6 +1256,8 @@
       [c.pinned ? "取消置顶" : "置顶", function () { togglePin(cid); }],
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
       ["导出这段会话", function () { switchConv(cid); exportConv(); }],
+      [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
+       function () { toggleLocalOnly(cid); }],
     ];
     if (cid !== MAIN) plan.push(["删除会话", function () { deleteConv(cid); }]);
     openSheetWith("会话操作", plan);
@@ -1503,6 +1738,7 @@
   function outboxPack() {
     var sm = sentMap(), lines = [], ids = [];
     Object.keys(msgStore()).forEach(function (cid) {
+      if (isLocalOnly(cid)) return;      // 仅本机的会话，一个字都不上传
       var rows = msgStore()[cid];
       if (!Array.isArray(rows)) return;
       rows.forEach(function (m) {
@@ -1528,6 +1764,9 @@
       if (o.day) line.day = o.day;
       if (o.note !== undefined) line.note = o.note;
       if (o.tags !== undefined) line.tags = o.tags;
+      if (o.aid) line.aid = o.aid;
+      if (o.act) line.act = o.act;
+      if (o.patch) line.patch = o.patch;
       if (o.op === "diary") {   // 日记三个字段全带上，空值也是「清空」的意思
         line.title = o.title || "";
         line.note = o.note || "";
@@ -1629,6 +1868,8 @@
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
       ["导出这段会话", exportConv],
       ["多选消息", function () { startPick(""); }],
+      [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
+       function () { toggleLocalOnly(cid); }],
     ];
     if (supportsTTS()) {
       plan.push([cfg.tts ? "朗读：开（点一下关掉）" : "朗读：关（点一下打开）", function () {
@@ -1643,6 +1884,60 @@
 
   $("btnExport").onclick = function () { closeDrawer(); exportConv(); };
   $("btnChatCfg").onclick = function () { closeDrawer(); openChatSetup(""); };
+  $("btnPersona").onclick = function () { closeDrawer(); openPersona(); };
+  $("btnPerCancel").onclick = function () { $("personaDlg").close(); };
+  $("btnPerSave").onclick = savePersona;
+  $("btnMemAdd").onclick = function () {
+    var text = String($("fMemAdd").value || "").trim();
+    if (!text) return;
+    queueOp("memory", { act: "add", text: text });
+    if (snap) {
+      snap.memory_items = Array.isArray(snap.memory_items) ? snap.memory_items : [];
+      snap.memory_items.push({ id: "local-" + uid(), text: text, day: todayStr() });
+      saveSnapCache();
+    }
+    $("fMemAdd").value = "";
+    renderMemList();
+    $("personaMsg").textContent = "已加一条，写回电脑后生效。";
+    schedulePush();
+  };
+  $("memList").addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".memDel") : null;
+    if (!btn || !snap || !Array.isArray(snap.memory_items)) return;
+    var row = btn.closest(".memRow");
+    var idx = parseInt(row.getAttribute("data-i"), 10) || 0;
+    var item = snap.memory_items[idx];
+    if (!item) return;
+    queueOp("memory", { act: "del", mid: item.id });
+    snap.memory_items.splice(idx, 1);
+    saveSnapCache();
+    renderMemList();
+    $("personaMsg").textContent = "删掉一条，写回电脑后生效。";
+    schedulePush();
+  });
+  $("btnDiaryAgenda").onclick = function () {
+    var day = diaryDay || pickedDay();
+    var rows = agendaRowsOf(day);
+    if (!rows.length) { $("diaryMsg").textContent = "这天还没有日程。"; return; }
+    var lines = ["— 今天的安排 —"];
+    rows.forEach(function (r) {
+      lines.push((r.at ? r.at + " " : "") + r.text + (r.done ? "（已完成）" : ""));
+    });
+    var note = String($("fDiaryNote").value || "").trim();
+    $("fDiaryNote").value = (note ? note + "\n\n" : "") + lines.join("\n");
+    $("diaryMsg").textContent = "已把 " + rows.length + " 条日程写进正文。";
+  };
+  $("btnAgendaAdd").onclick = openAgendaAdd;
+  $("btnAgendaCancel").onclick = function () { $("agendaAdd").close(); };
+  $("btnAgendaSave").onclick = saveAgenda;
+  $("agendaRows").addEventListener("click", function (e) {
+    var node = (e.target && e.target.closest) ? e.target.closest(".aRow[data-i]") : null;
+    if (!node) return;
+    var idx = parseInt(node.getAttribute("data-i"), 10) || 0;
+    var day = pickedDay();
+    if (e.target.closest(".aDel")) { delAgenda(day, idx); return; }
+    toggleAgenda(day, idx);
+  });
   $("btnDiaryEdit").onclick = openDiaryEdit;
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
