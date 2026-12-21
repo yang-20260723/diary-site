@@ -59,6 +59,10 @@
   }
   .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
+  .dateBar { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
+  .dateBar .ico { width: 34px; height: 34px; padding: 0; border-radius: 11px; font-size: 17px; }
+  #btnPickDate { flex: 1; padding: 7px 0; font-size: 13px; color: #4A4238; }
+  .hiddenDate { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .chip {
     flex: 0 0 auto; min-width: 58px; text-align: center; padding: 7px 10px;
     border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line);
@@ -329,6 +333,12 @@
 
 <!-- 手账 -->
 <div id="viewDiary">
+  <div class="dateBar">
+    <button id="btnPrevDay" class="ico" aria-label="前一天">‹</button>
+    <button id="btnPickDate">今天</button>
+    <button id="btnNextDay" class="ico" aria-label="后一天">›</button>
+  </div>
+  <input id="fJumpDate" type="date" class="hiddenDate">
   <div id="chips" class="chips"></div>
   <div id="agenda" class="agenda" hidden>
     <div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div>
@@ -531,8 +541,9 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v17";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v18";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
+  var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
   var quoteText = "";
   var pickMode = false, pickedKeys = {};
@@ -624,7 +635,7 @@
       localStorage.setItem(SNAP_KEY, text);
       localStorage.setItem(AT_KEY, new Date().toISOString());
       if (!versionNotice) banner("");
-      picked = 0;
+      curDate = curDate || todayStr();
       renderAll();
       refreshKeyNote();
     }).catch(function (err) {
@@ -634,32 +645,79 @@
   }
 
   // ---------- 手账 ----------
+  // ---------- 日期（可自选，参考电脑端）----------
+  var WEEKDAY_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  function weekdayOf(day) {
+    var p = String(day || "").split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return "";
+    return WEEKDAY_CN[d.getDay()] || "";
+  }
+  // 有记录的日期 + 今天，倒序；手机上永远能看到「今天」这一格
+  function dayKeys() {
+    var seen = {}, out = [];
+    ((snap && snap.days) || []).forEach(function (d) {
+      if (d && d.date && !seen[d.date]) { seen[d.date] = 1; out.push(String(d.date)); }
+    });
+    if (!seen[todayStr()]) out.push(todayStr());
+    out.sort(function (a, b) { return b.localeCompare(a); });
+    return out;
+  }
+  function currentDate() {
+    var want = curDate || todayStr();
+    var keys = dayKeys();
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] === want) return want;
+    }
+    return want;          // 自选的日期就算没有记录也算数
+  }
+  function setDate(day) {
+    if (!day) return;
+    curDate = String(day);
+    renderChips(); renderDay(); renderAgenda(); renderDateBar();
+  }
+  function shiftDate(delta) {
+    var p = String(currentDate()).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() + delta);
+    setDate(localDay(d));
+  }
+  function renderDateBar() {
+    var day = currentDate();
+    var parts = day.split("-");
+    $("btnPickDate").textContent = (parts[0] || "") + "/" + (parts[1] || "") + "/" +
+      (parts[2] || "") + " " + weekdayOf(day) + (day === todayStr() ? "（今天）" : "");
+  }
+
   function renderChips() {
     var box = $("chips");
     box.innerHTML = "";
-    if (!snap || !snap.days) return;
-    snap.days.slice(0, 21).forEach(function (d, i) {
-      var parts = String(d.date).split("-");
+    var keys = dayKeys();
+    var cur = currentDate();
+    keys.slice(0, 21).forEach(function (day, i) {
+      var parts = String(day).split("-");
       var b = document.createElement("button");
-      b.className = "chip" + (i === picked ? " on" : "");
-      b.innerHTML = "<b>" + esc(parts[2] || d.date) + "</b>" + esc(d.weekday || "");
-      b.onclick = function () { picked = i; renderChips(); renderDay(); renderAgenda(); };
+      b.className = "chip" + (day === cur ? " on" : "");
+      b.innerHTML = "<b>" + esc(parts[2] || day) + "</b>" +
+        esc(day === todayStr() ? "今天" : weekdayOf(day));
+      b.onclick = function () { setDate(day); };
       box.appendChild(b);
     });
+    renderDateBar();
   }
 
   function renderDay() {
     var card = $("card");
-    var days = (snap && snap.days) || [];
-    if (!days.length) { card.hidden = true; $("emptyState").hidden = false; return; }
-    if (picked >= days.length) picked = 0;
-    var d = days[picked];
-    var parts = String(d.date).split("-");
+    if (!snap) { card.hidden = true; $("emptyState").hidden = false; return; }
+    var day = currentDate();
+    var d = dayEntry(day, false) || { date: day, summary: "", life: [], agenda: [] };
+    var parts = String(day).split("-");
     $("dateLabel").textContent = (parts[1] || "") + "月" + (parts[2] || "") + "日";
     var hints = [];
     if (parts[0]) hints.push(parts[0]);
-    if (d.date === todayStr()) hints.push("今天");
-    if (days.length > 1) hints.push("共 " + days.length + " 天");
+    if (day === todayStr()) hints.push("今天");
+    var total = dayKeys().length;
+    if (total > 1) hints.push("共 " + total + " 天");
     $("hint").textContent = hints.join(" · ");
     $("summary").textContent = d.summary || "";
     $("summary").hidden = !d.summary;
@@ -681,6 +739,14 @@
     var tags = String(d.tags || "").split(/[,，\s]+/).filter(Boolean);
     $("tags").innerHTML = tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
     $("tags").hidden = tags.length === 0;
+    var hasAny = !!(d.summary || life.length || d.chat || hasMine);
+    if (!hasAny) {
+      card.hidden = true;
+      $("emptyState").hidden = false;
+      $("emptyState").textContent = day === todayStr()
+        ? "今天还没有记录，点右下角 ✎ 写日记" : "这天还没有记录";
+      return;
+    }
     card.hidden = false;
     $("emptyState").hidden = true;
   }
@@ -729,11 +795,7 @@
   }
 
   // ---------- 日程（按天，手机记、电脑存）----------
-  function pickedDay() {
-    var days = (snap && snap.days) || [];
-    var d = days[picked] || {};
-    return String(d.date || todayStr());
-  }
+  function pickedDay() { return currentDate(); }
   function dayEntry(day, create) {
     if (!snap) return null;
     snap.days = snap.days || [];
@@ -741,12 +803,9 @@
       if (snap.days[i] && snap.days[i].date === day) return snap.days[i];
     }
     if (!create) return null;
-    var hit = { date: day, weekday: "", summary: "", life: [], agenda: [], stats: {} };
+    var hit = { date: day, weekday: weekdayOf(day), summary: "", life: [], agenda: [], stats: {} };
     snap.days.push(hit);
     snap.days.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    for (var j = 0; j < snap.days.length; j++) {
-      if (snap.days[j].date === day) picked = j;
-    }
     return hit;
   }
   function saveSnapCache() {
@@ -827,9 +886,9 @@
   // ---------- 写日记 ----------
   var diaryDay = "";
   function openDiaryEdit() {
-    var days = (snap && snap.days) || [];
-    var d = days[picked] || {};
-    diaryDay = d.date || todayStr();
+    var day = currentDate();
+    var d = dayEntry(day, false) || {};
+    diaryDay = day;
     var parts = diaryDay.split("-");
     $("diaryDate").textContent = "写 " + (parts[1] || "") + " 月 " +
       (parts[2] || "") + " 日的日记";
@@ -848,23 +907,15 @@
       $("diaryMsg").textContent = "至少写一句标题或正文。";
       return;
     }
-    var day = diaryDay || todayStr();
+    var day = diaryDay || currentDate();
     // 先改本机缓存的快照，切回手账页立刻能看到
     if (snap) {
-      snap.days = snap.days || [];
-      var hit = null;
-      for (var i = 0; i < snap.days.length; i++) {
-        if (snap.days[i] && snap.days[i].date === day) { hit = snap.days[i]; break; }
-      }
-      if (!hit) {
-        hit = { date: day, weekday: "", summary: "", life: [], stats: {} };
-        snap.days.unshift(hit);
-        picked = 0;
-      }
+      var hit = dayEntry(day, true);
       hit.highlight = title;
       hit.note = note;
       hit.tags = tags;
-      localStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+      saveSnapCache();
+      curDate = day;
     }
     queueOp("diary", { day: day, title: title, note: note, tags: tags });
     $("diaryEdit").close();
@@ -1305,13 +1356,36 @@
     }
     var mem = String((snap && snap.memory) || "").trim();
     if (mem) out.push("你记得的过往（和电脑那边同一份，仅供参考，不要逐字复述）：\n" + mem);
-    out.push("回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]）控制语气，"
-      + "标签不会显示给" + owner + "。");
+    out.push("语气：回复最开头可以放 0–1 个方括号标签（如 [smile][shy][nod][soft]），"
+      + owner + "那边会把它换成对应的小表情。");
+    out.push("表情：大约每两三句里，可以在句尾自然地带一个贴切的表情符号（如 😊 ☺️ 🥺 🤍），"
+      + "不要每句都加，也不要一次堆好几个。");
     return out.join("\n");
   }
 
   function stripTags(text) {
-    return String(text || "").replace(/^\s*(?:\[[A-Za-z_]{2,12}\]\s*)+/, "").trim();
+    return String(text || "").replace(/\[\s*[A-Za-z_]{2,12}\s*\]/g, "").trim();
+  }
+
+  // 电脑端那套 [smile] 标签换成对应小表情，手机上没有立绘动画，用表情符号顶上
+  var EMOJI_BY_TAG = {
+    smile: "😊", shy: "☺️", surprise: "😳", angry: "😣", blink: "😉",
+    nod: "😌", tilt: "🙂", bow: "🙇", soft: "🤍", serious: "😶"
+  };
+  function renderReply(text) {
+    var raw = String(text || "");
+    var face = "";
+    var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
+    if (head) {
+      var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
+      for (var i = 0; i < tags.length; i++) {
+        var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
+        if (EMOJI_BY_TAG[name]) { face = EMOJI_BY_TAG[name]; break; }
+      }
+      raw = raw.slice(head[0].length);
+    }
+    raw = stripTags(raw).trim();
+    return face ? face + " " + raw : raw;
   }
 
   function renderConvHead() {
@@ -1398,7 +1472,7 @@
     }).then(function (data) {
       var reply = "";
       try { reply = data.choices[0].message.content || ""; } catch (e) { reply = ""; }
-      reply = stripTags(reply);
+      reply = renderReply(reply);
       if (!reply) throw new Error("模型没有返回内容");
       addLocal(target, "assistant", reply);
       schedulePush();
@@ -1932,6 +2006,20 @@
   $("btnAgendaAdd").onclick = openAgendaAdd;
   $("btnAgendaCancel").onclick = function () { $("agendaAdd").close(); };
   $("btnAgendaSave").onclick = saveAgenda;
+  $("btnPrevDay").onclick = function () { shiftDate(-1); };
+  $("btnNextDay").onclick = function () { shiftDate(1); };
+  $("btnPickDate").onclick = function () {
+    var el = $("fJumpDate");
+    el.value = currentDate();
+    try {
+      if (el.showPicker) { el.showPicker(); return; }
+    } catch (e) { /* 有的壳不让直接调 */ }
+    try { el.focus(); el.click(); } catch (e) { /* 忽略 */ }
+  };
+  $("fJumpDate").addEventListener("change", function () {
+    var v = String($("fJumpDate").value || "").trim();
+    if (v) setDate(v);
+  });
   $("agendaRows").addEventListener("click", function (e) {
     var node = (e.target && e.target.closest) ? e.target.closest(".aRow[data-i]") : null;
     if (!node) return;
