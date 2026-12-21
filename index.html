@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>银的手账</title>
 <meta name="theme-color" content="#FFFDF8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -90,8 +90,23 @@
   .foot { text-align: center; font-size: 11px; color: #B6AC99; padding: 6px 0 2px; }
 
   /* ---- 聊天 ---- */
-  #viewChat { display: flex; flex-direction: column; min-height: calc(100vh - 130px); }
-  .chatLog { flex: 1; overflow-y: auto; padding: 2px 2px 8px; }
+  /* 聊天页占满可见高度：键盘弹出时靠 --vvh 跟着缩，输入框永远在屏幕内 */
+  body[data-tab="chat"] {
+    height: var(--vvh, 100dvh); min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  body[data-tab="chat"] header, body[data-tab="chat"] .tabs { flex: 0 0 auto; }
+  body[data-tab="chat"] #banner { flex: 0 0 auto; }
+  #viewChat {
+    display: flex; flex-direction: column; min-height: calc(100vh - 130px);
+  }
+  body[data-tab="chat"] #viewChat {
+    flex: 1 1 auto; min-height: 0; overflow: hidden;
+  }
+  .chatLog {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
   .msg { display: flex; margin-bottom: 10px; }
   .msg .bubble {
     max-width: 82%; padding: 9px 13px; border-radius: 14px; font-size: 14.5px;
@@ -104,6 +119,11 @@
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
   .composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 6px; }
+  body[data-tab="chat"] .composer,
+  body[data-tab="chat"] .quick,
+  body[data-tab="chat"] .syncNote,
+  body[data-tab="chat"] details.desk,
+  body[data-tab="chat"] #viewChat .foot { flex: 0 0 auto; }
   .composer textarea {
     flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: #FFFFFF;
     border: 1px solid var(--line2); border-radius: 12px; padding: 9px 12px;
@@ -125,6 +145,12 @@
   .quick::-webkit-scrollbar { display: none; }
   .quick button { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 12px; }
   .msg .bubble { position: relative; }
+  /* 长按要弹自己的操作条，先关掉系统选中/长按菜单，否则两套菜单会打架 */
+  .chatLog { touch-action: pan-y; }
+  .msg .bubble {
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
   .sheet {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end;
     background: rgba(60, 55, 45, .28);
@@ -197,7 +223,7 @@
     </section>
   </article>
   <div id="emptyState" class="foot">还没有内容</div>
-  <div class="foot">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
+  <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
 </div>
 
 <!-- 聊天 -->
@@ -245,7 +271,7 @@
 <dialog id="chatSetup">
   <div class="dlg">
     <h2>聊天设置</h2>
-    <p>手机上直接调模型，密钥只存这台手机。没填也能看手账，只是不能聊。</p>
+    <p>默认直接用电脑上的接口和密钥（电脑推上来的）。想单独配就在下面填，留空即用电脑的。</p>
     <div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div>
     <div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div>
@@ -269,6 +295,7 @@
   var CHAT_KEY = "oc.handbook.chat";
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
+  var PAGE_VER = "v5";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
@@ -338,6 +365,7 @@
       banner("");
       picked = 0;
       renderAll();
+      refreshKeyNote();
     }).catch(function (err) {
       if (snap) banner("没连上（" + err.message + "），下面显示的是上次同步的内容。");
       else { banner(err.message); $("emptyState").textContent = "还没有内容：" + err.message; }
@@ -453,8 +481,10 @@
   function allLocalItems() {
     var store = chatStore(), out = [];
     Object.keys(store).sort().forEach(function (day) {
-      (store[day] || []).forEach(function (m) {
-        if (m && m.id && m.text) out.push(m);
+      var rows = store[day];
+      if (!Array.isArray(rows)) return;          // 旧版本/手改坏的数据不要拖垮整页
+      rows.forEach(function (m) {
+        if (m && m.text) out.push(m);
       });
     });
     return out;
@@ -474,7 +504,8 @@
       out.push(m);
     }
     allLocalItems().forEach(put);
-    ((snap && snap.thread) || []).forEach(put);
+    var thread = (snap && Array.isArray(snap.thread)) ? snap.thread : [];
+    thread.forEach(put);
     out.sort(function (a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
     return out.slice(-120);
   }
@@ -555,6 +586,13 @@
   function chatModel() {
     return (cfg.apiModel || (snap && snap.chat && snap.chat.model) || "deepseek-chat").trim();
   }
+  // 密钥优先用手机上填的；留空就用电脑推过来的那份（私有仓库里的快照）
+  function snapKey() {
+    return String((snap && snap.chat && snap.chat.api_key) || "").trim();
+  }
+  function chatKey() {
+    return String(cfg.apiKey || snapKey() || "").trim();
+  }
   function turnLimit() {
     return (snap && snap.chat && snap.chat.context_turns) || 8;
   }
@@ -566,16 +604,19 @@
 
   function request(history) {
     if (busy) return;
-    if (!cfg.apiKey) { openChatSetup("先填一个 API Key，才能聊。"); return; }
+    var key = chatKey();
+    if (!key) { openChatSetup("先填一个 API Key（或者让电脑把密钥推上来），才能聊。"); return; }
     busy = true;
     $("btnSend").disabled = true;
     renderChat();
     var maxTokens = (snap && snap.chat && snap.chat.max_tokens) || 300;
+    var temp = (snap && snap.chat && snap.chat.temperature);
+    temp = (typeof temp === "number") ? temp : 0.8;
     var msgs = [{ role: "system", content: systemPrompt() }].concat(history || []);
     fetch(chatBase() + "/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.apiKey },
-      body: JSON.stringify({ model: chatModel(), messages: msgs, temperature: 0.8, max_tokens: maxTokens })
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: chatModel(), messages: msgs, temperature: temp, max_tokens: maxTokens })
     }).then(function (res) {
       if (!res.ok) return res.text().then(function (t) {
         throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
@@ -602,7 +643,7 @@
     var input = $("chatInput");
     var text = input.value.trim();
     if (!text || busy) return;
-    if (!cfg.apiKey) { openChatSetup("先填一个 API Key，才能聊。"); return; }
+    if (!chatKey()) { openChatSetup("先填一个 API Key（或者让电脑把密钥推上来），才能聊。"); return; }
     input.value = "";
     input.style.height = "auto";
     pushMsg("user", text);
@@ -695,6 +736,7 @@
 
   function bindLongPress() {
     var log = $("chatLog");
+    log.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     log.addEventListener("pointerdown", function (e) {
       var node = e.target && e.target.closest ? e.target.closest(".msg[data-key]") : null;
       if (!node) return;
@@ -739,8 +781,12 @@
     $("fBase").value = cfg.apiBase || ((snap && snap.chat && snap.chat.base_url) || "");
     $("fModel").value = cfg.apiModel || ((snap && snap.chat && snap.chat.model) || "");
     $("fKey").value = cfg.apiKey || "";
+    $("fKey").placeholder = snapKey() ? "留空 = 用电脑上的密钥" : "sk-...";
     $("fTts").checked = !!cfg.tts;
-    $("chatMsg").textContent = message || "";
+    var mood = [];
+    if (snap && snap.chat && snap.chat.base_url) mood.push("接口 " + snap.chat.base_url);
+    mood.push(chatKey() ? (cfg.apiKey ? "密钥来自本机" : "密钥来自电脑") : "还没有可用密钥");
+    $("chatMsg").textContent = message || mood.join(" · ");
     if (!$("chatSetup").open) $("chatSetup").showModal();
   }
 
@@ -761,6 +807,13 @@
   }
 
   function setSyncNote(text) { $("syncNote").textContent = text || ""; }
+
+  function refreshKeyNote() {
+    if (busy) return;
+    if (!chatKey()) setSyncNote("还没填聊天密钥：点下面「聊天设置」。");
+    else if (!cfg.apiKey) setSyncNote("用电脑上的接口和密钥聊天。");
+    else setSyncNote("聊天已就绪。");
+  }
 
   function sentMap() { return readJSON(SENT_KEY, {}); }
   function markSent(items) {
@@ -887,6 +940,27 @@
     return (Date.now() - t) > sec * 1000;
   }
 
+  // 可见高度：键盘弹出时 visualViewport 会缩小，聊天页跟着缩，输入框才不会被顶出屏幕
+  function syncViewport() {
+    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (h > 0) document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+  }
+  function scrollLogToEnd() {
+    var log = $("chatLog");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+  window.addEventListener("resize", syncViewport);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(syncViewport, 200);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncViewport);
+    window.visualViewport.addEventListener("scroll", syncViewport);
+  }
+  $("chatInput").addEventListener("focus", function () {
+    setTimeout(function () { syncViewport(); scrollLogToEnd(); }, 260);
+  });
+
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { pushOutbox(); return; }
     if (staleSync(60)) sync(false);
@@ -898,11 +972,12 @@
   snap = readJSON(SNAP_KEY, null);
   renderQuick();
   bindLongPress();
+  syncViewport();
+  $("pageVer").textContent = "手账来自电脑上的桌宠 · 聊天会写回电脑 · 页面 " + PAGE_VER;
   if (snap) renderAll();
   if (!cfg.token) openSetup("");
   else sync(false);
-  if (!cfg.apiKey) setSyncNote("还没填聊天密钥：点下面「聊天设置」。");
-  else setSyncNote("聊天已就绪。");
+  refreshKeyNote();
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").catch(function () {});
