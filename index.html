@@ -296,7 +296,7 @@
   var CHAT_KEY = "oc.handbook.chat";
   var SENT_KEY = "oc.handbook.sent";     // 已经写进电脑的消息 id
   var HIDE_KEY = "oc.handbook.hidden";   // 只在本机隐藏的消息 key
-  var PAGE_VER = "v7";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v8";                   // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var pressTimer = 0, pressItem = null, pressX = 0, pressY = 0;
 
@@ -932,6 +932,31 @@
     $("chatSetup").close();
     setSyncNote(cfg.apiKey ? "聊天已就绪。" : "还没填 API Key。");
   };
+  // 版本自检：线上换了页面就提示刷新，免得一直看缓存的旧版
+  function checkNewer() {
+    fetch("index.html?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.text() : "";
+    }).then(function (html2) {
+      var m = String(html2).match(/PAGE_VER = "(v\d+)"/);
+      if (!m || m[1] === PAGE_VER) return;
+      var el = $("banner");
+      el.hidden = false;
+      el.textContent = "有新版本 " + m[1] + "，点这里刷新";
+      el.onclick = function () {
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (rs) {
+              rs.forEach(function (r) { r.update(); });
+              location.reload();
+            }).catch(function () { location.reload(); });
+            return;
+          }
+        } catch (e) { /* 忽略 */ }
+        location.reload();
+      };
+    }).catch(function () { /* 离线就不提示 */ });
+  }
+
   $("sheetCancel").onclick = function () { $("sheet").hidden = true; };
   $("sheet").onclick = function (e) {
     if (e.target === $("sheet")) $("sheet").hidden = true;
@@ -1012,9 +1037,16 @@
   refreshKeyNote();
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        try { reg.update(); } catch (e) { /* 忽略 */ }
+      }).catch(function () {});
     });
   }
+  setTimeout(checkNewer, 3000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    checkNewer();
+  });
 })();
 </script>
 </body>
