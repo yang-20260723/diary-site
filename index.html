@@ -560,7 +560,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v24";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v25";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -2159,18 +2159,7 @@
   $("btnDiaryEdit").onclick = openDiaryEdit;
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
-  // 任何输入框拿到焦点都补测一次可见高度（弹窗里的输入框也算）
-  document.addEventListener("focusin", function (e) {
-    var t = e && e.target;
-    if (!t || !/^(INPUT|TEXTAREA)$/.test(String(t.tagName || ""))) return;
-    syncViewportSoon();
-    setTimeout(applyKbFix, 480);
-  });
-  document.addEventListener("focusout", function (e) {
-    var t = e && e.target;
-    if (!t || !/^(INPUT|TEXTAREA)$/.test(String(t.tagName || ""))) return;
-    setTimeout(clearKbFix, 60);
-  });
+  // 注：输入框焦点相关的抬起/复位统一在下面 viewport 那一段处理，别在这里再挂一份
   $("quoteCancel").onclick = function () { quoteText = ""; renderQuote(); };
   $("btnPickCancel").onclick = endPick;
   $("btnPickDel").onclick = deletePicked;
