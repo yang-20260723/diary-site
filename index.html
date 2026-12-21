@@ -186,15 +186,17 @@
   .composer textarea:focus { outline: none; border-color: var(--blue); }
   .send { padding: 12px 17px; border-radius: 14px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
   .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
-  /* 键盘收起后布局没复位时的兜底：不管在哪一页、哪个弹窗，点一下都能回来 */
-  #kbPill {
-    display: none; position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(var(--kb, 300px) + 10px); z-index: 40;
-    padding: 7px 15px; border-radius: 999px; font-size: 12px;
-    background: rgba(74, 66, 56, .88); color: #fff;
-    box-shadow: 0 6px 18px rgba(60, 50, 40, .28);
+  /* 键盘收起后布局没复位时的兜底：不管在哪一页、哪个弹窗，点一下都能回来。
+     用 dialog 元素是为了进"顶层"，否则会被弹窗的 ::backdrop 盖住点不到 */
+  dialog.kbPillDlg {
+    position: fixed; top: auto; bottom: calc(var(--kb, 300px) + 10px);
+    left: 50%; right: auto; margin: 0; transform: translateX(-50%);
+    width: auto; max-height: none; padding: 7px 15px; border-radius: 999px;
+    font-size: 12px; background: rgba(74, 66, 56, .92); color: #fff;
+    box-shadow: 0 6px 18px rgba(60, 50, 40, .28); overflow: visible;
   }
-  body.kbfix #kbPill { display: block; }
+  dialog.kbPillDlg::backdrop { background: transparent; }
+  body.kbfix dialog.kbPillDlg { max-height: none; }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -378,7 +380,7 @@
   <div id="emptyState" class="foot">还没有内容</div>
   <div class="foot" id="pageVer">手账来自电脑上的桌宠 · 聊天会写回电脑</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
-  <button id="kbPill">⌄ 收起键盘</button>
+  <dialog id="kbPill" class="kbPillDlg">⌄ 收起键盘</dialog>
 </div>
 
 <!-- 聊天 -->
@@ -557,7 +559,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v20";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v21";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var curDate = "";           // 手账当前看的日期（YYYY-MM-DD），空=今天
   var pressTimer = 0, pressX = 0, pressY = 0;
@@ -2098,6 +2100,7 @@
     if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA")) return;
     if (!t.closest || !t.closest("dialog")) return;      // 聊天输入框走另一套
     setTimeout(function () {
+      if (document.activeElement !== t) return;           // 已经失焦（弹窗自动聚焦后又被 blur）就别抬
       applyKbFix();
       try { t.scrollIntoView({ block: "center", behavior: "smooth" }); }
       catch (err) { /* 忽略 */ }
@@ -2285,17 +2288,27 @@
     return Math.round(Math.min(420, Math.max(260, ih * 0.4)));
   }
   var kbFixAt = 0;
+  function showKbPill(on) {
+    var el = $("kbPill");
+    if (!el || !el.show) return;
+    try {
+      if (on && !el.open) el.show();
+      else if (!on && el.open) el.close();
+    } catch (e) { /* 忽略 */ }
+  }
   function applyKbFix() {
     var vv = window.visualViewport;
     if (vv && fullVvh && fullVvh - Math.round(vv.height) > 60) return;  // 量得到就不用猜
     document.documentElement.style.setProperty("--kb", guessKeyboard() + "px");
     document.body.classList.add("kbfix");
     kbFixAt = Date.now();
+    showKbPill(true);
     scrollLogToEnd();
   }
   function clearKbFix() {
     document.body.classList.remove("kbfix");
     document.documentElement.style.removeProperty("--kb");
+    showKbPill(false);
   }
   // 手动兜底：收键盘 + 复位布局
   function dropKbFix() {
@@ -2331,7 +2344,10 @@
     document.body.classList.add("typing");
     syncViewportSoon();
     var input = $("chatInput");
-    setTimeout(applyKbFix, 480);
+    setTimeout(function () {
+      if (document.activeElement !== input) return;   // 已经切走了就不抬
+      applyKbFix();
+    }, 480);
     setTimeout(function () {
       try { input.scrollIntoView({ block: "end", behavior: "smooth" }); }
       catch (e) { scrollLogToEnd(); }
