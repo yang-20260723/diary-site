@@ -235,8 +235,13 @@
 
   dialog {
     border: none; border-radius: 18px; padding: 0; width: min(94vw, 420px);
+    /* 贴在可见区域顶部：键盘弹出时按钮不会被压到屏幕外，内容多了就在框内滚 */
+    position: fixed; top: calc(12px + env(safe-area-inset-top));
+    left: 0; right: 0; margin: 0 auto;
+    max-height: calc(var(--vvh, 100dvh) - 34px); overflow-y: auto;
     background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(80, 70, 55, .25);
   }
+  dialog:focus { outline: none; }
   dialog::backdrop { background: rgba(60, 55, 45, .35); }
   .dlg { padding: 18px; }
   .dlg h2 { margin: 0 0 4px; font-size: 16px; }
@@ -451,6 +456,15 @@
   var renameTarget = "";
   var convPressFired = false;   // 会话列表长按后，别让随后的 click 又切一次会话
 
+  // 弹窗统一入口：不自动聚焦输入框（不然一打开就弹键盘，按钮被压到屏幕外）
+  function openDlg(id) {
+    var d = $(id);
+    if (!d) return;
+    if (!d.open) d.showModal();
+    try { d.focus(); } catch (e) { /* 忽略 */ }
+    setTimeout(syncViewport, 60);
+  }
+
   function $(id) { return document.getElementById(id); }
   function readJSON(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
@@ -497,7 +511,7 @@
     $("fBranch").value = cfg.branch || "main";
     $("fToken").value = cfg.token || "";
     $("setupMsg").textContent = message || "";
-    if (!$("setup").open) $("setup").showModal();
+    openDlg("setup");
   }
 
   function snapshotUrl() {
@@ -633,7 +647,7 @@
     $("fDiaryNote").value = d.note || "";
     $("fDiaryTags").value = d.tags || "";
     $("diaryMsg").textContent = "";
-    if (!$("diaryEdit").open) $("diaryEdit").showModal();
+    openDlg("diaryEdit");
   }
 
   function saveDiary() {
@@ -854,7 +868,7 @@
   function openRename(cid, current) {
     renameTarget = cid;
     $("fConvTitle").value = current || "";
-    if (!$("rename").open) $("rename").showModal();
+    openDlg("rename");
   }
   function applyRename() {
     var title = String($("fConvTitle").value || "").trim();
@@ -946,7 +960,7 @@
       $("confirm").close();
       onOk();
     };
-    if (!$("confirm").open) $("confirm").showModal();
+    openDlg("confirm");
   }
 
   // ---------- 会话抽屉 ----------
@@ -1399,7 +1413,7 @@
     if (snap && snap.chat && snap.chat.base_url) mood.push("接口 " + snap.chat.base_url);
     mood.push(chatKey() ? (cfg.apiKey ? "密钥来自本机" : "密钥来自电脑") : "还没有可用密钥");
     $("chatMsg").textContent = message || mood.join(" · ");
-    if (!$("chatSetup").open) $("chatSetup").showModal();
+    openDlg("chatSetup");
   }
 
   // ---------- 导出 ----------
