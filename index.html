@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v86";
+  var PAGE_VER = "v87";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2107,7 +2107,7 @@
   function renderAll() {
     bumpDayMsgs();            // 每次整页重画先作废索引，画的过程中只建一次
     renderMeta(); renderMood(); renderChips(); renderDay(); renderAgenda();
-    renderConvList(); renderChat();
+    renderConvList(); renderChat(); renderQuick();
   }
 
   // ---------- 日程（按天，手机记、电脑存）----------
@@ -4021,10 +4021,18 @@
   }
 
   var QUICK_EMOJI = ["😊", "🥺", "😳", "😴", "😤", "🤍", "🌸", "🍮", "☕", "🌙", "✨", "🫧"];
+  // 电脑上用得最多的表情排在前面（快照里带过来），拿不到才用这组兜底
+  function quickEmoji() {
+    var list = (snap && Array.isArray(snap.emoji)) ? snap.emoji : [];
+    list = list.filter(function (e) {
+      return typeof e === "string" && e.trim() && e.length <= 6;
+    });
+    return list.length ? list : QUICK_EMOJI;
+  }
   function renderQuick() {
     var box = $("quickRow");
     box.innerHTML = "";
-    QUICK_EMOJI.forEach(function (icon) {
+    quickEmoji().forEach(function (icon) {
       var b = document.createElement("button");
       b.textContent = icon;
       // 按住也别把焦点从输入框挪走：一挪键盘就收，整个界面跟着跳
