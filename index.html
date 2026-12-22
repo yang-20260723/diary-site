@@ -818,7 +818,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v54";
+  var PAGE_VER = "v55";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3181,7 +3181,9 @@
 
   // ---------- 自动备份 / 恢复（防误卸载丢数据）----------
   var BACKUP_PATH = "mobile-backup.json";
-  var BACKUP_SKIP = { "oc.handbook.cfg": 1 };   // 里面有 token 和聊天密钥，绝不上传
+  // 备份时跳过的键：cfg 里有 token 与聊天密钥；快照里有电脑下发的 api_key，
+  // 而且快照下次同步就会重新拉回来，没必要备份
+  var BACKUP_SKIP = { "oc.handbook.cfg": 1, "oc.handbook.snap": 1, "oc.handbook.sent": 1 };
   var backupTimer = 0;
 
   // 本机所有以 oc. 开头的数据打包（连接配置除外）
