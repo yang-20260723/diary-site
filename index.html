@@ -798,7 +798,27 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v51";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v52";
+  // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
+  // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
+  var NATIVE = (function () {
+    try { return /(?:^|[?&])app=1(?:&|$)/.test(String(window.location.search || "")); }
+    catch (e) { return false; }
+  })();
+  // 原生壳的返回键：先关浮层，再交回系统（返回 1 表示这次由页面处理掉了）
+  window.__ocBack = function () {
+    var sh = $("sheet");
+    if (sh && !sh.hidden) { sh.hidden = true; return 1; }
+    var mm = $("msgMenu");
+    if (mm && !mm.hidden) { mm.hidden = true; return 1; }
+    var dlg = document.querySelector ? document.querySelector("dialog[open]") : null;
+    if (dlg) {
+      try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); }
+      return 1;
+    }
+    if (drawerOpen) { closeDrawer(); return 1; }
+    return 0;
+  };                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -3206,6 +3226,11 @@
     });
   }
   function notifyPet(text) {
+    // 装成 App 时优先走原生通知，比浏览器通知稳
+    if (window.OCNative && window.OCNative.notify) {
+      try { window.OCNative.notify("银来找你了", String(text)); return; }
+      catch (e) { /* 落回下面的横幅 */ }
+    }
     if (document.hidden && noticeOn() && window.Notification &&
         Notification.permission === "granted") {
       try {
@@ -3789,7 +3814,25 @@
     return Math.round(Math.min(420, Math.max(260, ih * 0.4)));
   }
   var kbFixAt = 0;
+  var kbReal = 0;                     // 原生壳上报的真实键盘高度（CSS px）
+  // 原生壳的键盘回调：有真实高度就用真实的，绝不再猜
+  window.__ocKb = function (css) {
+    kbReal = Math.max(0, Number(css) || 0);
+    if (!kbReal) { clearKbFix(); return; }
+    var vv = window.visualViewport;
+    // adjustResize 生效时可视区已经变矮，再叠 padding 会把内容顶飞
+    if (vv && fullVvh && fullVvh - Math.round(vv.height) > 60) return;
+    document.documentElement.style.setProperty("--kb", kbReal + "px");
+    document.body.classList.add("kbfix");
+    kbFixAt = Date.now();
+    scrollLogToEnd();
+  };
   function applyKbFix() {
+    if (NATIVE) {                     // 装成 App：只用原生给的高度
+      if (kbReal) window.__ocKb(kbReal);
+      scrollLogToEnd();
+      return;
+    }
     var vv = window.visualViewport;
     if (vv && fullVvh && fullVvh - Math.round(vv.height) > 60) return;  // 量得到就不用猜
     document.documentElement.style.setProperty("--kb", guessKeyboard() + "px");
@@ -3916,7 +3959,7 @@
   if (!cfg.token) openSetup("");
   else sync(false);
   refreshKeyNote();
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && !NATIVE) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").then(function (reg) {
         try { reg.update(); } catch (e) { /* 忽略 */ }
@@ -3939,6 +3982,7 @@
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
     setTheme: setTheme, themeId: themeId,
+    native: NATIVE,
     proact: proactCfg, setProact: setProact, maybeProactive: maybeProactive,
     viewMyMemory: viewMyMemory, memPins: memPins, dropMem: dropMem
   };
