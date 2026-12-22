@@ -553,6 +553,20 @@
   .drawerFoot button { min-height: 38px; }
   .aDel { width: 34px; height: 34px; }
   .msgMenu button { padding: 7px 11px; }
+  /* 删除后的撤销条：不打断操作，5 秒内可撤回 */
+  .undoBar {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 40; display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--paper); border: 1px solid var(--line);
+    box-shadow: var(--sh2); font-size: 13px; color: var(--ink);
+  }
+  .undoBar span { flex: 1; min-width: 0; }
+  .undoBar button {
+    flex: 0 0 auto; min-height: 36px; padding: 0 15px; border-radius: 10px;
+    color: var(--accentInk); background: var(--accentSoft);
+    border: 1px solid var(--accentLine); font-weight: 600;
+  }
 </style>
 </head>
 <body data-tab="chat">
@@ -657,6 +671,12 @@
     <div class="drawerVer" id="drawerVer"></div>
   </aside>
 </div>
+
+<div class="undoBar" id="undoBar" hidden>
+  <span id="undoText">已删除</span>
+  <button id="undoBtn">撤销</button>
+</div>
+<input id="filePick" type="file" accept="application/json,.json" class="hiddenDate">
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheetCard">
@@ -798,7 +818,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v52";
+  var PAGE_VER = "v53";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -1400,6 +1420,7 @@
   }
   function saveSnapCache() {
     if (snap) localStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+    scheduleBackup();
   }
   function agendaRowsOf(day) {
     var d = dayEntry(day, false);
@@ -1447,11 +1468,20 @@
     var rows = agendaRowsOf(day);
     var r = rows[idx];
     if (!r) return;
-    rows.splice(idx, 1);
-    saveSnapCache();
-    queueOp("agenda", { act: "del", day: day, aid: r.id });
-    renderAll();
-    schedulePush();
+    askConfirm("删掉这条安排？", "「" + String(r.text || "这条") + "」删了找不回来。", function () {
+      rows.splice(idx, 1);
+      saveSnapCache();
+      var line = queueOp("agenda", { act: "del", day: day, aid: r.id });
+      renderAll();
+      schedulePush();
+      showUndo("已删掉一条安排", function () {
+        rows.splice(idx, 0, r);
+        saveSnapCache();
+        dropOp(line);
+        renderAll();
+        setSyncNote("已撤销删除。");
+      });
+    });
   }
 
   var agendaDay = "";
@@ -1562,7 +1592,10 @@
     var v = readJSON(MSG_KEY, {});
     return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
   }
-  function saveMsgStore(store) { localStorage.setItem(MSG_KEY, JSON.stringify(store)); }
+  function saveMsgStore(store) {
+    localStorage.setItem(MSG_KEY, JSON.stringify(store));
+    scheduleBackup();
+  }
 
   // 旧版按「日期 → 消息数组」存一份手账，第一次打开 v11 时搬进新结构
   function migrateLocalChat() {
@@ -1606,6 +1639,7 @@
   }
   function saveLconvs(list) {
     localStorage.setItem(LCONV_KEY, JSON.stringify(list.slice(-40)));
+    scheduleBackup();
   }
 
   // 电脑回传的会话（快照 threads；老快照没有就只当手账）
@@ -1856,6 +1890,35 @@
     };
     openDlg("confirm");
   }
+
+  // ---------- 撤销条（删除后 5 秒内可撤回）----------
+  var undoFn = null, undoTimer = 0;
+  function showUndo(text, fn) {
+    $("undoText").textContent = text || "已删除";
+    undoFn = fn || null;
+    $("undoBar").hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 5000);
+  }
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    undoFn = null;
+    $("undoBar").hidden = true;
+  }
+  $("undoBtn").onclick = function () {
+    var fn = undoFn;
+    hideUndo();
+    if (fn) fn();
+  };
+  // 撤销删除时必须把还没推给电脑的指令一起撤掉，否则电脑那边照样会删
+  function dropOps(ids) {
+    var ops = readJSON(OPS_KEY, []);
+    if (!Array.isArray(ops)) ops = [];
+    localStorage.setItem(OPS_KEY, JSON.stringify(ops.filter(function (o) {
+      return !o || ids.indexOf(o.id) < 0;
+    })));
+  }
+  function dropOp(line) { if (line && line.id) dropOps([line.id]); }
 
   // ---------- 会话抽屉 ----------
   function renderConvList() {
@@ -2605,8 +2668,17 @@
     askConfirm("删掉这条？", canSync ? "电脑上也会一起删掉，删了找不回来。" : "这条还没同步到电脑，只删手机上的。",
       function () {
         hideKey(key);
-        if (canSync) queueOp("delmsg", { conv: cid, mid: mid });
+        var line = canSync ? queueOp("delmsg", { conv: cid, mid: mid }) : null;
         setSyncNote("已删除。");
+        showUndo("已删掉一条消息", function () {
+          var hide = hiddenMap();
+          delete hide[key];
+          localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+          dropOp(line);
+          renderChat();
+          renderConvList();
+          setSyncNote("已撤销删除。");
+        });
       });
   }
 
@@ -2643,12 +2715,25 @@
       var hide = hiddenMap();
       keys.forEach(function (k) { hide[k] = 1; });
       localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+      var lines = [];
       victims.forEach(function (m) {
         var mid = String(m.id || "");
-        if (mid.charAt(0) === "p") queueOp("delmsg", { conv: cid, mid: mid });
+        if (mid.charAt(0) === "p") {
+          var l = queueOp("delmsg", { conv: cid, mid: mid });
+          if (l) lines.push(l.id);
+        }
       });
       endPick();
       setSyncNote("已删除 " + keys.length + " 条。");
+      showUndo("已删掉 " + keys.length + " 条消息", function () {
+        var h2 = hiddenMap();
+        keys.forEach(function (k) { delete h2[k]; });
+        localStorage.setItem(HIDE_KEY, JSON.stringify(h2));
+        dropOps(lines);
+        renderChat();
+        renderConvList();
+        setSyncNote("已撤销删除。");
+      });
     });
   }
 
@@ -3094,12 +3179,154 @@
     });
   }
 
+  // ---------- 自动备份 / 恢复（防误卸载丢数据）----------
+  var BACKUP_PATH = "mobile-backup.json";
+  var BACKUP_SKIP = { "oc.handbook.cfg": 1 };   // 里面有 token 和聊天密钥，绝不上传
+  var backupTimer = 0;
+
+  // 本机所有以 oc. 开头的数据打包（连接配置除外）
+  function dumpLocal() {
+    var data = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || k.slice(0, 3) !== "oc." || BACKUP_SKIP[k]) continue;
+      data[k] = localStorage.getItem(k);
+    }
+    return { v: 1, at: Math.floor(Date.now() / 1000), data: data };
+  }
+  function backupUrl() {
+    return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" +
+      encodeURIComponent(cfg.repo) + "/contents/" + BACKUP_PATH + "?ref=" +
+      encodeURIComponent(cfg.branch || "main");
+  }
+  function scheduleBackup() {
+    if (!cfg.token || !cfg.owner) return;
+    clearTimeout(backupTimer);
+    backupTimer = setTimeout(function () { pushBackup(false); }, 30000);
+  }
+  function pushBackup(loud) {
+    if (!cfg.token || !cfg.owner) return;
+    var body = JSON.stringify(dumpLocal());
+    var sha = "";
+    fetch(backupUrl(), {
+      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (info && info.sha) sha = info.sha;
+        var payload = {
+          message: "手机数据备份 " + todayStr() + " " + hhmm(Math.floor(Date.now() / 1000)),
+          branch: cfg.branch || "main",
+          content: btoa(unescape(encodeURIComponent(body)))
+        };
+        if (sha) payload.sha = sha;
+        return fetch(backupUrl().replace(/\?.*$/, ""), {
+          method: "PUT",
+          headers: {
+            "Authorization": "Bearer " + cfg.token,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+      })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "?"));
+        localStorage.setItem("oc.backup.at", String(Math.floor(Date.now() / 1000)));
+        if (loud) setSyncNote("已备份到仓库。");
+      })
+      .catch(function (err) {
+        if (loud) setSyncNote("备份失败：" + err.message);
+      });
+  }
+  function restoreLocal(obj) {
+    if (!obj || !obj.data || typeof obj.data !== "object") return 0;
+    var n = 0;
+    Object.keys(obj.data).forEach(function (k) {
+      if (k === "oc.handbook.cfg") return;
+      try { localStorage.setItem(k, String(obj.data[k])); n++; } catch (e) { /* 配额满就跳过 */ }
+    });
+    return n;
+  }
+  // 重装 / 换机后第一次打开：本机是空的、仓库里有备份 → 问一句要不要恢复
+  function maybeRestoreBackup() {
+    if (!cfg.token || !cfg.owner) return;
+    if (localStorage.getItem(MSG_KEY)) return;      // 本机已经有数据，不打扰
+    fetch(backupUrl(), {
+      headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github+json" },
+      cache: "no-store"
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (info) {
+        if (!info || !info.content) return;
+        var txt = decodeURIComponent(escape(atob(String(info.content).replace(/\s+/g, ""))));
+        var obj = JSON.parse(txt);
+        var n = 0;
+        try { n = Object.keys(JSON.parse(obj.data[MSG_KEY] || "{}")).length; } catch (e) { n = 0; }
+        if (!n) return;
+        askConfirm("找到上次的备份",
+          "有 " + n + " 段会话，备份于 " + (obj.at ? stampText(obj.at) : "未知时间") +
+          "。恢复会覆盖本机现有数据。",
+          function () {
+            var cnt = restoreLocal(obj);
+            setSyncNote("已恢复 " + cnt + " 项本机数据。");
+            setTimeout(function () { location.reload(); }, 600);
+          });
+      })
+      .catch(function () { /* 没备份或网络问题，静默跳过 */ });
+  }
+  function exportAll() {
+    var body = JSON.stringify(dumpLocal(), null, 1);
+    try {
+      var blob = new Blob([body], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "oc-backup-" + todayStr() + ".json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { document.body.removeChild(a); }, 200);
+      setSyncNote("已导出全部数据。");
+    } catch (e) {
+      copyText(body);
+      setSyncNote("已复制成文本，粘到文件里保存。");
+    }
+  }
+  function importAll() {
+    var box = $("filePick");
+    if (!box) return;
+    box.value = "";
+    box.click();
+  }
+  $("filePick").onchange = function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var obj = null;
+      try { obj = JSON.parse(String(rd.result || "")); } catch (e) { obj = null; }
+      if (!obj || !obj.data) { setSyncNote("这个文件不是有效的备份。"); return; }
+      askConfirm("恢复这份备份？", "会用文件里的数据覆盖本机现有数据（仓库连接信息不动）。", function () {
+        var cnt = restoreLocal(obj);
+        setSyncNote("已恢复 " + cnt + " 项，正在刷新…");
+        setTimeout(function () { location.reload(); }, 600);
+      });
+    };
+    rd.readAsText(f);
+  };
+
   // ---------- 事件 ----------
   $("btnRefresh").onclick = function () { sync(true); };
   $("syncAt").onclick = openOutboxPanel;      // 点顶部那行看还没写回的条目
   // 侧栏只留最常用的两个入口，其余低频操作收进「⋯」
   $("btnMore").onclick = function () {
+    var at = Number(localStorage.getItem("oc.backup.at") || 0);
     openSheetWith("更多", [
+      ["立即备份到仓库", function () { closeDrawer(); pushBackup(true); }],
+      ["导出全部数据（含本地会话）", function () { closeDrawer(); exportAll(); }],
+      ["从文件导入备份", function () { closeDrawer(); importAll(); }],
+      ["上次自动备份：" + (at ? stampText(at) : "还没有"), function () {
+        closeDrawer();
+        setSyncNote(at ? "数据变动约 30 秒后会自动备份一次。" : "改点东西就会自动备份。");
+      }],
       ["导出为 Markdown", function () { closeDrawer(); exportConv(); }],
       ["复制全文（Markdown）", function () { closeDrawer(); copyConv(); }],
       ["立即同步一次", function () { closeDrawer(); sync(true); }],
@@ -3544,12 +3771,21 @@
     var idx = parseInt(row.getAttribute("data-i"), 10) || 0;
     var item = snap.memory_items[idx];
     if (!item) return;
-    queueOp("memory", { act: "del", mid: item.id });
-    snap.memory_items.splice(idx, 1);
-    saveSnapCache();
-    renderMemList();
-    $("personaMsg").textContent = "删掉一条，写回电脑后生效。";
-    schedulePush();
+    askConfirm("删掉这条记忆？", "「" + String(item.text || item.title || "").slice(0, 30) + "」删了找不回来。", function () {
+      var line = queueOp("memory", { act: "del", mid: item.id });
+      snap.memory_items.splice(idx, 1);
+      saveSnapCache();
+      renderMemList();
+      $("personaMsg").textContent = "删掉一条，写回电脑后生效。";
+      schedulePush();
+      showUndo("已删掉一条记忆", function () {
+        snap.memory_items.splice(idx, 0, item);
+        saveSnapCache();
+        dropOp(line);
+        renderMemList();
+        $("personaMsg").textContent = "已撤销删除。";
+      });
+    });
   });
   $("btnDiaryAgenda").onclick = function () {
     var day = diaryDay || pickedDay();
@@ -3957,7 +4193,14 @@
     if (document.visibilityState === "visible") setTimeout(maybeProactive, 2000);
   });
   if (!cfg.token) openSetup("");
-  else sync(false);
+  else {
+    sync(false);
+    maybeRestoreBackup();          // 重装后的第一次打开，问一句要不要恢复
+  }
+  // 切到后台时顺手备份一次（卸载前多半会切后台）
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") pushBackup(false);
+  });
   refreshKeyNote();
   if ("serviceWorker" in navigator && !NATIVE) {
     window.addEventListener("load", function () {
@@ -3984,7 +4227,10 @@
     setTheme: setTheme, themeId: themeId,
     native: NATIVE,
     proact: proactCfg, setProact: setProact, maybeProactive: maybeProactive,
-    viewMyMemory: viewMyMemory, memPins: memPins, dropMem: dropMem
+    viewMyMemory: viewMyMemory, memPins: memPins, dropMem: dropMem,
+    dumpLocal: dumpLocal, restoreLocal: restoreLocal, pushBackup: pushBackup,
+    showUndo: showUndo, hideUndo: hideUndo,
+    undoPending: function () { return !!undoFn; }
   };
 })();
 </script>
