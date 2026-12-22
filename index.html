@@ -12,10 +12,14 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --paper: #FFFDF8; --line: #EDE3D2; --line2: #EFE5D3;
-    --ink: #5E5648; --ink2: #8D7C60; --ink3: #B3A489;
-    --blue: #E0C49E; --blueSoft: #FBF3E7; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
-    --bg0: #F8F4EC; --bg1: #EFEBF7;
+    /* 主题色：只改这一组就能整体换皮肤（默认「雾蓝」） */
+    --bg0: #F4F6F9; --bg1: #EDF1F7;
+    --paper: #FCFDFE; --paper2: #EDF2F8;
+    --ink0: #3B4451; --ink: #4E5968; --ink2: #6C7888; --ink3: #A6AEB9;
+    --line: #E3E8EF; --line2: #EAEFF5;
+    --accent: #7C93B8; --accentSoft: #E9F0F8; --accentLine: #CBD9EA; --accentInk: #3D5474;
+    --noteBg: #F2F6FB; --noteLine: #DCE6F2; --noteInk: #5A6E8A;
+    --blue: #C3D2E6; --blueSoft: #F2F6FB; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* flex 布局的元素会盖掉浏览器默认的 [hidden]，这里统一压回去 */
@@ -179,6 +183,7 @@
   /* 连续同一人说的话收紧间距，像一段而不是一堆 */
   .msg.cont { margin-bottom: 4px; }
   .msg .stamp { font-size: 9.5px; color: #C0B49C; line-height: 1; padding-bottom: 3px; }
+  .msg.me .stamp { order: -1; }   /* 时间朝气泡内侧，两边看着才对称 */
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
   /* 日期分隔：只留中间一行小字 + 两侧短线，别抢视线 */
@@ -402,8 +407,49 @@
     font-size: 21px; line-height: 1; color: #fff;
     background: #B98A5A; border-color: #B98A5A;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 8px 20px rgba(90,110,160,.35);
+    box-shadow: 0 8px 20px rgba(120,90,50,.26);
   }
+  /* 别让右下角的写日记按钮压住最后一段字 */
+  body[data-tab="diary"] #viewDiary { padding-bottom: 78px; }
+
+  /* ---- 主题覆盖层：统一走变量，换主题时整页跟着走 ---- */
+  body { background: linear-gradient(135deg, var(--bg0), var(--bg1)); color: var(--ink); }
+  header { background: linear-gradient(180deg, var(--bg0), rgba(0,0,0,0) 92%); }
+  .who b, .date, h3, .chatTop b, .dateBar .ico { color: var(--ink0); }
+  .paper { background: linear-gradient(160deg, var(--paper), var(--paper) 55%, var(--paper2)); border-color: var(--line); }
+  .tape { background: var(--accent); }
+  .paper .body, .summary, .aText, .memRow { color: var(--ink); }
+  .hint, .foot, .aAt, .aEmpty { color: var(--ink3); }
+  .tab, .chip, .convItem, .composer textarea, .composer .emo, .quick button {
+    background: var(--paper); border-color: var(--line);
+  }
+  .tab.on, .chip.on, .convItem.on {
+    background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk);
+  }
+  .chip.on b { color: var(--accentInk); }
+  .agenda { background: var(--paper); border-color: var(--line); }
+  .aBox { border-color: var(--accentLine); color: var(--accent); background: var(--paper); }
+  .aRow.done .aBox { background: var(--accentSoft); border-color: var(--accentLine); }
+  .msg.pet .bubble { background: var(--paper); border-color: var(--line); }
+  .msg.pet .bubble::before { border-right-color: var(--paper); }
+  .msg.me .bubble { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); }
+  .msg.me .bubble::before { border-left-color: var(--accentSoft); }
+  .msg .stamp { color: var(--ink3); }
+  .daySep { color: var(--ink3); }
+  .daySep::before, .daySep::after { background: var(--line); }
+  .bubble.fav::after { color: var(--accent); }
+  .send { background: var(--accent); border-color: var(--accent); }
+  .send:disabled { background: var(--accentLine); border-color: var(--accentLine); }
+  .banner { background: var(--noteBg); border-color: var(--noteLine); color: var(--noteInk); }
+  .fab { background: var(--accent); border-color: var(--accent); }
+  .sheetCard, dialog, .quick, .quoteBar, .pickBar { background: var(--paper); }
+  .actions .primary { background: var(--accent); border-color: var(--accent); }
+  .loadMore { color: var(--ink2); border-color: var(--line); }
+  .sheetCard button { background: var(--paper); border-color: var(--line); }
+  button { color: var(--ink0); }
+  .send, .actions .primary { color: #fff; }
+  .sheetCard { color: var(--ink0); }
+  body.kbfix #viewChat { background: var(--bg0); }
 </style>
 </head>
 <body data-tab="chat">
@@ -433,6 +479,7 @@
     <button id="btnThisMonth">本月</button>
   </div>
   <input id="fJumpDate" type="date" class="hiddenDate">
+  <input id="themePick" type="color" class="hiddenDate" value="#7C93B8">
   <div id="chips" class="chips"></div>
   <div id="agenda" class="agenda" hidden>
     <div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div>
@@ -641,7 +688,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v40";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v42";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -968,6 +1015,122 @@
     var m = MOODS[moodNow()] || MOODS[0];
     return m.icon + " " + (m.short || m.text);
   }
+  // ---------- 主题：预设几套，自定义只给一个主色，浅底深字自动算 ----------
+  var THEME_KEY = "oc.theme";
+  var THEMES = {
+    mist: { name: "雾蓝", vars: {
+      "--bg0": "#F4F6F9", "--bg1": "#EDF1F7", "--paper": "#FCFDFE", "--paper2": "#EDF2F8",
+      "--ink0": "#3B4451", "--ink": "#4E5968", "--ink2": "#6C7888", "--ink3": "#A6AEB9",
+      "--line": "#E3E8EF", "--line2": "#EAEFF5",
+      "--accent": "#7C93B8", "--accentSoft": "#E9F0F8", "--accentLine": "#CBD9EA", "--accentInk": "#3D5474",
+      "--noteBg": "#F2F6FB", "--noteLine": "#DCE6F2", "--noteInk": "#5A6E8A",
+      "--blue": "#C3D2E6", "--blueSoft": "#F2F6FB" } },
+    paper: { name: "暖纸", vars: {
+      "--bg0": "#FBF7F0", "--bg1": "#F4EFE6", "--paper": "#FFFDF8", "--paper2": "#FAF3E8",
+      "--ink0": "#4A4238", "--ink": "#5E5648", "--ink2": "#8D7C60", "--ink3": "#B3A489",
+      "--line": "#EDE3D2", "--line2": "#F0E7D8",
+      "--accent": "#B08155", "--accentSoft": "#F6EADC", "--accentLine": "#E4D0B6", "--accentInk": "#6B4A2F",
+      "--noteBg": "#FFF6EA", "--noteLine": "#F0DCC0", "--noteInk": "#8A6A42",
+      "--blue": "#E0C49E", "--blueSoft": "#FBF3E7" } },
+    pink: { name: "藕粉", vars: {
+      "--bg0": "#FBF6F7", "--bg1": "#F6EDEF", "--paper": "#FFFCFD", "--paper2": "#F9F0F2",
+      "--ink0": "#4C4145", "--ink": "#5C5054", "--ink2": "#8B7C80", "--ink3": "#B6A9AD",
+      "--line": "#EFE2E5", "--line2": "#F3E9EB",
+      "--accent": "#C08A92", "--accentSoft": "#F7E9EB", "--accentLine": "#E7CDD1", "--accentInk": "#7A4B52",
+      "--noteBg": "#FCF1F3", "--noteLine": "#EED9DD", "--noteInk": "#8A5F65",
+      "--blue": "#DCC3C8", "--blueSoft": "#FBF1F3" } },
+    ink: { name: "青墨", vars: {
+      "--bg0": "#F5F7F4", "--bg1": "#EEF1EC", "--paper": "#FCFDFB", "--paper2": "#F0F3EE",
+      "--ink0": "#3E463C", "--ink": "#4E564B", "--ink2": "#77816F", "--ink3": "#A9B1A2",
+      "--line": "#E1E6DD", "--line2": "#E9EDE5",
+      "--accent": "#7E9474", "--accentSoft": "#EAF0E6", "--accentLine": "#CBD8C4", "--accentInk": "#45573E",
+      "--noteBg": "#F3F7EF", "--noteLine": "#DCE6D6", "--noteInk": "#5D7054",
+      "--blue": "#C8D3C2", "--blueSoft": "#F2F6EF" } },
+    matcha: { name: "抹茶", vars: {
+      "--bg0": "#FAF9F2", "--bg1": "#F3F2E7", "--paper": "#FEFDF8", "--paper2": "#F6F5EA",
+      "--ink0": "#474A3D", "--ink": "#575A4B", "--ink2": "#82856F", "--ink3": "#B0B3A0",
+      "--line": "#E7E4D3", "--line2": "#EDEBDD",
+      "--accent": "#9AA35E", "--accentSoft": "#F1F2E2", "--accentLine": "#D8DCC0", "--accentInk": "#5C6331",
+      "--noteBg": "#F8F8EC", "--noteLine": "#E5E6CF", "--noteInk": "#6E7541",
+      "--blue": "#D3D8BC", "--blueSoft": "#F7F8ED" } },
+    night: { name: "夜间", vars: {
+      "--bg0": "#1E1C1A", "--bg1": "#242220", "--paper": "#2A2724", "--paper2": "#2F2B27",
+      "--ink0": "#EFE9DF", "--ink": "#DAD3C7", "--ink2": "#A69E92", "--ink3": "#6E675C",
+      "--line": "#3A3631", "--line2": "#332F2B",
+      "--accent": "#C79A6B", "--accentSoft": "#3A322A", "--accentLine": "#4A4038", "--accentInk": "#E8D2B8",
+      "--noteBg": "#352F28", "--noteLine": "#463D33", "--noteInk": "#D6BE9E",
+      "--blue": "#6E5F4E", "--blueSoft": "#332E29" } },
+  };
+  function themeId() {
+    var v = localStorage.getItem(THEME_KEY) || "mist";
+    if (v.indexOf("custom:") === 0) return v;
+    return THEMES[v] ? v : "mist";
+  }
+  function themeName(id) {
+    if (String(id).indexOf("custom:") === 0) return "自定义";
+    return (THEMES[id] || THEMES.mist).name;
+  }
+  function applyVars(v) {
+    var root = document.documentElement;
+    Object.keys(v).forEach(function (k) { root.style.setProperty(k, v[k]); });
+  }
+  function hexToHsl(hex) {
+    var h = String(hex).replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.slice(0, 2), 16) / 255;
+    var g = parseInt(h.slice(2, 4), 16) / 255;
+    var b = parseInt(h.slice(4, 6), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    var l = (max + min) / 2, s = 0, hue = 0;
+    if (d) {
+      s = d / (1 - Math.abs(2 * l - 1));
+      if (max === r) hue = ((g - b) / d) % 6;
+      else if (max === g) hue = (b - r) / d + 2;
+      else hue = (r - g) / d + 4;
+      hue *= 60;
+      if (hue < 0) hue += 360;
+    }
+    return { h: Math.round(hue), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+  function hsl(h, s, l) { return "hsl(" + h + "," + s + "%," + l + "%)"; }
+  // 一个主色推出整套：纸底极浅、正文近黑、强调用主色、边框中间调
+  function hueTheme(hex) {
+    var c = hexToHsl(hex);
+    var h = c.h, s = Math.max(18, Math.min(58, c.s));
+    return {
+      "--bg0": hsl(h, 22, 97), "--bg1": hsl(h, 18, 94),
+      "--paper": hsl(h, 26, 99), "--paper2": hsl(h, 22, 96),
+      "--ink0": hsl(h, 14, 22), "--ink": hsl(h, 12, 32),
+      "--ink2": hsl(h, 10, 46), "--ink3": hsl(h, 9, 66),
+      "--line": hsl(h, 20, 89), "--line2": hsl(h, 18, 92),
+      "--accent": hsl(h, Math.max(30, s), 42), "--accentSoft": hsl(h, 40, 94),
+      "--accentLine": hsl(h, 30, 83), "--accentInk": hsl(h, 32, 30),
+      "--noteBg": hsl(h, 34, 96), "--noteLine": hsl(h, 26, 87), "--noteInk": hsl(h, 26, 38),
+      "--blue": hsl(h, 24, 82), "--blueSoft": hsl(h, 34, 96),
+    };
+  }
+  function applyTheme(id) {
+    if (String(id).indexOf("custom:") === 0) applyVars(hueTheme(String(id).slice(7)));
+    else applyVars((THEMES[id] || THEMES.mist).vars);
+    var dark = String(id) === "night";
+    try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* 忽略 */ }
+  }
+  function setTheme(id) {
+    localStorage.setItem(THEME_KEY, id);
+    applyTheme(id);
+    setSyncNote("主题换成了「" + themeName(id) + "」。");
+  }
+  function openThemePanel() {
+    var plan = Object.keys(THEMES).map(function (k) {
+      return [(k === themeId() ? "✓ " : "") + THEMES[k].name, function () { setTheme(k); }];
+    });
+    plan.push([themeId().indexOf("custom:") === 0 ? "✓ 自定义主色…" : "自定义主色…", function () {
+      var pick = $("themePick");
+      if (pick && pick.click) pick.click();
+    }]);
+    openSheetWith("换主题", plan);
+  }
+
   function renderMood() {
     var m = MOODS[moodNow()] || MOODS[0];
     var who = (snap && snap.char && snap.char.name) || "银";
@@ -2707,6 +2870,7 @@
       ["角色与记忆", function () { openPersona(); }],
       ["更多配置（接口 / 朗读 / 仓库）", function () {
         openSheetWith("更多配置", [
+          ["主题（现在：" + themeName(themeId()) + "）", openThemePanel],
           ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
           ["记得多少轮对话（现在 " + turnCap() + " 轮）", function () {
             openSheetWith("记得多少轮", [
@@ -3104,6 +3268,9 @@
     var row = $("quickRow");
     row.hidden = !row.hidden;
   };
+  $("themePick").onchange = function () {
+    if (this.value) setTheme("custom:" + this.value);
+  };
   // ---------- 上翻记录后右下角的「回到最新」 ----------
   function nearBottom(log) {
     return (log.scrollHeight - log.scrollTop - log.clientHeight) < 60;
@@ -3297,6 +3464,7 @@
   syncViewport();
   renderQuote();
   loadDraft();
+  applyTheme(themeId());
   renderMood();
   jumpToLatestDay();
   if (snap) renderAll();
