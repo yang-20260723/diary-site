@@ -912,7 +912,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v56";
+  var PAGE_VER = "v57";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4290,6 +4290,7 @@
       $("tabDiary").classList.add("on");
       $("tabChat").classList.remove("on");
       clearKbFix();                       // 换页就把键盘留下的抬起复位
+      renderDay();                        // 刚聊完切过来：速览和时间轴要跟着新消息走
       return;
     }
     $("tabChat").classList.add("on");
