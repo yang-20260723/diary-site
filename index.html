@@ -19,6 +19,9 @@
     --line: #E3E8EF; --line2: #EAEFF5;
     --accent: #7C93B8; --accentSoft: #E9F0F8; --accentLine: #CBD9EA; --accentInk: #3D5474;
     --noteBg: #F2F6FB; --noteLine: #DCE6F2; --noteInk: #5A6E8A;
+    --sh1: 0 2px 6px rgba(90,80,60,.07);
+    --sh2: 0 6px 18px rgba(90,80,60,.09);
+    --sh3: 0 8px 20px rgba(120,90,50,.26);
     --blue: #C3D2E6; --blueSoft: #F2F6FB; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -416,7 +419,9 @@
   body { background: linear-gradient(135deg, var(--bg0), var(--bg1)); color: var(--ink); }
   header { background: linear-gradient(180deg, var(--bg0), rgba(0,0,0,0) 92%); }
   .who b, .date, h3, .chatTop b, .dateBar .ico { color: var(--ink0); }
-  .paper { background: linear-gradient(160deg, var(--paper), var(--paper) 55%, var(--paper2)); border-color: var(--line); }
+  .paper { background: linear-gradient(160deg, var(--paper), var(--paper) 55%, var(--paper2)); border-color: var(--line); box-shadow: var(--sh2); }
+  .msg .bubble { box-shadow: var(--sh1); }
+  .fab { box-shadow: var(--sh3); }
   .tape { background: var(--accent); }
   .paper .body, .summary, .aText, .memRow { color: var(--ink); }
   .hint, .foot, .aAt, .aEmpty { color: var(--ink3); }
@@ -452,6 +457,16 @@
   body.kbfix #viewChat { background: var(--bg0); }
   /* 手账的提示别跑到聊天页去占地方 */
   body[data-tab="chat"] .banner.tip { display: none; }
+  /* 手指点得准一点：主要可点元素别再挤到 30px 上下 */
+  header .ico { width: 42px; height: 42px; font-size: 17px; }
+  .dateBar .ico { width: 40px; height: 40px; }
+  .dateQuick button { padding: 9px 0; }
+  .agendaHead button { padding: 7px 12px; }
+  .loadMore { padding: 11px 0; font-size: 12.5px; }
+  .drawerFoot button { min-height: 38px; }
+  .aDel { width: 34px; height: 34px; }
+  .sheetCard button { padding: 11px 12px; }
+  .msgMenu button { padding: 7px 11px; }
 </style>
 </head>
 <body data-tab="chat">
@@ -690,7 +705,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v44";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v45";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -1062,12 +1077,39 @@
       "--line": "#3A3631", "--line2": "#332F2B",
       "--accent": "#C79A6B", "--accentSoft": "#3A322A", "--accentLine": "#4A4038", "--accentInk": "#E8D2B8",
       "--noteBg": "#352F28", "--noteLine": "#463D33", "--noteInk": "#D6BE9E",
-      "--blue": "#6E5F4E", "--blueSoft": "#332E29" } },
+      "--blue": "#6E5F4E", "--blueSoft": "#332E29",
+      "--sh1": "0 2px 6px rgba(0,0,0,.38)", "--sh2": "0 6px 18px rgba(0,0,0,.46)",
+      "--sh3": "0 8px 24px rgba(0,0,0,.6)" } },
   };
+  var THEME_AUTO = "oc.theme.auto";
+  var SLOT_KEY = "oc.theme.slots";
+  function autoThemeOn() { return localStorage.getItem(THEME_AUTO) === "1"; }
+  function isNightNow() {
+    var h = new Date().getHours();
+    return h >= 19 || h < 7;
+  }
   function themeId() {
     var v = localStorage.getItem(THEME_KEY) || "mist";
-    if (v.indexOf("custom:") === 0) return v;
-    return THEMES[v] ? v : "mist";
+    if (v.indexOf("custom:") < 0 && !THEMES[v]) v = "mist";
+    if (autoThemeOn() && isNightNow()) return "night";   // 晚上自动切夜间
+    return v;
+  }
+  function setAutoTheme(on) {
+    if (on) localStorage.setItem(THEME_AUTO, "1");
+    else localStorage.removeItem(THEME_AUTO);
+    applyTheme(themeId());
+    setSyncNote(on ? "晚上 19 点自动换夜间，早上 7 点换回来。" : "已关闭自动换夜间。");
+  }
+  function themeSlots() {
+    var v = readJSON(SLOT_KEY, []);
+    return Array.isArray(v) ? v.slice(0, 3) : [];
+  }
+  function pushSlot(hex) {
+    var list = themeSlots().filter(function (x) {
+      return String(x).toLowerCase() !== String(hex).toLowerCase();
+    });
+    list.unshift(hex);
+    localStorage.setItem(SLOT_KEY, JSON.stringify(list.slice(0, 3)));
   }
   function themeName(id) {
     if (String(id).indexOf("custom:") === 0) return "自定义";
@@ -1075,6 +1117,11 @@
   }
   function applyVars(v) {
     var root = document.documentElement;
+    // 先回到 :root 默认，免得上一套的阴影/颜色残留
+    var keys = ["--bg0", "--bg1", "--paper", "--paper2", "--ink0", "--ink", "--ink2", "--ink3",
+      "--line", "--line2", "--accent", "--accentSoft", "--accentLine", "--accentInk",
+      "--noteBg", "--noteLine", "--noteInk", "--blue", "--blueSoft", "--sh1", "--sh2", "--sh3"];
+    keys.forEach(function (k) { root.style.removeProperty(k); });
     Object.keys(v).forEach(function (k) { root.style.setProperty(k, v[k]); });
   }
   function hexToHsl(hex) {
@@ -1119,18 +1166,27 @@
     try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* 忽略 */ }
   }
   function setTheme(id) {
+    localStorage.removeItem(THEME_AUTO);   // 手动选了就听手动的
     localStorage.setItem(THEME_KEY, id);
     applyTheme(id);
     setSyncNote("主题换成了「" + themeName(id) + "」。");
   }
   function openThemePanel() {
+    var now = themeId();
     var plan = Object.keys(THEMES).map(function (k) {
-      return [(k === themeId() ? "✓ " : "") + THEMES[k].name, function () { setTheme(k); }];
+      return [(k === now ? "✓ " : "") + THEMES[k].name, function () { setTheme(k); }];
     });
-    plan.push([themeId().indexOf("custom:") === 0 ? "✓ 自定义主色…" : "自定义主色…", function () {
+    plan.push([now.indexOf("custom:") === 0 ? "✓ 自定义主色…" : "自定义主色…", function () {
       var pick = $("themePick");
       if (pick && pick.click) pick.click();
     }]);
+    themeSlots().forEach(function (hex, i) {
+      var on = now === "custom:" + hex;
+      plan.push([(on ? "✓ " : "") + "我的配色 " + (i + 1) + "（" + hex + "）",
+        function () { setTheme("custom:" + hex); }]);
+    });
+    plan.push([autoThemeOn() ? "✓ 晚上自动换夜间" : "晚上自动换夜间（19 点—7 点）",
+      function () { setAutoTheme(!autoThemeOn()); }]);
     openSheetWith("换主题", plan);
   }
 
@@ -2553,12 +2609,12 @@
         for (var i = msgs.length - 1; i >= 0; i--) {
           if (itemKey(curConv(), msgs[i]) === key) { openMsgMenu(node, msgs[i], key); break; }
         }
-      }, 460);
+      }, 520);
     });
     log.addEventListener("pointerup", function () { clearTimeout(pressTimer); });
     log.addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
     log.addEventListener("pointermove", function (e) {
-      if (Math.abs(e.clientX - pressX) > 14 || Math.abs(e.clientY - pressY) > 14) {
+      if (Math.abs(e.clientX - pressX) > 12 || Math.abs(e.clientY - pressY) > 12) {
         clearTimeout(pressTimer);
       }
     });
@@ -2918,11 +2974,11 @@
     var el = $("drawer");
     if (!el || !document.addEventListener) return;
     var panel = drawerPanel();
-    var EDGE = 40;         // 左侧边缘感应区（CSS px）
+    var EDGE = 24;         // 左侧边缘感应区（收窄，别抢正常滚动）
     var FLICK = 0.35;      // 松手速度 px/ms，超过就按方向吸附
     var DAMP = 0.35;       // 拖过两端的阻尼
     var MIN = 8;           // 起手位移小于它先不判断方向
-    var TAB_MIN = 56;      // 切页要横向划够这么长
+    var TAB_MIN = 90;      // 切页要横向划够这么长，慢拖不再误切
     var mode = "";         // open / close / tab
     var w = 300, startX = 0, startY = 0, baseX = 0, curX = 0;
     var lastX = 0, lastT = 0, vel = 0, moved = false;
@@ -2978,7 +3034,12 @@
       w = (panel && panel.offsetWidth) || 300;
       if (drawerOpen) mode = "close";
       else if (startX <= EDGE) mode = "open";
-      else mode = "tab";
+      else {
+        // 只有从两侧边缘往里划才切页；屏幕中间横划不再抢，免得一碰就翻页
+        var vw = (document.documentElement && document.documentElement.clientWidth) ||
+          (window.innerWidth || 360);
+        mode = (startX < 80 || startX > vw - 80) ? "tab" : "";
+      }
     }, { passive: true });
 
     document.addEventListener("touchmove", function (e) {
@@ -2987,7 +3048,7 @@
       var dx = t.clientX - startX, dy = t.clientY - startY;
       if (!moved) {
         if (Math.abs(dx) < MIN && Math.abs(dy) < MIN) return;      // 还看不出要干什么
-        if (Math.abs(dy) > Math.abs(dx) * 1.2) { mode = ""; return; }  // 竖划＝滚页面，不抢
+        if (Math.abs(dy) > Math.abs(dx) * 1.5) { mode = ""; return; }  // 竖划＝滚页面，不抢
         if (mode === "tab" && Math.abs(dx) < TAB_MIN) return;      // 切页要划够一段
         moved = true;
         if (mode !== "tab") beginDrag();
@@ -3006,7 +3067,7 @@
       var dx = lastX - startX;
       mode = "";
       if (m === "tab") {
-        if (moved && Math.abs(dx) >= TAB_MIN && Math.abs(vel) > 0.08) {
+        if (moved && Math.abs(dx) >= TAB_MIN && Math.abs(vel) > 0.12) {
           switchTab(dx < 0 ? "chat" : "diary");
         }
         return;
@@ -3036,7 +3097,7 @@
     convPressFired = false;
     clearTimeout(pressTimer);
     var cid = node.getAttribute("data-conv");
-    pressTimer = setTimeout(function () { convPressFired = true; openConvSheet(cid); }, 460);
+    pressTimer = setTimeout(function () { convPressFired = true; openConvSheet(cid); }, 520);
   });
   $("convList").addEventListener("pointerup", function () { clearTimeout(pressTimer); });
   $("convList").addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
@@ -3272,7 +3333,9 @@
     row.hidden = !row.hidden;
   };
   $("themePick").onchange = function () {
-    if (this.value) setTheme("custom:" + this.value);
+    if (!this.value) return;
+    pushSlot(this.value);            // 选过的颜色自动进「我的配色」前三格
+    setTheme("custom:" + this.value);
   };
   // ---------- 上翻记录后右下角的「回到最新」 ----------
   function nearBottom(log) {
@@ -3468,6 +3531,11 @@
   renderQuote();
   loadDraft();
   applyTheme(themeId());
+  // 开着自动换夜间的话，跨过 19 点 / 7 点要自己切过来
+  setInterval(function () { if (autoThemeOn()) applyTheme(themeId()); }, 600000);
+  document.addEventListener("visibilitychange", function () {
+    if (autoThemeOn() && document.visibilityState === "visible") applyTheme(themeId());
+  });
   renderMood();
   jumpToLatestDay();
   if (snap) renderAll();
