@@ -567,7 +567,11 @@
 
   /* ---- 主题覆盖层：统一走变量，换主题时整页跟着走 ---- */
   body { background: linear-gradient(135deg, var(--bg0), var(--bg1)); color: var(--ink); }
-  header { background: linear-gradient(180deg, var(--bg0), rgba(0,0,0,0) 92%); }
+  /* 顶栏要不透明：手账内容往下滚时，标签和按钮别从半透明底下透出来 */
+  header {
+    background: var(--bg0);
+    box-shadow: 0 6px 12px -10px rgba(60, 70, 90, .55);
+  }
   .who b, .date, h3, .chatTop b, .dateBar .ico { color: var(--ink0); }
   .paper { background: linear-gradient(160deg, var(--paper), var(--paper) 55%, var(--paper2)); border-color: var(--line); box-shadow: var(--sh2); }
   .msg .bubble { box-shadow: var(--sh1); }
@@ -912,7 +916,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v58";
+  var PAGE_VER = "v59";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
