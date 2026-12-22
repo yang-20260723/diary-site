@@ -334,6 +334,20 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ciEmpty { padding: 18px 0; text-align: center; font-size: 12px; color: var(--ink3); }
+  /* 记忆卡片：一条一张，能置顶、能删 */
+  .memCards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+  .memCard {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 11px 12px; border-radius: 14px;
+    background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh1);
+  }
+  .memCard.pinned { border-color: var(--accentLine); background: var(--accentSoft); }
+  .memCard .mcText { flex: 1; min-width: 0; font-size: 14px; line-height: 1.55; color: var(--ink0); word-break: break-word; }
+  .memCard button { flex: 0 0 auto; padding: 0; background: transparent; border: none; }
+  .memCard .mcPin { width: 28px; height: 28px; font-size: 14px; color: var(--ink3); }
+  .memCard.pinned .mcPin { color: var(--accent); }
+  .memCard .mcDel { width: 28px; height: 28px; font-size: 17px; color: var(--ink3); }
+  .memCard .mcDel:active { color: #8C3B48; }
   .drawerFoot { flex: 0 0 auto; display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2); }
   .drawerFoot button { flex: 1; padding: 7px 0; font-size: 12px; }
   .drawerVer { flex: 0 0 auto; padding-top: 6px; text-align: center; font-size: 10px; color: var(--ink3); }
@@ -784,7 +798,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v49";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v50";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -2347,17 +2361,64 @@
     localStorage.setItem(MEMEVERY_KEY, String(v));
     setSyncNote("以后每 " + v + " 轮整理一次记忆。");
   }
+  var MEMPIN_KEY = "oc.handbook.mempin";
+  function memPins() {
+    var v = readJSON(MEMPIN_KEY, []);
+    return Array.isArray(v) ? v : [];
+  }
+  function toggleMemPin(text) {
+    var t = String(text || "");
+    var list = memPins().filter(function (x) { return x !== t; });
+    if (list.length === memPins().length) list.unshift(t);   // 原来没置顶就置顶
+    localStorage.setItem(MEMPIN_KEY, JSON.stringify(list.slice(0, 20)));
+  }
+  function dropMem(text) {
+    var t = String(text || "");
+    var list = myMemory().filter(function (x) { return x.text !== t; });
+    localStorage.setItem(MYMEM_KEY, JSON.stringify(list));
+    localStorage.setItem(MEMPIN_KEY, JSON.stringify(memPins().filter(function (x) { return x !== t; })));
+  }
+  // 记忆不再是只读列表：一条一张卡片，能置顶、能删
   function viewMyMemory() {
     var list = myMemory();
     if (!list.length) { setSyncNote("手机这边还没记下什么，聊几句再点「现在整理」。"); return; }
-    var plan = list.slice(-20).reverse().map(function (x) {
-      return ["· " + x.text, function () { setSyncNote("手机上记着：" + x.text); }];
+    var pins = memPins();
+    var sorted = list.slice().sort(function (a, b) {
+      var pa = pins.indexOf(a.text) >= 0 ? 0 : 1;
+      var pb = pins.indexOf(b.text) >= 0 ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return (Number(b.at) || 0) - (Number(a.at) || 0);
     });
-    plan.push(["清空手机这边的记忆", function () {
-      localStorage.removeItem(MYMEM_KEY);
-      setSyncNote("手机记忆清空了（电脑那份不受影响）。");
-    }]);
-    openSheetWith("手机记下的（" + list.length + " 条）", plan);
+    var box = $("sheetBtns");
+    box.innerHTML = "";
+    var wrap = document.createElement("div");
+    wrap.className = "memCards";
+    sorted.slice(0, 40).forEach(function (x) {
+      var pinned = pins.indexOf(x.text) >= 0;
+      var card = document.createElement("div");
+      card.className = "memCard" + (pinned ? " pinned" : "");
+      card.dataset.text = x.text;
+      var t = document.createElement("div");
+      t.className = "mcText";
+      t.textContent = x.text;
+      var pin = document.createElement("button");
+      pin.className = "mcPin";
+      pin.textContent = pinned ? "📌" : "○";
+      pin.title = pinned ? "取消置顶" : "置顶";
+      pin.onclick = function () { toggleMemPin(x.text); viewMyMemory(); };
+      var del = document.createElement("button");
+      del.className = "mcDel";
+      del.textContent = "×";
+      del.title = "删掉这条";
+      del.onclick = function () { dropMem(x.text); viewMyMemory(); };
+      card.appendChild(t);
+      card.appendChild(pin);
+      card.appendChild(del);
+      wrap.appendChild(card);
+    });
+    box.appendChild(wrap);
+    $("sheetTitle").textContent = "手机记下的（" + list.length + " 条 · 点 📌 置顶）";
+    $("sheet").hidden = false;
   }
   function taskLike(text) {
     return /帮我写|写一[个份篇段]|总结|整理一下|列[个出]|方案|大纲|计划书|翻译|润色|改[写编]|分析一下|代码|文案|邮件|清单|步骤|怎么做|给我讲|说长点|多说点|多写点|详细说|展开说|讲详细|具体点/.test(String(text || ""));
@@ -2733,15 +2794,16 @@
     // 低频操作收进「⋯」，主行只留常用的几个
     var low = [];
     if (isMine) low.push(["编辑重发", function () { editResend(m, key); }]);
-    if (!isMine && isLast) low.push(["重新生成", function () { regenerate(key); }]);
+    low.push(["多选", function () { startPick(key); }]);
 
     var plan = [
       ["复制", function () { copyText(m.text); }],
       ["引用", function () { setQuote(m.text); }],
-      [isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }],
     ];
+    // 对最后一条回复不满意时，最想点的就是它，别藏在「⋯」里
+    if (!isMine && isLast) plan.push(["换一种说法", function () { regenerate(key); }]);
+    plan.push([isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }]);
     if (supportsTTS()) plan.push(["朗读", function () { speak(m.text); }]);
-    plan.push(["多选", function () { startPick(key); }]);
     plan.push([isMine ? "撤回" : "删除", function () { removeMsg(m, key); }, "mmDanger"]);
     if (low.length) plan.push(["⋯", function () {
       openSheetWith(isMine ? "这条消息" : "这条回复", low);
@@ -3101,6 +3163,115 @@
     }, function () { banner("申请通知权限失败"); });
   }
 
+  // ---------- 他先来找你：闲置久了主动说一句（参考 Replika / Kindroid 的主动性） ----------
+  var PROACT_KEY = "oc.proactive";
+  var PROACT_LINES = ["……在想你。", "刚才安静了一会儿，有点空。", "你忙完了吗？我在这儿。",
+    "今天还顺利吗？", "先喝口水吧。", "我在，别急。"];
+  function proactCfg() {
+    var v = readJSON(PROACT_KEY, null) || {};
+    return { on: !!v.on, hours: Math.max(1, Math.min(24, Number(v.hours) || 6)),
+      at: Number(v.at) || 0 };
+  }
+  function setProact(patch) {
+    var c = proactCfg();
+    if (patch && typeof patch === "object") {
+      Object.keys(patch).forEach(function (k) { c[k] = patch[k]; });
+    }
+    localStorage.setItem(PROACT_KEY, JSON.stringify(c));
+    return c;
+  }
+  function lastMsgAt(cid) {
+    var msgs = msgsOf(cid || curConv());
+    for (var i = msgs.length - 1; i >= 0; i--) {
+      var ts = Number(msgs[i].ts) || 0;
+      if (ts) return ts;
+    }
+    return 0;
+  }
+  // 只发一次请求、不流式：主动消息要短，不值得开流
+  function askQuiet(msgs, maxTok) {
+    var key = chatKey();
+    if (!key) return Promise.reject(new Error("没有密钥"));
+    return fetch(chatBase() + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model: chatModel(), messages: msgs, temperature: 0.9,
+        max_tokens: maxTok || 80, stream: false })
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function (d) {
+      return (d && d.choices && d.choices[0] && d.choices[0].message &&
+        d.choices[0].message.content) || "";
+    });
+  }
+  function notifyPet(text) {
+    if (document.hidden && noticeOn() && window.Notification &&
+        Notification.permission === "granted") {
+      try {
+        var n = new Notification("银来找你了", { body: String(text), tag: "proactive" });
+        n.onclick = function () {
+          try { window.focus(); } catch (e) { /* 忽略 */ }
+          switchTab("chat");
+          n.close();
+        };
+        return;
+      } catch (e) { /* 落回横幅 */ }
+    }
+    setSyncNote("他先开口了：" + text);
+  }
+  function maybeProactive() {
+    var c = proactCfg();
+    if (!c.on || busy) return;
+    var cid = curConv();
+    var gap = c.hours * 3600 * 1000;
+    var now = Date.now();
+    var last = lastMsgAt(cid) * 1000;
+    if (!last || now - last < gap) return;
+    if (c.at && now - c.at < gap) return;      // 这一轮已经找过，别连着烦
+    setProact({ at: now });                    // 先落标记：就算失败也不重复轰炸
+    var sys = systemPrompt() + "\n\n【主动开口】主人已经 " + c.hours +
+      " 小时没说话了。你主动说一句：一句就够，20 字以内，别连环提问，别提到这段提示。";
+    var hist = historyForModel(cid).slice(-6);
+    askQuiet([{ role: "system", content: sys }].concat(hist), 80).then(function (t) {
+      var reply = renderReply(t);
+      if (!reply) throw new Error("空回复");
+      return reply;
+    }).catch(function () {
+      return PROACT_LINES[Math.floor(Math.random() * PROACT_LINES.length)];
+    }).then(function (reply) {
+      addLocal(cid, "assistant", reply);
+      moodFor(reply);
+      renderChat();
+      renderConvList();
+      renderMeta();
+      schedulePush();
+      notifyPet(reply);
+    });
+  }
+  function openProactPanel() {
+    var c = proactCfg();
+    var mark = function (on, h) { return (c.on === on && c.hours === h) ? "✓ " : ""; };
+    openSheetWith("他先来找你", [
+      [mark(false) + "关（只在你说话后回）", function () {
+        setProact({ on: false });
+        setSyncNote("已关掉主动消息。");
+      }, { icon: "🚫", section: "多久没说话，他才会先开口" }],
+      [mark(true, 3) + "闲置 3 小时", function () {
+        setProact({ on: true, hours: 3, at: 0 });
+        setSyncNote("闲置 3 小时，他会先说一句。");
+      }, { icon: "☕" }],
+      [mark(true, 6) + "闲置 6 小时（默认）", function () {
+        setProact({ on: true, hours: 6, at: 0 });
+        setSyncNote("闲置 6 小时，他会先说一句。");
+      }, { icon: "🌙" }],
+      [mark(true, 12) + "闲置 12 小时", function () {
+        setProact({ on: true, hours: 12, at: 0 });
+        setSyncNote("闲置 12 小时，他会先说一句。");
+      }, { icon: "📅" }],
+    ]);
+  }
+
   $("btnGear").onclick = function () {
     var at = localStorage.getItem(AT_KEY) || "";
     openSheetWith("设置", [
@@ -3130,6 +3301,8 @@
           [longAlways() ? "总是详细回复：开" : "总是详细回复：关（点一下开）", function () {
             setLongAlways(!longAlways());
           }, { icon: "✍️" }],
+          ["让他先来找你（" + (proactCfg().on ? "已开 · " + proactCfg().hours + " 小时" : "关") + "）",
+           openProactPanel, { icon: "💬" }],
           ["现在整理一下记忆（已有 " + myMemory().length + " 条）", function () {
             summarizeMemory(false);
           }, { icon: "🧹", section: "记忆" }],
@@ -3734,6 +3907,12 @@
   jumpToLatestDay();
   if (snap) renderAll();
   if (noticeOn()) startAgendaWatch();
+  // 他先来找你：启动后查一次，之后每 5 分钟看一次闲置时长
+  setTimeout(maybeProactive, 5000);
+  setInterval(maybeProactive, 300000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") setTimeout(maybeProactive, 2000);
+  });
   if (!cfg.token) openSetup("");
   else sync(false);
   refreshKeyNote();
@@ -3759,7 +3938,9 @@
     history: historyForModel, turnCap: turnCap,
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
-    setTheme: setTheme, themeId: themeId
+    setTheme: setTheme, themeId: themeId,
+    proact: proactCfg, setProact: setProact, maybeProactive: maybeProactive,
+    viewMyMemory: viewMyMemory, memPins: memPins, dropMem: dropMem
   };
 })();
 </script>
