@@ -450,6 +450,8 @@
   .send, .actions .primary { color: #fff; }
   .sheetCard { color: var(--ink0); }
   body.kbfix #viewChat { background: var(--bg0); }
+  /* 手账的提示别跑到聊天页去占地方 */
+  body[data-tab="chat"] .banner.tip { display: none; }
 </style>
 </head>
 <body data-tab="chat">
@@ -688,7 +690,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v43";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v44";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -742,8 +744,9 @@
     return (d.getMonth() + 1) + "/" + d.getDate();
   }
 
-  function banner(text) {
+  function banner(text, tip) {
     var el = $("banner");
+    el.className = tip ? "banner tip" : "banner";
     if (!text) { el.hidden = true; el.textContent = ""; return; }
     el.hidden = false; el.textContent = text;
   }
@@ -792,7 +795,7 @@
         if (!curDate) curDate = todayStr();
       } else if (curDate !== todayStr() && curDate === latestRecordDay()) {
         // 自动跳到的那天，同步一次后提醒还在，别让人以为今天没内容
-        banner("今天还没有记录，先带你看看 " + curDate.replace(/-/g, "/") + " 那天。");
+        banner("今天还没有记录，先带你看看 " + curDate.replace(/-/g, "/") + " 那天。", true);
       }
       renderAll();
       refreshKeyNote();
@@ -848,7 +851,7 @@
     var latest = latestRecordDay();
     if (!latest || latest === todayStr()) return;
     setDate(latest);
-    banner("今天还没有记录，先带你看看 " + latest.replace(/-/g, "/") + " 那天。");
+    banner("今天还没有记录，先带你看看 " + latest.replace(/-/g, "/") + " 那天。", true);
   }
   function shiftDate(delta) {
     var p = String(currentDate()).split("-");
