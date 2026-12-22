@@ -207,14 +207,39 @@
   }
   .msg.sel .bubble { outline: 2px solid #B98A5A; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
-  /* 语音条：气泡末尾一个小胶囊，点一下就念 */
+  /* 语音条：小三角 + 波形 + 时长，念的时候波形起伏、底部进度条按估算时长走完 */
   .vbar {
-    display: inline-flex; align-items: center; margin-left: 8px;
-    padding: 1px 7px; border-radius: 9px; vertical-align: 1px;
-    font-size: 10.5px; letter-spacing: .05em; white-space: nowrap;
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    margin-left: 8px; padding: 3px 9px 5px; border-radius: 11px; overflow: hidden;
+    vertical-align: -1px; font-size: 10.5px; letter-spacing: .04em;
     color: var(--accentInk); background: var(--accentSoft); border: 1px solid var(--accentLine);
   }
+  .vbar .vico {
+    width: 0; height: 0; border-style: solid;
+    border-width: 4px 0 4px 6.5px;
+    border-color: transparent transparent transparent currentColor;
+  }
+  .vbar .vwave { display: inline-flex; align-items: center; gap: 2px; height: 11px; }
+  .vbar .vwave i {
+    width: 2px; border-radius: 1px; transform-origin: center;
+    background: currentColor; opacity: .7;
+  }
+  .vbar .vdur { font-variant-numeric: tabular-nums; }
+  .vbar .vprog {
+    position: absolute; left: 0; bottom: 0; width: 0; height: 2px;
+    background: currentColor; opacity: .55;
+  }
   .vbar.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .vbar.playing .vprog { animation: vProg var(--dur, 6s) linear forwards; }
+  .vbar.playing .vwave i { animation: vBars .8s ease-in-out infinite; }
+  .vbar.playing .vwave i:nth-child(2) { animation-delay: .1s; }
+  .vbar.playing .vwave i:nth-child(3) { animation-delay: .2s; }
+  .vbar.playing .vwave i:nth-child(4) { animation-delay: .3s; }
+  .vbar.playing .vwave i:nth-child(5) { animation-delay: .15s; }
+  .vbar.playing .vwave i:nth-child(6) { animation-delay: .26s; }
+  .vbar.playing .vwave i:nth-child(7) { animation-delay: .05s; }
+  @keyframes vProg { from { width: 0; } to { width: 100%; } }
+  @keyframes vBars { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
   /* 手账卡片：银提到某天时，气泡下面挂一张，点一下翻到那天 */
   .cardMsg {
     display: flex; align-items: center; gap: 8px; max-width: 78%;
@@ -1092,7 +1117,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v75";
+  var PAGE_VER = "v76";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2932,9 +2957,7 @@
       }
       prev = m;
       // 银的话带一条语音：点一下就念，不用长按翻菜单
-      var vbar = (m.role !== "user" && !pickMode && supportsTTS())
-        ? '<span class="vbar" data-key="' + esc(key) + '">♪ ' + voiceLen(m.text) + "</span>"
-        : "";
+      var vbar = (m.role !== "user" && !pickMode && supportsTTS()) ? voiceBar(key, m.text) : "";
       // 他提到某天的手账时，气泡下面挂一张点得开的卡片
       var cd = cardMap[key];
       var card = (!cd || pickMode) ? "" : '<div class="cardMsg" data-day="' + esc(cd.day) + '">' +
@@ -3563,10 +3586,28 @@
     zh.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
     return zh[0] || null;
   }
-  function voiceLen(text) {
+  function voiceSec(text) {
     var s = stripTags(String(text || "")).replace(/\s+/g, "");
-    var sec = Math.max(2, Math.round(s.length / 4));     // 中文大约每秒 4 个字
+    return Math.max(2, Math.round(s.length / 4));     // 中文大约每秒 4 个字
+  }
+  function voiceLen(text) {
+    var sec = voiceSec(text);
     return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+  }
+  // 语音条：小三角 + 波形 + 时长；点一下才开始动，念完自己停。
+  // 波形高度按这条消息的哈希算，每条长得不一样，像各自的声音。
+  var VWAVE = [0.55, 0.9, 0.4, 1, 0.62, 0.85, 0.45];
+  function voiceBar(key, text) {
+    var h = hashOf("w" + String(text || ""));
+    var bars = "";
+    for (var i = 0; i < VWAVE.length; i++) {
+      var k = ((h >>> (i * 4)) & 7) / 7;
+      bars += '<i style="height:' + Math.round(3 + (VWAVE[i] * 0.6 + k * 0.4) * 7) + 'px"></i>';
+    }
+    return '<span class="vbar" data-key="' + esc(key) + '" style="--dur:' +
+      voiceSec(text) + 's"><b class="vico"></b><span class="vwave">' + bars +
+      '</span><span class="vdur">' + voiceLen(text) + "</span>" +
+      '<span class="vprog"></span></span>';
   }
   // 停掉朗读：原生和网页两条路都断一下，再把语音条高亮全撤掉
   function stopSpeak(node) {
