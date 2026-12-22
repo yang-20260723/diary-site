@@ -215,6 +215,20 @@
     color: var(--accentInk); background: var(--accentSoft); border: 1px solid var(--accentLine);
   }
   .vbar.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
+  /* 手账卡片：银提到某天时，气泡下面挂一张，点一下翻到那天 */
+  .cardMsg {
+    display: flex; align-items: center; gap: 8px; max-width: 78%;
+    margin: -4px 0 12px 2px; padding: 9px 12px; border-radius: 14px;
+    background: var(--paper); border: 1px solid var(--accentLine);
+    box-shadow: var(--sh1); font-size: 13px; color: var(--accentInk);
+  }
+  .cardMsg i { font-style: normal; font-size: 15px; }
+  .cardMsg b {
+    flex: 1; min-width: 0; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .cardMsg span { flex: 0 0 auto; font-size: 11px; color: var(--ink3); }
+  .cardMsg:active { background: var(--accentSoft); }
   /* 等回复 / 没接上：一个是呼吸感，一个是能点的重试 */
   @keyframes mmPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   .msg.pending .bubble { color: var(--ink3); animation: mmPulse 1.3s ease-in-out infinite; }
@@ -1078,7 +1092,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v73";
+  var PAGE_VER = "v74";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2298,6 +2312,7 @@
                ts: Math.floor(Number(ts) || (Date.now() / 1000)), conv: cid });
     store[cid] = arr.slice(-600);
     saveMsgStore(store);
+    return store[cid][store[cid].length - 1];
   }
 
   function lconvs() {
@@ -2714,7 +2729,44 @@
     out.push("语气：可以在最开头给 0–1 个方括号标签（如 [smile][shy][nod][soft]）示意语气，"
       + "不必每条都给。");
     out.push("表情：正文里不要自己写 emoji 或颜文字，手机那边会按这句话的情绪统一配一个。");
+    // 让银能"翻开某一页"：末尾带个标记，页面会渲染成一张点得开的手账卡片
+    var cardDays = diaryDays().sort().slice(-7);
+    if (cardDays.length) {
+      out.push("手账卡片：如果这句话是在说某一天的手账，可以在正文最后附一个标记 "
+        + "[card:日期:短标题]（日期只能从这里挑：" + cardDays.join("、")
+        + "；标题 10 字以内）。只有真的提到那天才给，一条最多一个。");
+    }
     return out.join("\n");
+  }
+
+  // ---------- 手账卡片 ----------
+  var CARD_KEY = "oc.handbook.cards";
+  function cards() { return readJSON(CARD_KEY, {}); }
+  function saveCards(v) { localStorage.setItem(CARD_KEY, JSON.stringify(v)); }
+  function diaryDays() {
+    return ((snap && snap.days) || []).filter(function (d) {
+      return d && d.date && hasRecord(d);
+    }).map(function (d) { return String(d.date); });
+  }
+  // 把 [card:日期:短标题] 从正文里摘出来；日期对不上真实记录就整条丢掉，
+  // 免得模型编一个日期点进去是空的。卡片单独存，不写进电脑那边的对话。
+  function takeCard(text) {
+    var s = String(text || ""), hit = null, known = diaryDays();
+    s = s.replace(/\[\s*card\s*[:：]\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*[:：]\s*([^\[\]\n]{0,20})\s*\]/g,
+      function (all, y, mo, dd, title) {
+        if (hit) return "";
+        var day = y + "-" + pad(Number(mo)) + "-" + pad(Number(dd));
+        if (known.indexOf(day) < 0) return "";
+        hit = { day: day, title: String(title || "").trim() };
+        return "";
+      });
+    return { text: s.replace(/[ \t]{2,}/g, " ").trim(), card: hit };
+  }
+  function putCard(cid, m, card) {
+    if (!m || !card) return;
+    var map = cards();
+    map[itemKey(cid, m)] = { day: card.day, title: card.title };
+    saveCards(map);
   }
 
   function stripTags(text) {
@@ -2859,6 +2911,7 @@
     var hidden = items.length > limit ? items.length - limit : 0;
     var view = hidden ? items.slice(hidden) : items;
     var lastDay = "", prev = null;
+    var cardMap = cards();            // 一次读出来，别每条消息都 parse 一遍
     var html = view.map(function (m) {
       var who = m.role === "user" ? "me" : "pet";
       var key = itemKey(cid, m);
@@ -2882,8 +2935,14 @@
       var vbar = (m.role !== "user" && !pickMode && supportsTTS())
         ? '<span class="vbar" data-key="' + esc(key) + '">♪ ' + voiceLen(m.text) + "</span>"
         : "";
+      // 他提到某天的手账时，气泡下面挂一张点得开的卡片
+      var cd = cardMap[key];
+      var card = (!cd || pickMode) ? "" : '<div class="cardMsg" data-day="' + esc(cd.day) + '">' +
+        '<i>📖</i><b>' + esc(dayLabel(cd.day)) + (cd.title ? " · " + esc(cd.title) : "") + "</b>" +
+        "<span>点开看那天</span></div>";
       return sep + timeSep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
-        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + vbar + "</div></div>";
+        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + vbar + "</div></div>" +
+        card;
     }).join("");
     if (!view.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
@@ -3309,14 +3368,15 @@
         return t;                          // 不支持流式的接口，一次性拿回来
       });
     }).then(function (text) {
-      var reply = renderReply(text);
+      var got = takeCard(text);          // 先摘出手账卡片，正文里不留标记
+      var reply = renderReply(got.text);
       resetStream();
       if (!reply) throw new Error("模型没有返回内容");
       moodFor(reply);
       // 偶尔拆成两条发：先半句，停一下再补 —— 像真的在打字
       var parts = longAsk ? null : splitReply(reply);
       if (!parts) {
-        addLocal(target, "assistant", reply);
+        putCard(target, addLocal(target, "assistant", reply), got.card);
         memTick();
         schedulePush();
         if (cfg.tts && supportsTTS()) speak(reply);
@@ -3328,7 +3388,7 @@
       if (cfg.tts && supportsTTS()) speak(parts[0]);
       return new Promise(function (done) {
         setTimeout(function () {
-          addLocal(target, "assistant", parts[1]);
+          putCard(target, addLocal(target, "assistant", parts[1]), got.card);
           memTick();
           schedulePush();
           done();
@@ -4822,6 +4882,13 @@
   $("chatLog").addEventListener("scroll", updateJumpNew);
   // 点银的语音条：念这一条；正在念就停
   $("chatLog").addEventListener("click", function (e) {
+    // 先看是不是点了手账卡片：切到手账那天
+    var card = (e.target && e.target.closest) ? e.target.closest(".cardMsg") : null;
+    if (card) {
+      var day = card.getAttribute("data-day");
+      if (day) { switchTab("diary"); setDate(day); }
+      return;
+    }
     var b = (e.target && e.target.closest) ? e.target.closest(".vbar") : null;
     if (!b) return;
     if (b.classList.contains("playing")) {
@@ -5085,6 +5152,7 @@
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
+    card: takeCard,
     history: historyForModel, turnCap: turnCap,
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
