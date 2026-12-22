@@ -65,22 +65,12 @@
     margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
     background: #FFF4E6; border: 1px solid #F0DCC0; color: #8A6A42;
   }
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
   .dateBar { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
   .dateBar .ico { width: 34px; height: 34px; padding: 0; border-radius: 11px; font-size: 17px; }
   #btnPickDate { flex: 1; padding: 7px 0; font-size: 13px; color: #4A4238; }
   .dateQuick { display: flex; gap: 8px; margin: 0 2px 8px; }
   .dateQuick button { flex: 1; padding: 5px 0; font-size: 12px; color: var(--ink2); }
   .hiddenDate { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .chip {
-    flex: 0 0 auto; min-width: 58px; text-align: center; padding: 7px 10px;
-    border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line);
-    color: var(--ink2); font-size: 12px; line-height: 1.35;
-  }
-  .chip b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
-  .chip.on { background: #F3E7D6; border-color: #DFC9AC; }
-  .chip.on b { color: #6B4A2F; }
   .paper {
     position: relative; margin: 0 0 14px; padding: 16px 16px 18px;
     background: linear-gradient(160deg, #FFFEFB, #FFFDF8 55%, #FBF5E9);
@@ -565,6 +555,76 @@
   .eBtns .eBtn { margin-top: 0; }
   .eBtn.ghost { background: var(--paper); border-color: var(--accentLine); color: var(--accentInk); }
 
+  /* ---- 周视图：一周 7 格，格子里三个小点分别代表电脑记录 / 聊天 / 日程 ---- */
+  .weekNav { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; }
+  .weekNav .ico { width: 30px; height: 30px; padding: 0; border-radius: 10px; font-size: 15px; }
+  .weekNav span { flex: 1; min-width: 0; text-align: center; font-size: 11.5px; color: var(--ink2); }
+  .weekGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 0 2px 8px; }
+  .wcell {
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 6px 0 5px; border-radius: 11px; line-height: 1.2;
+    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink2);
+  }
+  .wcell i { font-style: normal; font-size: 10px; color: var(--ink3); }
+  .wcell b { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .wcell .wdots { display: flex; gap: 2px; height: 5px; align-items: center; }
+  .wcell .wdots em { width: 4px; height: 4px; border-radius: 50%; font-style: normal; }
+  .wcell .dr { background: var(--accent); }
+  .wcell .dc { background: #D9A96E; }
+  .wcell .da { background: #C9A9B4; }
+  .wcell.today i { color: #B98A5A; }
+  .wcell.future b, .wcell.future i { color: var(--ink3); }
+  .wcell.on { background: var(--accentSoft); border-color: var(--accentLine); }
+  .wcell.on b { color: var(--accentInk); }
+
+  /* ---- 跨天搜聊天 ---- */
+  .dSearch { margin: 0 2px 8px; }
+  .dSearch input {
+    width: 100%; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--ink);
+    background: #FFFFFF; border: 1px solid var(--line); border-radius: 11px;
+  }
+  .dSearch input:focus { outline: none; border-color: var(--accentLine); }
+  .dSearchList {
+    margin: 0 2px 10px; border-radius: 12px; overflow: hidden;
+    background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh1);
+  }
+  .sRow {
+    display: flex; gap: 8px; width: 100%; padding: 7px 10px; text-align: left;
+    font-size: 12.5px; background: transparent; border: none;
+    border-bottom: 1px dashed var(--line2);
+  }
+  .sRow:last-child { border-bottom: none; }
+  .sRow i { flex: 0 0 auto; padding-top: 2px; font-style: normal; font-size: 10.5px; color: var(--ink3); }
+  .sRow span {
+    flex: 1; min-width: 0; color: var(--ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .sEmpty { padding: 10px; text-align: center; font-size: 12px; color: var(--ink3); }
+
+  /* ---- 这天的心情：一排表情 + 最近 7 天 ---- */
+  .moodBar { margin: 0 2px 12px; }
+  .moodHead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .moodHead b { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #8A7A62; }
+  .moodHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .moodPick { display: flex; gap: 6px; }
+  .moodPick button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 6px 0 4px; line-height: 1.2; font-size: 17px;
+    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink3);
+  }
+  .moodPick button i { font-style: normal; font-size: 9.5px; }
+  .moodPick button.on { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); }
+  .moodWeek { display: flex; gap: 6px; margin-top: 7px; }
+  .moodWeek div { flex: 1; text-align: center; font-size: 13px; line-height: 1.3; color: var(--ink3); }
+  .moodWeek div i { display: block; font-style: normal; font-size: 9px; color: var(--ink3); }
+  .moodWeek div.on i { color: var(--accentInk); }
+
+  /* 我的记录头部：还有几条没写回电脑 */
+  .pendTag {
+    flex: 0 0 auto; padding: 2px 9px; border-radius: 9px; font-size: 10.5px;
+    background: #FDF1E3; border: 1px solid #EBD3B4; color: #A9762F;
+  }
+
   /* ---- 主题覆盖层：统一走变量，换主题时整页跟着走 ---- */
   body { background: linear-gradient(135deg, var(--bg0), var(--bg1)); color: var(--ink); }
   /* 顶栏要不透明：手账内容往下滚时，标签和按钮别从半透明底下透出来 */
@@ -579,13 +639,13 @@
   .tape { background: var(--accent); }
   .paper .body, .summary, .aText, .memRow { color: var(--ink); }
   .hint, .foot, .aAt, .aEmpty { color: var(--ink3); }
-  .tab, .chip, .convItem, .composer textarea, .composer .emo, .quick button {
+  .tab, .wcell, .convItem, .composer textarea, .composer .emo, .quick button {
     background: var(--paper); border-color: var(--line);
   }
-  .tab.on, .chip.on, .convItem.on {
+  .tab.on, .wcell.on, .convItem.on {
     background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk);
   }
-  .chip.on b { color: var(--accentInk); }
+  .wcell.on b { color: var(--accentInk); }
   .agenda { background: var(--paper); border-color: var(--line); }
   .aBox { border-color: var(--accentLine); color: var(--accent); background: var(--paper); }
   .aRow.done .aBox { background: var(--accentSoft); border-color: var(--accentLine); }
@@ -658,19 +718,33 @@
     <button id="btnPickDate">今天</button>
     <button id="btnNextDay" class="ico" aria-label="后一天">›</button>
   </div>
+  <div class="weekNav">
+    <button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button>
+    <span id="weekLabel"></span>
+    <button id="btnNextWeek" class="ico" aria-label="下一周">›</button>
+  </div>
+  <div id="chips" class="weekGrid"></div>
   <div class="dateQuick">
     <button id="btnThisWeek">本周</button>
     <button id="btnThisMonth">本月</button>
   </div>
   <input id="fJumpDate" type="date" class="hiddenDate">
   <input id="themePick" type="color" class="hiddenDate" value="#7C93B8">
-  <div id="chips" class="chips"></div>
+  <div class="dSearch"><input id="dSearch" type="search" placeholder="搜聊天记录（跨天也能搜）" autocomplete="off"></div>
+  <div id="dSearchList" class="dSearchList" hidden></div>
   <!-- 日期头：大号日期 + 星期/第几周 + 连续记录 -->
   <div id="dayHead" class="dayHead" hidden>
     <div class="dTop"><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
     <div id="dateSub" class="dateSub"></div>
     <div class="dateRule"></div>
   </div>
+
+  <!-- 这天的心情：点一个表情就记下，顺带看最近 7 天 -->
+  <section id="moodBar" class="moodBar" hidden>
+    <div class="moodHead"><b>这天的心情</b><span id="moodNote">点一个</span></div>
+    <div id="moodPick" class="moodPick"></div>
+    <div id="moodWeek" class="moodWeek"></div>
+  </section>
 
   <!-- 这天的速览：电脑的日记还没生出来，也有东西看 -->
   <section id="quickView" class="quickView" hidden>
@@ -700,7 +774,7 @@
   <!-- 我的记录 -->
   <article id="cardMine" class="paper" hidden>
     <div class="tape pink"></div>
-    <div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span></div>
+    <div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span><button id="minePend" class="pendTag" hidden></button></div>
     <div id="highlight" class="hl"></div>
     <div id="note" class="body"></div>
     <div id="tags" class="tags"></div>
@@ -712,7 +786,10 @@
   <section id="dayChat" class="dayChat" hidden>
     <div class="dcHead"><b>那天的聊天</b><span id="dcNote"></span></div>
     <div id="dcRows"></div>
-    <button id="btnDayChat" class="mini dcMore">去聊天页看看</button>
+    <div class="mineBtns">
+      <button id="btnDayChat" class="mini">看全部</button>
+      <button id="btnDayChatGo" class="mini">去聊天页</button>
+    </div>
   </section>
 
   <div id="emptyState" class="emptyCard" hidden>
@@ -916,7 +993,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v59";
+  var PAGE_VER = "v60";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -938,6 +1015,7 @@
     return 0;
   };                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
+  var dcMore = false;          // 手账页「那天的聊天」是不是展开成全部
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
   var longAsk = false;        // 这次是不是要成篇的内容（对应电脑端的任务模式）
@@ -1085,6 +1163,8 @@
   function setDate(day) {
     if (!day) return;
     curDate = String(day);
+    dcMore = false;            // 换一天：聊天时间轴收回最近 12 条
+    bumpDayMsgs();
     renderChips(); renderDay(); renderAgenda(); renderDateBar();
   }
   // 今天还没写东西时，别给用户一片空白：先带他去看最近有记录的一天
@@ -1176,21 +1256,52 @@
     $("btnThisMonth").title = mn.from + " ~ " + mn.to + " 有 " + mn.hit + " 天记录";
   }
 
+  // 这周的周一（周一算一周的第一天，和电脑上的周记一致）
+  function mondayOf(day) {
+    var p = String(day).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    if (isNaN(d.getTime())) return String(day);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return localDay(d);
+  }
+  function shortDay(day) {
+    var p = String(day || "").split("-");
+    return p.length === 3 ? Number(p[1]) + "/" + Number(p[2]) : String(day || "");
+  }
+
+  // 周视图：一周 7 格，一眼看出哪天有内容、哪天是空的
   function renderChips() {
     var box = $("chips");
     box.innerHTML = "";
-    var keys = dayKeys();
     var cur = currentDate();
-    keys.slice(0, 21).forEach(function (day, i) {
-      var parts = String(day).split("-");
+    var mon = mondayOf(cur);
+    var names = ["一", "二", "三", "四", "五", "六", "日"];
+    var days = [], dotsOf = {};
+    for (var i = 0; i < 7; i++) days.push(shiftDayStr(mon, i));
+    days.forEach(function (day) { dotsOf[day] = dayMarksOf(day); });
+    days.forEach(function (day, i) {
+      var day2 = day;
       var b = document.createElement("button");
-      b.className = "chip" + (day === cur ? " on" : "");
-      b.innerHTML = "<b>" + esc(parts[2] || day) + "</b>" +
-        esc(day === todayStr() ? "今天" : weekdayOf(day));
-      b.onclick = function () { setDate(day); };
+      b.className = "wcell" + (day === cur ? " on" : "") +
+        (day === todayStr() ? " today" : "") +
+        (day > todayStr() ? " future" : "");
+      b.innerHTML = "<i>" + names[i] + "</i><b>" +
+        esc(String(Number(String(day).slice(8)))) +
+        '</b><span class="wdots">' + dotsOf[day] + "</span>";
+      b.onclick = function () { setDate(day2); };
       box.appendChild(b);
     });
+    $("weekLabel").textContent = shortDay(days[0]) + " – " + shortDay(days[6]) +
+      (mon === mondayOf(todayStr()) ? "　本周" : "");
     renderDateBar();
+  }
+  // 那天有什么：电脑写了 / 聊过 / 有日程，各一个小点
+  function dayMarksOf(day) {
+    var out = "";
+    if (hasRecord(dayEntry(day, false))) out += '<em class="dr"></em>';
+    if (dayMsgsOf(day).length) out += '<em class="dc"></em>';
+    if (agendaRowsOf(day).length) out += '<em class="da"></em>';
+    return out;
   }
 
   // 空状态：一句主文案 + 一句副文案 + 两个按钮（写这天 / 请电脑写）
@@ -1204,21 +1315,31 @@
   }
   function hideEmpty() { $("emptyState").hidden = true; }
 
-  // 当天(或某天)所有会话里的消息，按时间排好；手账的速览与时间轴都用它
-  function dayMsgsOf(day) {
-    var out = [], seen = {};
+  // 当天(或某天)所有会话里的消息，按时间排好；手账的速览与时间轴都用它。
+  // 一屏里要问很多次（周视图 7 格 × 3 种标记），所以按天建一次索引缓存起来。
+  var DAY_MSGS = null;
+  function bumpDayMsgs() { DAY_MSGS = null; }
+  function dayMsgsMap() {
+    if (DAY_MSGS) return DAY_MSGS;
+    var map = {}, seen = {};
     convList().forEach(function (c) {
       msgsOf(c.id).forEach(function (m) {
-        if (dayOfTs(m.ts) !== day) return;
+        var day = dayOfTs(m.ts);
+        if (!day) return;
         var k = c.id + "|" + m.ts + "|" + m.role + "|" + String(m.text || "").slice(0, 40);
         if (seen[k]) return;
         seen[k] = 1;
-        out.push({ ts: Number(m.ts) || 0, role: m.role, text: m.text, conv: c.id });
+        var arr = map[day] || (map[day] = []);
+        arr.push({ ts: Number(m.ts) || 0, role: m.role, text: m.text, conv: c.id });
       });
     });
-    out.sort(function (a, b) { return a.ts - b.ts; });
-    return out;
+    Object.keys(map).forEach(function (day) {
+      map[day].sort(function (a, b) { return a.ts - b.ts; });
+    });
+    DAY_MSGS = map;
+    return map;
   }
+  function dayMsgsOf(day) { return dayMsgsMap()[day] || []; }
   function hmText(min) {
     var m = Math.max(0, Math.round(Number(min) || 0));
     if (m < 60) return m + " 分";
@@ -1267,6 +1388,102 @@
     renderDay();
   }
 
+  // ---------- 这天的心情：手账里点一个表情，本机先存，再写回电脑 ----------
+  var DAY_MOOD_KEY = "oc.daymood";
+  var DAY_MOODS = [
+    { icon: "😄", text: "开心" }, { icon: "🙂", text: "平静" },
+    { icon: "😪", text: "有点累" }, { icon: "😣", text: "难受" },
+    { icon: "😤", text: "烦" }, { icon: "🤩", text: "兴奋" }
+  ];
+  function dayMoodMap() {
+    var v = readJSON(DAY_MOOD_KEY, {});
+    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+  }
+  // 本机选的优先；手机没选过就看电脑快照里有没有这天的心情（-1 = 没记）
+  function dayMoodOf(day) {
+    var v = dayMoodMap()[day];
+    if (typeof v === "number" && DAY_MOODS[v]) return v;
+    var d = dayEntry(day, false);
+    var m = d && typeof d.mood === "number" ? d.mood : -1;
+    return DAY_MOODS[m] ? m : -1;
+  }
+  function setDayMood(day, i) {
+    if (!DAY_MOODS[i]) return;
+    var map = dayMoodMap();
+    map[day] = i;
+    localStorage.setItem(DAY_MOOD_KEY, JSON.stringify(map));
+    var d = snap ? dayEntry(day, true) : null;
+    if (d) { d.mood = i; saveSnapCache(); }
+    queueOp("mood", { day: day, mood: i });
+    renderMoodBar();
+    setSyncNote("心情记下了，正在写回电脑。");
+  }
+  function renderMoodBar() {
+    var day = currentDate();
+    var pick = dayMoodOf(day);
+    $("moodBar").hidden = false;
+    $("moodNote").textContent = pick >= 0 ? DAY_MOODS[pick].text + " · 还能改" : "点一个";
+    $("moodPick").innerHTML = DAY_MOODS.map(function (m, i) {
+      return '<button data-i="' + i + '" class="' + (i === pick ? "on" : "") + '">' +
+        m.icon + "<i>" + esc(m.text) + "</i></button>";
+    }).join("");
+    var week = [];
+    for (var k = 6; k >= 0; k--) week.push(shiftDayStr(day, -k));
+    $("moodWeek").innerHTML = week.map(function (dd) {
+      var i = dayMoodOf(dd);
+      return '<div class="' + (i >= 0 ? "on" : "") + '">' +
+        (i >= 0 ? DAY_MOODS[i].icon : "·") + "<i>" +
+        esc(String(Number(String(dd).slice(8)))) + "</i></div>";
+    }).join("");
+  }
+
+  // ---------- 跨天搜聊天：输入关键词，按天列出，点一条就跳到那天 ----------
+  var dSearchTimer = 0;
+  function searchChats(q) {
+    q = String(q || "").trim().toLowerCase();
+    if (!q) return [];
+    var out = [];
+    convList().forEach(function (c) {
+      msgsOf(c.id).forEach(function (m) {
+        if (!m.text || String(m.text).toLowerCase().indexOf(q) < 0) return;
+        out.push({ day: dayOfTs(m.ts) || "", ts: Number(m.ts) || 0,
+                   role: m.role, text: String(m.text) });
+      });
+    });
+    out.sort(function (a, b) { return b.ts - a.ts; });
+    return out.slice(0, 40);
+  }
+  function renderSearch() {
+    var box = $("dSearchList");
+    var q = String($("dSearch").value || "").trim();
+    if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+    var hits = searchChats(q);
+    box.hidden = false;
+    box.innerHTML = hits.length ? hits.map(function (h) {
+      return '<button class="sRow" data-day="' + esc(h.day) + '">' +
+        "<i>" + esc(shortDay(h.day)) + " " + esc(hhmm(h.ts)) + "</i><span>" +
+        (h.role === "user" ? "你：" : "银：") + esc(h.text.slice(0, 80)) +
+        "</span></button>";
+    }).join("") : '<div class="sEmpty">没找到「' + esc(q) + "」</div>";
+  }
+  function clearSearch() {
+    $("dSearch").value = "";
+    $("dSearchList").hidden = true;
+    $("dSearchList").innerHTML = "";
+  }
+
+  // 我的记录头部角标：还有几条日记/日程/心情没写回电脑
+  function pendingDiaryOps() {
+    var sm = sentMap();
+    var ops = readJSON(OPS_KEY, []);
+    var n = 0;
+    (Array.isArray(ops) ? ops : []).forEach(function (o) {
+      if (!o || !o.id || sm[o.id]) return;
+      if (o.op === "diary" || o.op === "agenda" || o.op === "mood") n++;
+    });
+    return n;
+  }
+
   function renderDay() {
     if (!snap) {
       $("dayHead").hidden = true;
@@ -1274,6 +1491,7 @@
       $("cardPet").hidden = true;
       $("cardMine").hidden = true;
       $("dayChat").hidden = true;
+      $("moodBar").hidden = true;
       showEmpty("还没同步到内容", "点右上角 ⟳ 或下拉同步一次", false);
       return;
     }
@@ -1286,6 +1504,7 @@
     var doneN = rows.filter(function (r) { return r.done; }).length;
     var st = (d && d.stats) || {};
     var streak = streakOf(day);
+    renderMoodBar();
 
     // —— 日期头 ——
     $("dayHead").hidden = false;
@@ -1386,15 +1605,21 @@
     $("mineEmpty").hidden = hasMine;
     $("mineHead").textContent = hasMine ? "点「写这天」可以改" : "想补充就点下面";
     $("btnMineEdit").textContent = hasMine ? "✎ 改这天" : "✎ 写这天";
+    // 还没写回电脑的日记/日程/心情：给个小角标，点一下就立刻重推
+    var pend = pendingDiaryOps();
+    $("minePend").hidden = pend <= 0;
+    $("minePend").textContent = "待回传 " + pend;
 
     // —— 那天的聊天：手账里也能翻到当天说过的话 ——
-    var tail = msgs.slice(-12);
+    var tail = dcMore ? msgs : msgs.slice(-12);
     $("dayChat").hidden = msgs.length === 0;
     $("dcNote").textContent = msgs.length ? "共 " + msgs.length + " 条" : "";
     $("dcRows").innerHTML = tail.map(function (m) {
       return '<div class="dcRow' + (m.role === "user" ? "" : " pet") + '">' +
         "<i>" + esc(hhmm(m.ts)) + "</i><div>" + esc(m.text) + "</div></div>";
     }).join("");
+    $("btnDayChat").hidden = msgs.length <= 12;
+    $("btnDayChat").textContent = dcMore ? "收起" : "看全部 " + msgs.length + " 条";
 
     // —— 什么都没有：给空状态，不给空白卡片 ——
     var hasAny = hasPet || hasMine || msgs.length > 0 || rows.length > 0 || facts.length > 0;
@@ -1677,6 +1902,7 @@
   }
 
   function renderAll() {
+    bumpDayMsgs();            // 每次整页重画先作废索引，画的过程中只建一次
     renderMeta(); renderMood(); renderChips(); renderDay(); renderAgenda();
     renderConvList(); renderChat();
   }
@@ -1697,6 +1923,7 @@
   }
   function saveSnapCache() {
     if (snap) localStorage.setItem(SNAP_KEY, JSON.stringify(snap));
+    bumpDayMsgs();
     scheduleBackup();
   }
   function agendaRowsOf(day) {
@@ -1871,6 +2098,7 @@
   }
   function saveMsgStore(store) {
     localStorage.setItem(MSG_KEY, JSON.stringify(store));
+    bumpDayMsgs();            // 消息变了，按天索引作废
     scheduleBackup();
   }
 
@@ -2678,6 +2906,8 @@
       case "delmsg": return "删除消息";
       case "diary": return "日记 " + (o.day || "");
       case "agenda": return "日程：" + t;
+      case "mood": return "心情 " + (o.day || "") + "：" +
+        (DAY_MOODS[o.mood] ? DAY_MOODS[o.mood].text : "");
       case "rename": return "会话改名";
       case "pin": return "置顶设置";
       case "save": return "收藏设置";
@@ -3393,6 +3623,7 @@
       if (o.act) line.act = o.act;
       if (o.text !== undefined) line.text = o.text;
       if (o.at !== undefined) line.at = o.at;
+      if (o.mood !== undefined) line.mood = o.mood;
       if (o.patch) line.patch = o.patch;
       if (o.vars) line.vars = o.vars;       // 主题：整套语义色
       if (o.theme) line.theme = o.theme;
@@ -3931,7 +4162,7 @@
       // 手指落在可点的东西或可横滑的条上：这次完全不管，别吞点击
       var tgt = e.target;
       if (tgt && tgt.closest && tgt.closest(
-          "button, input, textarea, .chips, .quick, .composer, .tabs, .chatTop, .dateBar, .sheetCard, dialog")) {
+          "button, input, textarea, .weekGrid, .quick, .composer, .tabs, .chatTop, .dateBar, .sheetCard, dialog")) {
         return;
       }
       if (startX <= EDGE) { mode = "open"; return; }
@@ -4087,6 +4318,8 @@
   $("btnAgendaSave").onclick = saveAgenda;
   $("btnPrevDay").onclick = function () { shiftDate(-1); };
   $("btnNextDay").onclick = function () { shiftDate(1); };
+  $("btnPrevWeek").onclick = function () { shiftDate(-7); };
+  $("btnNextWeek").onclick = function () { shiftDate(7); };
   $("btnThisWeek").onclick = function () {
     var p = String(currentDate()).split("-");
     var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
@@ -4162,7 +4395,25 @@
   $("emptyBtn").onclick = openDiaryEdit;
   $("emptyGen").onclick = function () { askDesktopDiary(currentDate()); };
   $("qvGen").onclick = function () { askDesktopDiary(currentDate()); };
-  $("btnDayChat").onclick = function () { switchTab("chat"); };
+  $("btnDayChat").onclick = function () { dcMore = !dcMore; renderDay(); };
+  $("btnDayChatGo").onclick = function () { switchTab("chat"); };
+  $("minePend").onclick = function () { pushOutbox(); };
+  $("moodPick").addEventListener("click", function (e) {
+    var node = (e.target && e.target.closest) ? e.target.closest("button[data-i]") : null;
+    if (!node) return;
+    setDayMood(currentDate(), parseInt(node.getAttribute("data-i"), 10));
+  });
+  $("dSearch").addEventListener("input", function () {
+    if (dSearchTimer) clearTimeout(dSearchTimer);
+    dSearchTimer = setTimeout(renderSearch, 180);
+  });
+  $("dSearchList").addEventListener("click", function (e) {
+    var node = (e.target && e.target.closest) ? e.target.closest(".sRow[data-day]") : null;
+    if (!node) return;
+    var day = node.getAttribute("data-day");
+    clearSearch();
+    if (day) setDate(day);
+  });
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
   // 注：输入框焦点相关的抬起/复位统一在下面 viewport 那一段处理，别在这里再挂一份
@@ -4294,7 +4545,9 @@
       $("tabDiary").classList.add("on");
       $("tabChat").classList.remove("on");
       clearKbFix();                       // 换页就把键盘留下的抬起复位
-      renderDay();                        // 刚聊完切过来：速览和时间轴要跟着新消息走
+      bumpDayMsgs();                      // 刚聊完切过来：周视图的点和时间轴都要跟上
+      renderChips();
+      renderDay();                        // 速览和时间轴要跟着新消息走
       return;
     }
     $("tabChat").classList.add("on");
@@ -4519,6 +4772,8 @@
     dumpLocal: dumpLocal, restoreLocal: restoreLocal, pushBackup: pushBackup,
     showUndo: showUndo, hideUndo: hideUndo,
     setDate: setDate, currentDate: currentDate, dayMsgs: dayMsgsOf,
+    dayMood: dayMoodOf, setDayMood: setDayMood, pendingOps: pendingDiaryOps,
+    searchChats: searchChats, mondayOf: mondayOf,
     undoPending: function () { return !!undoFn; }
   };
 })();
