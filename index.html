@@ -1078,7 +1078,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v72";
+  var PAGE_VER = "v73";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3482,9 +3482,11 @@
   }
 
   // ---------- 朗读 / 复制 ----------
-  function supportsTTS() { return typeof window.speechSynthesis !== "undefined"; }
+  // 装成 App 时 WebView 没有 Web Speech，朗读交给原生壳（OCNative.speak）
+  function ttsNative() { return !!(window.OCNative && window.OCNative.speak); }
+  function supportsTTS() { return ttsNative() || typeof window.speechSynthesis !== "undefined"; }
   function zhVoice() {
-    if (!supportsTTS()) return null;
+    if (!window.speechSynthesis) return null;
     var list = window.speechSynthesis.getVoices() || [];
     var zh = list.filter(function (v) {
       return /zh|cmn|Chinese/i.test(String(v.lang) + " " + String(v.name));
@@ -3497,13 +3499,33 @@
     var sec = Math.max(2, Math.round(s.length / 4));     // 中文大约每秒 4 个字
     return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
   }
+  // 停掉朗读：原生和网页两条路都断一下，再把语音条高亮全撤掉
+  function stopSpeak(node) {
+    window.__ocTtsEnd = null;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
+    try { if (window.OCNative && window.OCNative.stopSpeak) window.OCNative.stopSpeak(); } catch (e) { /* 忽略 */ }
+    var on = document.querySelectorAll(".vbar.playing");
+    for (var i = 0; i < on.length; i++) on[i].classList.remove("playing");
+    if (node && node.classList) node.classList.remove("playing");
+  }
   function speak(text, node) {
-    if (!supportsTTS()) { setSyncNote("这台手机的浏览器不支持朗读。"); return; }
+    if (!supportsTTS()) { setSyncNote("这台手机不支持朗读。"); return; }
     var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "").trim();
     if (!body) return;
     function stop() { if (node && node.classList) node.classList.remove("playing"); }
+    stopSpeak();                                    // 先停上一条，别叠着念
+    if (node && node.classList) node.classList.add("playing");
+    if (ttsNative()) {                              // App 里走系统 TTS，念完由原生回调
+      window.__ocTtsEnd = stop;
+      try {
+        window.OCNative.speak(body);
+      } catch (e) {
+        stop();
+        setSyncNote("朗读没起来：可以长按气泡选「朗读」再试。");
+      }
+      return;
+    }
     try {
-      window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(body);
       u.lang = "zh-CN";
       u.rate = 1.0;
@@ -3511,7 +3533,6 @@
       if (v) u.voice = v;
       u.onend = stop;
       u.onerror = stop;
-      if (node && node.classList) node.classList.add("playing");
       // Chrome 安卓上 cancel() 后立刻 speak() 偶尔吞音，隔一帧再说
       setTimeout(function () {
         try { window.speechSynthesis.resume(); } catch (e) { /* 忽略 */ }
@@ -4804,8 +4825,7 @@
     var b = (e.target && e.target.closest) ? e.target.closest(".vbar") : null;
     if (!b) return;
     if (b.classList.contains("playing")) {
-      try { window.speechSynthesis.cancel(); } catch (err) { /* 忽略 */ }
-      b.classList.remove("playing");
+      stopSpeak(b);
       setSyncNote("停下了。");
       return;
     }
