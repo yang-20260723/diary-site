@@ -207,6 +207,14 @@
   }
   .msg.sel .bubble { outline: 2px solid #B98A5A; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
+  /* 语音条：气泡末尾一个小胶囊，点一下就念 */
+  .vbar {
+    display: inline-flex; align-items: center; margin-left: 8px;
+    padding: 1px 7px; border-radius: 9px; vertical-align: 1px;
+    font-size: 10.5px; letter-spacing: .05em; white-space: nowrap;
+    color: var(--accentInk); background: var(--accentSoft); border: 1px solid var(--accentLine);
+  }
+  .vbar.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
   /* 等回复 / 没接上：一个是呼吸感，一个是能点的重试 */
   @keyframes mmPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   .msg.pending .bubble { color: var(--ink3); animation: mmPulse 1.3s ease-in-out infinite; }
@@ -1070,7 +1078,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v71";
+  var PAGE_VER = "v72";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2870,8 +2878,12 @@
         timeSep = '<div class="timeSep">' + hhmm(m.ts) + "</div>";
       }
       prev = m;
+      // 银的话带一条语音：点一下就念，不用长按翻菜单
+      var vbar = (m.role !== "user" && !pickMode && supportsTTS())
+        ? '<span class="vbar" data-key="' + esc(key) + '">♪ ' + voiceLen(m.text) + "</span>"
+        : "";
       return sep + timeSep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
-        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div></div>";
+        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + vbar + "</div></div>";
     }).join("");
     if (!view.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
@@ -3480,10 +3492,16 @@
     zh.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
     return zh[0] || null;
   }
-  function speak(text) {
+  function voiceLen(text) {
+    var s = stripTags(String(text || "")).replace(/\s+/g, "");
+    var sec = Math.max(2, Math.round(s.length / 4));     // 中文大约每秒 4 个字
+    return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+  }
+  function speak(text, node) {
     if (!supportsTTS()) { setSyncNote("这台手机的浏览器不支持朗读。"); return; }
     var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "").trim();
     if (!body) return;
+    function stop() { if (node && node.classList) node.classList.remove("playing"); }
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(body);
@@ -3491,12 +3509,16 @@
       u.rate = 1.0;
       var v = zhVoice();
       if (v) u.voice = v;
+      u.onend = stop;
+      u.onerror = stop;
+      if (node && node.classList) node.classList.add("playing");
       // Chrome 安卓上 cancel() 后立刻 speak() 偶尔吞音，隔一帧再说
       setTimeout(function () {
         try { window.speechSynthesis.resume(); } catch (e) { /* 忽略 */ }
         window.speechSynthesis.speak(u);
       }, 60);
     } catch (e) {
+      stop();
       setSyncNote("朗读没起来：可以长按气泡选「朗读」再试。");
     }
   }
@@ -4777,6 +4799,22 @@
   }
   $("btnJumpNew").onclick = jumpToNew;
   $("chatLog").addEventListener("scroll", updateJumpNew);
+  // 点银的语音条：念这一条；正在念就停
+  $("chatLog").addEventListener("click", function (e) {
+    var b = (e.target && e.target.closest) ? e.target.closest(".vbar") : null;
+    if (!b) return;
+    if (b.classList.contains("playing")) {
+      try { window.speechSynthesis.cancel(); } catch (err) { /* 忽略 */ }
+      b.classList.remove("playing");
+      setSyncNote("停下了。");
+      return;
+    }
+    var cid = curConv();
+    var key = b.getAttribute("data-key");
+    var hit = null;
+    msgsOf(cid).forEach(function (m) { if (itemKey(cid, m) === key) hit = m; });
+    if (hit) speak(hit.text, b);
+  });
   $("chatInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
