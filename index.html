@@ -237,9 +237,12 @@
   /* ---- 表情快捷键 / 长按操作 ---- */
   .quick { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
   .quick::-webkit-scrollbar { display: none; }
-  .quick button { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 12px; }
-  /* 打字时把占地方的几行收起来，只留消息区和输入框 */
-  body.typing .quick, body.typing .quoteBar { display: none; }
+  .quick button {
+    flex: 0 0 auto; min-height: 44px; font-size: 19px; line-height: 1;
+    padding: 6px 12px; border-radius: 12px;
+  }
+  /* 打字时只收起引用条（表情行要留着，不然一点表情键盘就没了） */
+  body.typing .quoteBar { display: none; }
   .msg .bubble { position: relative; }
   /* 长按要弹自己的操作条，先关掉系统选中/长按菜单，否则两套菜单会打架 */
   .chatLog { touch-action: pan-y; }
@@ -309,21 +312,57 @@
 
   .sheet {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end;
-    background: rgba(60, 55, 45, .28);
+    background: rgba(60, 55, 45, .32);
+    animation: sheetFade .16s ease-out;
   }
+  @keyframes sheetFade { from { opacity: 0; } to { opacity: 1; } }
   .sheet[hidden] { display: none; }
   .sheetCard {
-    width: 100%; max-height: 82vh; overflow-y: auto;
-    background: var(--paper); border-radius: 18px 18px 0 0;
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
-    box-shadow: 0 -8px 30px rgba(80, 70, 55, .18);
+    width: 100%; max-height: 84vh; overflow-y: auto;
+    background: var(--bg1); border-radius: 22px 22px 0 0;
+    padding: 4px 12px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 34px rgba(60, 52, 42, .22);
+    animation: sheetUp .2s cubic-bezier(.2, .8, .2, 1);
   }
-  .sheetCard h5 { margin: 4px 8px 10px; font-size: 12px; font-weight: 500; color: var(--ink3); }
-  .sheetCard button {
-    display: block; width: 100%; text-align: left; padding: 12px 14px;
-    margin-bottom: 6px; font-size: 15px; border-radius: 12px;
+  @keyframes sheetUp { from { transform: translateY(20px); } to { transform: none; } }
+  .sheetCard::before {              /* 拖拽把手，让人一眼知道能往下收 */
+    content: ""; display: block; width: 36px; height: 4px; margin: 8px auto 4px;
+    border-radius: 3px; background: var(--line);
   }
-  .sheetCard .cancel { text-align: center; color: var(--ink2); margin-bottom: 0; }
+  .sheetCard h5 { margin: 6px 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--ink2); }
+  .sheetGroup { margin-bottom: 8px; }
+  .sheetGroup h6 {
+    margin: 10px 6px 6px; font-size: 11px; font-weight: 500;
+    letter-spacing: .1em; color: var(--ink3);
+  }
+  /* 一行 = 图标 + 标题（+ 副标题）+ 右侧箭头；比一列白按钮好扫读 */
+  .sRow {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 11px 12px; margin-bottom: 6px; text-align: left;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--sh1);
+  }
+  .sRow:active { background: var(--paper2); }
+  .sRow .sIco {
+    flex: 0 0 auto; width: 30px; height: 30px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accentSoft); color: var(--accentInk); font-size: 15px; line-height: 1;
+  }
+  .sRow .sTxt { flex: 1; min-width: 0; }
+  .sRow .sTxt b { display: block; font-size: 15px; font-weight: 500; color: var(--ink0); line-height: 1.35; }
+  .sRow .sTxt i { display: block; font-style: normal; font-size: 11.5px; color: var(--ink3); margin-top: 2px; line-height: 1.4; }
+  .sRow .sGo { flex: 0 0 auto; font-size: 14px; color: var(--ink3); }
+  .sRow.on { background: var(--accentSoft); border-color: var(--accentLine); box-shadow: none; }
+  .sRow.on .sTxt b { color: var(--accentInk); }
+  .sRow.on .sIco { background: var(--paper); }
+  .sRow.danger .sTxt b { color: #8C3B48; }
+  .sRow.danger .sIco { background: #FBE9EC; color: #8C3B48; }
+  .sRow.danger .sGo { color: #C98E97; }
+  .sheetCard .cancel {
+    display: block; width: 100%; margin: 2px 0 0; padding: 12px; text-align: center;
+    font-size: 14.5px; color: var(--ink2);
+    background: transparent; border: none; border-radius: 14px;
+  }
 
   /* ---- 长按气泡的小菜单：贴在气泡旁边的深色横条 ---- */
   .msgMenu {
@@ -448,9 +487,10 @@
   .banner { background: var(--noteBg); border-color: var(--noteLine); color: var(--noteInk); }
   .fab { background: var(--accent); border-color: var(--accent); }
   .sheetCard, dialog, .quick, .quoteBar, .pickBar { background: var(--paper); }
+  .sheetCard { background: var(--bg1); }
   .actions .primary { background: var(--accent); border-color: var(--accent); }
   .loadMore { color: var(--ink2); border-color: var(--line); }
-  .sheetCard button { background: var(--paper); border-color: var(--line); }
+  .sheetCard .sRow { background: var(--paper); border-color: var(--line); }
   button { color: var(--ink0); }
   .send, .actions .primary { color: #fff; }
   .sheetCard { color: var(--ink0); }
@@ -465,7 +505,6 @@
   .loadMore { padding: 11px 0; font-size: 12.5px; }
   .drawerFoot button { min-height: 38px; }
   .aDel { width: 34px; height: 34px; }
-  .sheetCard button { padding: 11px 12px; }
   .msgMenu button { padding: 7px 11px; }
 </style>
 </head>
@@ -705,7 +744,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v46";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v47";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -2512,15 +2551,67 @@
     document.body.removeChild(ta);
   }
 
-  // ---------- 长按操作条 ----------
+  // ---------- 底部单子：一行 = 图标 + 标题 + 副标题 + 右侧箭头 ----------
+  // plan 里每项 [文案, 回调, 可选的样式]；文案里的「（…）」自动降为副标题，
+  // 开头的「✓ 」表示当前选中，样式可给 {icon, sub, danger, next, section}
+  function sheetRow(label, fn, meta) {
+    var m = meta || {};
+    var text = String(label || "");
+    var on = false;
+    if (text.indexOf("✓ ") === 0) { on = true; text = text.slice(2); }
+    var main = text, sub = m.sub || "";
+    if (!sub) {
+      var hit = text.match(/^([^（(]+)[（(]([^）)]+)[）)]\s*$/);
+      if (hit) { main = hit[1]; sub = hit[2]; }
+    }
+    var b = document.createElement("button");
+    b.className = "sRow" + (on ? " on" : "") + (m.danger ? " danger" : "");
+    b.dataset.label = String(label || "");      // 测试和后续查找都靠它
+    if (m.icon) {
+      var ic = document.createElement("span");
+      ic.className = "sIco";
+      ic.textContent = m.icon;
+      b.appendChild(ic);
+    }
+    var tx = document.createElement("span");
+    tx.className = "sTxt";
+    var tb = document.createElement("b");
+    tb.textContent = main;
+    tx.appendChild(tb);
+    if (sub) {
+      var ti = document.createElement("i");
+      ti.textContent = sub;
+      tx.appendChild(ti);
+    }
+    b.appendChild(tx);
+    if (on || m.next) {
+      var go = document.createElement("span");
+      go.className = "sGo";
+      go.textContent = on ? "✓" : "›";
+      b.appendChild(go);
+    }
+    b.onclick = function () { $("sheet").hidden = true; fn(); };
+    return b;
+  }
+
   function openSheetWith(title, plan) {
     var box = $("sheetBtns");
     box.innerHTML = "";
+    var group = null, sec = null;
     plan.forEach(function (kv) {
-      var b = document.createElement("button");
-      b.textContent = kv[0];
-      b.onclick = function () { $("sheet").hidden = true; kv[1](); };
-      box.appendChild(b);
+      var meta = kv[2] || {};
+      if (group === null || (meta.section !== undefined && meta.section !== sec)) {
+        sec = meta.section;
+        group = document.createElement("div");
+        group.className = "sheetGroup";
+        if (sec) {
+          var h = document.createElement("h6");
+          h.textContent = sec;
+          group.appendChild(h);
+        }
+        box.appendChild(group);
+      }
+      group.appendChild(sheetRow(kv[0], kv[1], meta));
     });
     $("sheetTitle").textContent = title || "";
     $("sheet").hidden = false;
@@ -2652,6 +2743,8 @@
     QUICK_EMOJI.forEach(function (icon) {
       var b = document.createElement("button");
       b.textContent = icon;
+      // 按住也别把焦点从输入框挪走：一挪键盘就收，整个界面跟着跳
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
       b.onclick = function () {
         var input = $("chatInput");
         input.value = (input.value || "") + icon;
@@ -2937,15 +3030,21 @@
   $("btnGear").onclick = function () {
     var at = localStorage.getItem(AT_KEY) || "";
     openSheetWith("设置", [
-      ["立即同步一次", function () { sync(true); }],
-      ["给这天加一条日程", function () { openAgendaAdd(); }],
+      ["立即同步一次", function () { sync(true); }, { icon: "⟳", section: "同步" }],
+      ["版本信息", function () {
+        banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
+          " · 手账来自电脑桌宠");
+      }, { icon: "ⓘ" }],
+      ["给这天加一条日程", function () { openAgendaAdd(); }, { icon: "＋", section: "今天" }],
       [noticeOn() ? "到点提醒：已开启（点一下重设）" : "开启到点提醒（本机通知）",
-       function () { askNotice(); }],
-      ["角色与记忆", function () { openPersona(); }],
+       function () { askNotice(); }, { icon: "🔔" }],
+      ["角色与记忆", function () { openPersona(); }, { icon: "👤", section: "角色与配置", next: true }],
       ["更多配置（接口 / 朗读 / 仓库）", function () {
         openSheetWith("更多配置", [
-          ["主题（现在：" + themeName(themeId()) + "）", openThemePanel],
-          ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); }],
+          ["主题（现在：" + themeName(themeId()) + "）", openThemePanel,
+           { icon: "🎨", section: "外观", next: true }],
+          ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); },
+           { icon: "🔌", section: "聊天", next: true }],
           ["记得多少轮对话（现在 " + turnCap() + " 轮）", function () {
             openSheetWith("记得多少轮", [
               ["8 轮（最省，容易忘事）", function () { setTurnCap(8); }],
@@ -2953,13 +3052,16 @@
               ["24 轮（聊得久一点）", function () { setTurnCap(24); }],
               ["40 轮（最长，费用会高些）", function () { setTurnCap(40); }],
             ]);
-          }],
+          }, { icon: "🧠", next: true }],
+          [longAlways() ? "总是详细回复：开" : "总是详细回复：关（点一下开）", function () {
+            setLongAlways(!longAlways());
+          }, { icon: "✍️" }],
           ["现在整理一下记忆（已有 " + myMemory().length + " 条）", function () {
             summarizeMemory(false);
-          }],
+          }, { icon: "🧹", section: "记忆" }],
           ["查看手机记下的记忆（" + myMemory().length + " 条）", function () {
             viewMyMemory();
-          }],
+          }, { icon: "📖", next: true }],
           ["记忆整理间隔（现在 " + memEvery() + " 轮）", function () {
             openSheetWith("多久整理一次", [
               ["每 4 轮（勤快一点）", function () { setMemEvery(4); }],
@@ -2967,33 +3069,29 @@
               ["每 10 轮", function () { setMemEvery(10); }],
               ["每 20 轮（最省请求）", function () { setMemEvery(20); }],
             ]);
-          }],
-          [longAlways() ? "总是详细回复：开" : "总是详细回复：关（点一下开）", function () {
-            setLongAlways(!longAlways());
-          }],
-          ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
-          ["版本信息", function () {
-            banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
-              " · 手账来自电脑桌宠");
-          }],
+          }, { icon: "⏱", next: true }],
+          ["连接仓库（第一次填一次就行）", function () { openSetup(""); },
+           { icon: "🔗", section: "仓库", next: true }],
         ]);
-      }],
+      }, { icon: "⚙", next: true }],
     ]);
   };
   $("btnDrawer").onclick = openDrawer;
   $("drawerMask").onclick = closeDrawer;
-  // ---- 手势：左边缘右滑拉抽屉 / 抽屉里左滑关掉 / 内容区左右滑切「手账·聊天」----
+  // ---- 手势：左边缘右滑拉抽屉 / 抽屉里左滑关掉 / 最右边缘长划切「手账·聊天」----
   // 参考 vaul 与 Emil Kowalski 的 drawer 方案：跟手拖动 + 松手按速度吸附 + 边界阻尼。
-  // 关键点：MIUI 的侧滑返回会吃掉最外 ~20px，所以感应区放宽到 40px；快甩也认（不要求拖满）。
+  // 关键点：按钮、输入框、可横滑的条（日期 chips / 表情行）上起手一律不抢，
+  // 否则会把点击吞掉、或者一滑就翻页。
   (function () {
     var el = $("drawer");
     if (!el || !document.addEventListener) return;
     var panel = drawerPanel();
-    var EDGE = 24;         // 左侧边缘感应区（收窄，别抢正常滚动）
+    var EDGE = 24;         // 抽屉：最左 24px 起手
+    var TAB_EDGE = 12;     // 切页：只在最外侧 12px 起手
     var FLICK = 0.35;      // 松手速度 px/ms，超过就按方向吸附
     var DAMP = 0.35;       // 拖过两端的阻尼
     var MIN = 8;           // 起手位移小于它先不判断方向
-    var TAB_MIN = 90;      // 切页要横向划够这么长，慢拖不再误切
+    var TAB_MIN = 140;     // 切页要划够这么长，慢拖、手抖都不算
     var mode = "";         // open / close / tab
     var w = 300, startX = 0, startY = 0, baseX = 0, curX = 0;
     var lastX = 0, lastT = 0, vel = 0, moved = false;
@@ -3047,14 +3145,18 @@
       startY = t.clientY;
       lastT = Date.now();
       w = (panel && panel.offsetWidth) || 300;
-      if (drawerOpen) mode = "close";
-      else if (startX <= EDGE) mode = "open";
-      else {
-        // 只有从两侧边缘往里划才切页；屏幕中间横划不再抢，免得一碰就翻页
-        var vw = (document.documentElement && document.documentElement.clientWidth) ||
-          (window.innerWidth || 360);
-        mode = (startX < 80 || startX > vw - 80) ? "tab" : "";
+      if (drawerOpen) { mode = "close"; return; }
+      // 手指落在可点的东西或可横滑的条上：这次完全不管，别吞点击
+      var tgt = e.target;
+      if (tgt && tgt.closest && tgt.closest(
+          "button, input, textarea, .chips, .quick, .composer, .tabs, .chatTop, .dateBar, .sheetCard, dialog")) {
+        return;
       }
+      if (startX <= EDGE) { mode = "open"; return; }
+      // 左边留给抽屉，所以切页只认最右侧那一小条：往左划去聊天，往右划回手账
+      var vw = (document.documentElement && document.documentElement.clientWidth) ||
+        (window.innerWidth || 360);
+      mode = (startX >= vw - TAB_EDGE) ? "tab" : "";
     }, { passive: true });
 
     document.addEventListener("touchmove", function (e) {
@@ -3343,6 +3445,8 @@
   };
 
   $("btnSend").onclick = sendChat;
+  // 表情键：按住不抢焦点（否则键盘收起、输入区下坠，点第二次就点空）
+  $("btnEmoji").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("btnEmoji").onclick = function () {
     var row = $("quickRow");
     row.hidden = !row.hidden;
