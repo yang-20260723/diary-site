@@ -543,6 +543,8 @@
     display: block; width: 100%; padding: 8px 11px; font: inherit; font-size: 13.5px;
     color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 11px;
   }
+  /* 手账里打字：底部留出键盘的位置，输入框才挪得到键盘上方（不然浏览器会整页扫一下） */
+  body.diaryTyping[data-tab="diary"] #viewDiary { padding-bottom: calc(78px + var(--kbpad, 0px)); }
   .writeBox input:focus { outline: none; border-color: var(--accentLine); }
   .writeBox input + input { margin-top: 7px; }
   .wRow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -1069,7 +1071,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v64";
+  var PAGE_VER = "v65";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4833,8 +4835,10 @@
     var ae = document.activeElement;
     var typing = !!(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA"));
     // 只有输入框在焦点上时才认"可见高度变矮"；否则都是键盘关掉后的残留，一律按整屏
-    if (typing && fullVvh - h > 60) root.style.setProperty("--vvh", h + "px");
-    else root.style.removeProperty("--vvh");
+    if (typing && fullVvh - h > 60) {
+      root.style.setProperty("--vvh", h + "px");
+      lastKbH = fullVvh - h;                 // 记住真实键盘高度，手账下次据此让位
+    } else root.style.removeProperty("--vvh");
   }
 
   // 独立应用里量不到键盘高度时按经验值抬一下（约 40% 屏高，限制在 260–420px）
@@ -4877,6 +4881,54 @@
     document.documentElement.style.removeProperty("--kb");
     document.documentElement.style.removeProperty("--vvh");   // 顺手清掉残留的"变矮"高度
   }
+
+  // ---------- 手账的输入框：先把它挪到键盘上方，别让浏览器自己整页扫一下 ----------
+  var lastKbH = 0;                    // 上次量到的真实键盘高度，下次先按它让位
+  function kbGuess() {
+    var vv = window.visualViewport;
+    var h = vv ? Math.round(vv.height) : 0;
+    if (h && fullVvh && fullVvh - h > 60) return fullVvh - h;
+    if (lastKbH) return lastKbH;
+    return guessKeyboard();
+  }
+  function diaryInput(el) {
+    return !!(el && el.closest && el.closest("#viewDiary input, #viewDiary textarea"));
+  }
+  // 只挪「刚好够用」的那一点：整页被扫走一次才是最难受的
+  function liftDiaryInput(el) {
+    if (!diaryInput(el) || !el.getBoundingClientRect) return;
+    var ih = window.innerHeight || 0;
+    if (!ih) return;
+    var r = el.getBoundingClientRect();
+    var safe = ih - kbGuess() - 24;
+    if (r.bottom <= safe) return;
+    var dy = Math.min(r.bottom - safe, r.top - 16);   // 别把框顶到看不见的地方
+    if (dy <= 0) return;
+    if (typeof window.scrollBy === "function") window.scrollBy(0, dy);
+  }
+  function diaryTypingOn() {
+    document.documentElement.style.setProperty("--kbpad", kbGuess() + "px");
+    document.body.classList.add("diaryTyping");
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (!diaryInput(e.target)) return;
+    diaryTypingOn();
+    liftDiaryInput(e.target);          // 键盘还没弹起来就先让好位
+  }, true);
+  document.addEventListener("focusin", function (e) {
+    var el = e.target;
+    if (!diaryInput(el)) return;
+    diaryTypingOn();
+    setTimeout(function () { liftDiaryInput(el); }, 240);   // 键盘真的是盖上来时再补一次
+  });
+  document.addEventListener("focusout", function (e) {
+    if (!diaryInput(e.target)) return;
+    setTimeout(function () {
+      if (diaryInput(document.activeElement)) return;
+      document.body.classList.remove("diaryTyping");
+      document.documentElement.style.removeProperty("--kbpad");
+    }, 160);
+  });
   function scrollLogToEnd() {
     var log = $("chatLog");
     if (log) log.scrollTop = log.scrollHeight;
