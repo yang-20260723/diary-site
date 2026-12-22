@@ -993,7 +993,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v60";
+  var PAGE_VER = "v61";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -1415,7 +1415,7 @@
     var d = snap ? dayEntry(day, true) : null;
     if (d) { d.mood = i; saveSnapCache(); }
     queueOp("mood", { day: day, mood: i });
-    renderMoodBar();
+    renderDay();               // 顺带把「待回传」角标刷新出来
     setSyncNote("心情记下了，正在写回电脑。");
   }
   function renderMoodBar() {
@@ -3680,6 +3680,7 @@
       localStorage.setItem(OPS_KEY, JSON.stringify(left));
       setSyncNote("已写回电脑 " + pack.lines.length + " 条。");
       renderMeta();
+      if (snap) renderDay();     // 「待回传」角标跟着清掉
       setTimeout(function () { sync(false); }, 2500);
     }).catch(function (err) {
       setSyncNote("还没写进电脑（" + err.message + "），稍后会自动重试。");
