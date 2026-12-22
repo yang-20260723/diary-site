@@ -1071,7 +1071,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v65";
+  var PAGE_VER = "v66";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4911,15 +4911,15 @@
     document.body.classList.add("diaryTyping");
   }
   document.addEventListener("pointerdown", function (e) {
-    if (!diaryInput(e.target)) return;
-    diaryTypingOn();
-    liftDiaryInput(e.target);          // 键盘还没弹起来就先让好位
+    // 只做让位准备，别在这儿滚动：手指还按着，一滚这一下就落空了
+    if (diaryInput(e.target)) diaryTypingOn();
   }, true);
   document.addEventListener("focusin", function (e) {
     var el = e.target;
     if (!diaryInput(el)) return;
     diaryTypingOn();
-    setTimeout(function () { liftDiaryInput(el); }, 240);   // 键盘真的是盖上来时再补一次
+    liftDiaryInput(el);               // 焦点到手、键盘还没盖上来：这时候让位最稳
+    setTimeout(function () { liftDiaryInput(el); }, 240);   // 键盘真是盖上来时再补一次
   });
   document.addEventListener("focusout", function (e) {
     if (!diaryInput(e.target)) return;
