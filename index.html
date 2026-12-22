@@ -14,7 +14,7 @@
   :root {
     --paper: #FFFDF8; --line: #EDE3D2; --line2: #EFE5D3;
     --ink: #5E5648; --ink2: #8D7C60; --ink3: #B3A489;
-    --blue: #AFC6EC; --blueSoft: #F5F9FF; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
+    --blue: #E0C49E; --blueSoft: #FBF3E7; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
     --bg0: #F8F4EC; --bg1: #EFEBF7;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -52,7 +52,7 @@
     flex: 1; text-align: center; padding: 7px 0; border-radius: 12px; font-size: 13.5px;
     background: #FFFFFF; border: 1px solid var(--line); color: var(--ink2);
   }
-  .tab.on { background: #E4EDFB; border-color: #B9C9E8; color: #2E4A7A; font-weight: 600; }
+  .tab.on { background: #F3E7D6; border-color: #DFC9AC; color: #6B4A2F; font-weight: 600; }
   body[data-tab="chat"] #viewDiary, body[data-tab="diary"] #viewChat { display: none; }
   .banner {
     margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
@@ -72,8 +72,8 @@
     color: var(--ink2); font-size: 12px; line-height: 1.35;
   }
   .chip b { display: block; font-size: 15px; color: var(--ink); font-weight: 600; }
-  .chip.on { background: #E4EDFB; border-color: #B9C9E8; }
-  .chip.on b { color: #2E4A7A; }
+  .chip.on { background: #F3E7D6; border-color: #DFC9AC; }
+  .chip.on b { color: #6B4A2F; }
   .paper {
     position: relative; margin: 0 0 14px; padding: 16px 16px 18px;
     background: linear-gradient(160deg, #FFFEFB, #FFFDF8 55%, #FBF5E9);
@@ -82,7 +82,7 @@
   }
   .tape { position: absolute; left: 16px; right: 16px; top: 0; height: 4px; border-radius: 2px; background: var(--blue); }
   .tape.pink { background: var(--pink); }
-  .date { font-size: 20px; letter-spacing: .5px; color: #4A4238; }
+  .date { font-size: 22px; letter-spacing: .5px; color: #4A4238; font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
   .summary { margin: 10px 0 0; font-size: 13px; color: #6B6252; }
   .life {
@@ -93,10 +93,10 @@
   .lifeRow { font-size: 13px; color: #6B6252; }
   .lifeRow i { font-style: normal; color: #A99879; margin-right: 6px; }
   h3 {
-    margin: 16px 0 6px; font-size: 12px; font-weight: 600;
+    margin: 16px 0 6px; font-size: 13px; font-weight: 600;
     letter-spacing: 1px; color: #8A7A62;
   }
-  .body { font-size: 14.5px; white-space: pre-wrap; word-break: break-word; }
+  .body { font-size: 15.5px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; }
   .hl { color: #7A6A50; font-size: 15px; margin-bottom: 6px; }
   .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { font-size: 11px; color: #9A5A63; background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
@@ -116,10 +116,10 @@
   .aRow:last-child { border-bottom: none; }
   .aBox {
     flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border-radius: 7px;
-    border: 1px solid #C9D6EE; background: #fff; color: #6E90D8;
+    border: 1px solid #DCC6A6; background: #fff; color: #B98A5A;
     font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center;
   }
-  .aRow.done .aBox { background: #E4EDFB; border-color: #B9C9E8; }
+  .aRow.done .aBox { background: #F3E7D6; border-color: #DFC9AC; }
   .aAt { flex: 0 0 auto; width: 42px; font-size: 11px; color: #A99879; }
   .aText { flex: 1; min-width: 0; font-size: 13.5px; color: #5E5648; word-break: break-word; }
   .aRow.done .aText { color: #B3A489; text-decoration: line-through; }
@@ -158,16 +158,27 @@
     flex: 1 1 auto; min-height: 0; overflow-y: auto;
     padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
-  .msg { display: flex; margin-bottom: 8px; }
+  .msg { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 10px; }
   .msg .bubble {
-    max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 15px;
-    line-height: 1.58; white-space: pre-wrap; word-break: break-word;
-    box-shadow: 0 1px 3px rgba(120,105,80,.05);
+    max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 15.5px;
+    line-height: 1.62; white-space: pre-wrap; word-break: break-word;
+    box-shadow: 0 2px 6px rgba(120,105,80,.06);
   }
   .msg.pet { justify-content: flex-start; }
-  .msg.pet .bubble { background: #FFFFFF; border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+  .msg.pet .bubble { background: #FFFFFF; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .msg.pet .bubble::before {
+    content: ""; position: absolute; left: -5px; bottom: 7px;
+    border: 5px solid transparent; border-right-color: #FFFFFF; border-left: 0;
+  }
   .msg.me { justify-content: flex-end; }
-  .msg.me .bubble { background: #E4EDFB; border: 1px solid #B9C9E8; border-bottom-right-radius: 5px; color: #2C3E5E; }
+  .msg.me .bubble { background: #F3E7D6; border: 1px solid #DFC9AC; border-bottom-right-radius: 6px; color: #5A4028; }
+  .msg.me .bubble::before {
+    content: ""; position: absolute; right: -5px; bottom: 7px;
+    border: 5px solid transparent; border-left-color: #F3E7D6; border-right: 0;
+  }
+  /* 连续同一人说的话收紧间距，像一段而不是一堆 */
+  .msg.cont { margin-bottom: 4px; }
+  .msg .stamp { font-size: 9.5px; color: #C0B49C; line-height: 1; padding-bottom: 3px; }
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
   /* 日期分隔：只留中间一行小字 + 两侧短线，别抢视线 */
@@ -178,7 +189,7 @@
   .daySep::before, .daySep::after {
     content: ""; flex: 0 0 18px; height: 1px; background: var(--line2);
   }
-  .msg.sel .bubble { outline: 2px solid #6E90D8; outline-offset: 1px; }
+  .msg.sel .bubble { outline: 2px solid #B98A5A; outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
   /* 等回复 / 没接上：一个是呼吸感，一个是能点的重试 */
   @keyframes mmPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
@@ -202,13 +213,17 @@
   body[data-tab="chat"] .quoteBar { flex: 0 0 auto; }
   .composer textarea {
     flex: 1; font: inherit; font-size: 15.5px; color: var(--ink); background: #FFFFFF;
-    border: 1px solid var(--line2); border-radius: 14px; padding: 10px 13px;
+    border: 1px solid var(--line2); border-radius: 16px; padding: 10px 13px;
     resize: none; min-height: 46px; max-height: 120px; line-height: 1.5;
     box-shadow: 0 3px 10px rgba(120,105,80,.06);
   }
   .composer textarea:focus { outline: none; border-color: var(--blue); }
-  .send { padding: 12px 17px; border-radius: 14px; background: #6E90D8; border-color: #6E90D8; color: #fff; }
-  .send:disabled { background: #B9C9E8; border-color: #B9C9E8; }
+  .send { padding: 12px 17px; border-radius: 16px; background: #B98A5A; border-color: #B98A5A; color: #fff; }
+  .send:disabled { background: #DFC9AC; border-color: #DFC9AC; }
+  .composer .emo {
+    flex: 0 0 auto; width: 42px; height: 46px; padding: 0; border-radius: 16px;
+    font-size: 19px; line-height: 1; background: #FFFDF8;
+  }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -227,7 +242,7 @@
   .quoteBar {
     display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
     padding: 6px 8px 6px 11px; border-radius: 11px;
-    background: #FFFFFF; border: 1px dashed #C9D6EE;
+    background: #FFFFFF; border: 1px dashed #DCC6A6;
     font-size: 12px; color: var(--ink2);
   }
   .quoteBar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -268,7 +283,7 @@
     padding: 9px 11px; margin-bottom: 6px; border-radius: 12px;
     background: #FFFFFF; border: 1px solid var(--line2);
   }
-  .convItem.on { background: #E4EDFB; border-color: #B9C9E8; }
+  .convItem.on { background: #F3E7D6; border-color: #DFC9AC; }
   .ciTop { display: flex; align-items: baseline; gap: 6px; }
   .ciTop b {
     flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #4A4238;
@@ -328,7 +343,7 @@
   .mmArrow.down { bottom: -4px; }
   .mmArrow.up { top: -4px; }
   /* 长按时气泡自己亮一下，比震动更安静 */
-  .msg.pressing .bubble { box-shadow: 0 0 0 2px rgba(110,144,216,.45); }
+  .msg.pressing .bubble { box-shadow: 0 0 0 2px rgba(185,138,90,.42); }
 
   /* 上翻聊天记录后右下角出现的「回到最新」 */
   #viewChat { position: relative; }
@@ -371,7 +386,7 @@
     padding: 8px 0 2px; background: var(--paper);
   }
   .actions button { flex: 1; padding: 10px; }
-  .actions .primary { background: #6E90D8; border-color: #6E90D8; color: #fff; }
+  .actions .primary { background: #B98A5A; border-color: #B98A5A; color: #fff; }
   .msgline { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
   .dlg .field textarea {
     width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFFFF;
@@ -385,7 +400,7 @@
     position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
     z-index: 6; width: 54px; height: 54px; padding: 0; border-radius: 50%;
     font-size: 21px; line-height: 1; color: #fff;
-    background: #6E90D8; border-color: #6E90D8;
+    background: #B98A5A; border-color: #B98A5A;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 8px 20px rgba(90,110,160,.35);
   }
@@ -457,8 +472,9 @@
     <span id="quoteText"></span>
     <button id="quoteCancel">×</button>
   </div>
-  <div class="quick" id="quickRow"></div>
+  <div class="quick" id="quickRow" hidden></div>
   <div class="composer">
+    <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -625,7 +641,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v39";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v40";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -1718,6 +1734,13 @@
     var p = String(day).split("-");
     return Number(p[1]) + "月" + Number(p[2]) + "日";
   }
+  function hhmm(ts) {
+    var t = Number(ts) || 0;
+    if (!t) return "";
+    if (t < 1e12) t *= 1000;
+    var d = new Date(t);
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
 
   // 一次最多渲染 150 条，剩下的用顶部「加载更早」翻出来，长对话才不卡
   var RENDER_STEP = 150;
@@ -1728,19 +1751,24 @@
     var limit = shownLimit[cid] || RENDER_STEP;
     var hidden = items.length > limit ? items.length - limit : 0;
     var view = hidden ? items.slice(hidden) : items;
-    var lastDay = "";
+    var lastDay = "", prev = null;
     var html = view.map(function (m) {
       var who = m.role === "user" ? "me" : "pet";
       var key = itemKey(cid, m);
-      var cls = "msg " + who + (pickMode && pickedKeys[key] ? " sel" : "");
+      var gap = prev ? (Number(m.ts) || 0) - (Number(prev.ts) || 0) : 9999;
+      var same = !!prev && prev.role === m.role && gap < 180;
+      var cls = "msg " + who + (same ? " cont" : "") + (pickMode && pickedKeys[key] ? " sel" : "");
       var day = dayOfTs(m.ts);
       var sep = "";
       if (day && day !== lastDay) {
         lastDay = day;
         sep = '<div class="daySep"><span>' + esc(dayLabel(day)) + "</span></div>";
       }
+      // 时间只在「换人」或「隔一会儿」的时候出现，不然每条都挂一行小字太碎
+      var stamp = (same && gap < 120) ? "" : '<span class="stamp">' + hhmm(m.ts) + "</span>";
+      prev = m;
       return sep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
-        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div></div>";
+        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div>" + stamp + "</div>";
     }).join("");
     if (!view.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
@@ -2394,6 +2422,8 @@
         var input = $("chatInput");
         input.value = (input.value || "") + icon;
         input.focus();
+        $("quickRow").hidden = true;    // 选完就收起，把屏幕还给正文
+        saveDraft();
       };
       box.appendChild(b);
     });
@@ -3070,6 +3100,10 @@
   };
 
   $("btnSend").onclick = sendChat;
+  $("btnEmoji").onclick = function () {
+    var row = $("quickRow");
+    row.hidden = !row.hidden;
+  };
   // ---------- 上翻记录后右下角的「回到最新」 ----------
   function nearBottom(log) {
     return (log.scrollHeight - log.scrollTop - log.clientHeight) < 60;
