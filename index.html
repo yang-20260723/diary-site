@@ -1092,7 +1092,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v74";
+  var PAGE_VER = "v75";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3461,8 +3461,17 @@
     var hide = hiddenMap();
     hide[key] = 1;
     localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+    dropCard(key);
     renderChat();
     renderConvList();
+  }
+
+  // 消息删了就把它挂的卡片一起清掉，别在本地攒孤儿
+  function dropCard(key) {
+    var map = cards();
+    if (!map[key]) return;
+    delete map[key];
+    saveCards(map);
   }
 
   function removeMsg(m, key) {
