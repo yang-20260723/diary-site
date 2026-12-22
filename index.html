@@ -519,10 +519,10 @@
   .qvHead { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--noteInk); }
   .qvHead b { flex: 0 0 auto; font-weight: 600; letter-spacing: .08em; }
   .qvHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
-  .qvFacts { display: flex; gap: 8px; margin-top: 9px; }
+  .qvFacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
   .qvFact {
-    /* 只有一条时别拉成一整条横幅：按内容宽度来，太多就压缩 */
-    flex: 0 1 auto; min-width: 76px; max-width: 25%; padding: 7px 10px;
+    /* 按内容宽度排：一条不会拉成整条横幅，「2 时 41 分」也不会被挤断行 */
+    flex: 0 1 auto; min-width: 74px; padding: 7px 10px; white-space: nowrap;
     border-radius: 10px; background: var(--paper); border: 1px solid var(--line2);
     text-align: center;
   }
@@ -912,7 +912,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v57";
+  var PAGE_VER = "v58";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
