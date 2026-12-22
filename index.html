@@ -502,6 +502,69 @@
   /* 别让右下角的写日记按钮压住最后一段字 */
   body[data-tab="diary"] #viewDiary { padding-bottom: 78px; }
 
+  /* ---- 手账：日期头 / 这天的速览 / 两张纸卡 / 那天的聊天 ---- */
+  .dayHead { margin: 2px 2px 10px; }
+  .dTop { display: flex; align-items: baseline; gap: 8px; }
+  .dTop .date { flex: 0 0 auto; }
+  .dayHead .hint { flex: 1; min-width: 0; margin: 0; text-align: right; font-size: 11px; }
+  .dayHead .dateSub { margin-top: 2px; }
+  .dayHead .dateRule { margin: 8px 0 0; }
+
+  /* 速览：电脑这天的日记还没生出来时，先用本机能算的数据把这天讲清楚 */
+  .quickView {
+    margin: 0 0 12px; padding: 12px 13px 11px; border-radius: 14px;
+    background: var(--noteBg); border: 1px solid var(--noteLine);
+    box-shadow: var(--sh1);
+  }
+  .qvHead { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--noteInk); }
+  .qvHead b { flex: 0 0 auto; font-weight: 600; letter-spacing: .08em; }
+  .qvHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .qvFacts { display: flex; gap: 8px; margin-top: 9px; }
+  .qvFact {
+    /* 只有一条时别拉成一整条横幅：按内容宽度来，太多就压缩 */
+    flex: 0 1 auto; min-width: 76px; max-width: 25%; padding: 7px 10px;
+    border-radius: 10px; background: var(--paper); border: 1px solid var(--line2);
+    text-align: center;
+  }
+  .qvFact em { display: block; font-style: normal; font-size: 15px; font-weight: 600; color: var(--accentInk); }
+  .qvFact i { display: block; margin-top: 1px; font-style: normal; font-size: 10.5px; color: var(--ink3); }
+  .qvQuote {
+    margin-top: 9px; padding: 7px 10px; border-left: 3px solid var(--accentLine);
+    border-radius: 0 9px 9px 0; background: var(--paper);
+    font-size: 12.5px; line-height: 1.6; color: var(--ink2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .qvQuote b { font-weight: 600; color: var(--ink); }
+  .qvNote { margin-top: 8px; font-size: 11.5px; line-height: 1.7; color: var(--ink3); }
+  .qvNote button { margin-left: 4px; padding: 5px 10px; font-size: 11.5px; border-radius: 9px; }
+
+  .cardHead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .cardHead b { font-size: 13.5px; font-weight: 600; letter-spacing: .08em; color: var(--ink0); }
+  .cardHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .cardEmpty { font-size: 12.5px; line-height: 1.7; color: var(--ink3); }
+  .mineBtns { display: flex; gap: 8px; margin-top: 10px; }
+  .mineBtns button { flex: 0 0 auto; padding: 6px 12px; font-size: 12px; }
+
+  /* 那天的聊天：竖排时间轴，行首是时刻 */
+  .dayChat { margin: 0 0 12px; }
+  .dcHead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 4px; }
+  .dcHead b { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #8A7A62; }
+  .dcHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .dcRow { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line2); }
+  .dcRow:last-child { border-bottom: none; }
+  .dcRow i {
+    flex: 0 0 auto; width: 38px; padding-top: 2px;
+    font-style: normal; font-size: 10.5px; color: var(--ink3);
+  }
+  .dcRow div { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); word-break: break-word; }
+  .dcRow.pet div { color: var(--ink2); }
+  .dcMore { width: 100%; margin-top: 8px; padding: 8px 0; color: var(--ink2); border-style: dashed; }
+
+  /* 空状态的两个按钮并排 */
+  .eBtns { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  .eBtns .eBtn { margin-top: 0; }
+  .eBtn.ghost { background: var(--paper); border-color: var(--accentLine); color: var(--accentInk); }
+
   /* ---- 主题覆盖层：统一走变量，换主题时整页跟着走 ---- */
   body { background: linear-gradient(135deg, var(--bg0), var(--bg1)); color: var(--ink); }
   header { background: linear-gradient(180deg, var(--bg0), rgba(0,0,0,0) 92%); }
@@ -598,33 +661,64 @@
   <input id="fJumpDate" type="date" class="hiddenDate">
   <input id="themePick" type="color" class="hiddenDate" value="#7C93B8">
   <div id="chips" class="chips"></div>
+  <!-- 日期头：大号日期 + 星期/第几周 + 连续记录 -->
+  <div id="dayHead" class="dayHead" hidden>
+    <div class="dTop"><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
+    <div id="dateSub" class="dateSub"></div>
+    <div class="dateRule"></div>
+  </div>
+
+  <!-- 这天的速览：电脑的日记还没生出来，也有东西看 -->
+  <section id="quickView" class="quickView" hidden>
+    <div class="qvHead"><b>这天速览</b><span id="qvSub"></span></div>
+    <div id="qvFacts" class="qvFacts"></div>
+    <div id="qvQuote" class="qvQuote" hidden></div>
+    <div id="qvNote" class="qvNote" hidden><span id="qvNoteText"></span><button id="qvGen" class="mini">请电脑写</button></div>
+  </section>
+
   <div id="agenda" class="agenda" hidden>
     <div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div>
     <div id="agendaRows"></div>
   </div>
-  <article id="card" class="paper" hidden>
+
+  <!-- 银的记录 -->
+  <article id="cardPet" class="paper" hidden>
     <div class="tape"></div>
-    <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
-    <div id="dateSub" class="dateSub"></div>
-    <div class="dateRule"></div>
+    <div class="cardHead"><b>银的记录</b><span>他写下的这天</span></div>
     <div id="summary" class="summary"></div>
+    <div id="chat" class="body"></div>
     <div id="life" class="life" hidden>
-      <div class="lifeHead">今天的小事</div>
+      <div class="lifeHead">这天的小事</div>
       <div id="lifeRows"></div>
     </div>
-    <section id="chatWrap" hidden><h3>银的记录</h3><div id="chat" class="body"></div></section>
-    <section id="mineWrap" hidden>
-      <h3>我的记录</h3>
-      <div id="highlight" class="hl"></div>
-      <div id="note" class="body"></div>
-      <div id="tags" class="tags"></div>
-    </section>
   </article>
+
+  <!-- 我的记录 -->
+  <article id="cardMine" class="paper" hidden>
+    <div class="tape pink"></div>
+    <div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span></div>
+    <div id="highlight" class="hl"></div>
+    <div id="note" class="body"></div>
+    <div id="tags" class="tags"></div>
+    <div id="mineEmpty" class="cardEmpty" hidden>这天你还没写。留一句话，手机上先存着，下次同步写回电脑。</div>
+    <div class="mineBtns"><button id="btnMineEdit" class="mini">✎ 写这天</button></div>
+  </article>
+
+  <!-- 那天的聊天：手账里也能翻到当天说过的话 -->
+  <section id="dayChat" class="dayChat" hidden>
+    <div class="dcHead"><b>那天的聊天</b><span id="dcNote"></span></div>
+    <div id="dcRows"></div>
+    <button id="btnDayChat" class="mini dcMore">去聊天页看看</button>
+  </section>
+
   <div id="emptyState" class="emptyCard" hidden>
     <div class="eIcon">✎</div>
     <b id="emptyTitle">这天还没有记录</b>
-    <span id="emptySub">给这天写几句，就存在手机里</span>
-    <button id="emptyBtn" class="eBtn">写今天</button>
+    <span id="emptySub">写几句，就存在手机里</span>
+    <div class="eBtns">
+      <button id="emptyBtn" class="eBtn">写这天</button>
+      <button id="emptyGen" class="eBtn ghost">请电脑现在写</button>
+    </div>
   </div>
   <div class="foot mood" id="pageMood">🌙 银现在有点犯困</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
@@ -818,7 +912,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v55";
+  var PAGE_VER = "v56";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -999,11 +1093,17 @@
   }
   function jumpToLatestDay() {
     if (!snap || curDate) return;                              // 自己选过日期就不动
-    if (hasRecord(dayEntry(todayStr(), false) || {})) return;   // 今天有内容
+    if (dayHasSomething(todayStr())) return;                   // 今天有内容就停在今天
     var latest = latestRecordDay();
     if (!latest || latest === todayStr()) return;
     setDate(latest);
     banner("今天还没有记录，先带你看看 " + latest.replace(/-/g, "/") + " 那天。", true);
+  }
+  // 这天有没有任何可看的东西：电脑写的、本机聊的、日程都算
+  function dayHasSomething(day) {
+    if (hasRecord(dayEntry(day, false))) return true;
+    if (agendaRowsOf(day).length) return true;
+    return dayMsgsOf(day).length > 0;
   }
   function shiftDate(delta) {
     var p = String(currentDate()).split("-");
@@ -1014,9 +1114,26 @@
   // 这周/这月里"有记录"的天数，顺手告诉你要不要补日记
   function hasRecord(d) {
     if (!d) return false;
-    if (d.summary || d.highlight || d.note) return true;
-    if ((d.life || []).length) return true;
-    return !!d.chat;
+    if (String(d.summary || "").trim() || String(d.highlight || "").trim() ||
+        String(d.note || "").trim() || chatTextOf(d)) return true;
+    if (Array.isArray(d.life) && d.life.length) return true;
+    if (Array.isArray(d.agenda) && d.agenda.length) return true;
+    return false;
+  }
+  // 快照里 day.chat 正常是字符串；万一是数组（旧数据），拼成正文，
+  // 别像以前那样把整个数组丢进 textContent 变成一堆逗号
+  function chatTextOf(d) {
+    var v = d && d.chat;
+    if (!v) return "";
+    if (typeof v === "string") return v.trim();
+    if (Array.isArray(v)) {
+      return v.map(function (x) {
+        if (!x) return "";
+        if (typeof x === "string") return x;
+        return String(x.text || x.content || "");
+      }).filter(Boolean).join("\n").trim();
+    }
+    return "";
   }
   function rangeStats(kind) {
     var parts = String(currentDate()).split("-");
@@ -1072,33 +1189,110 @@
     renderDateBar();
   }
 
-  // 空状态：一句主文案 + 一句副文案，「写今天」只在今天没记录时给
-  function showEmpty(title, sub, btn) {
+  // 空状态：一句主文案 + 一句副文案 + 两个按钮（写这天 / 请电脑写）
+  function showEmpty(title, sub, withWrite) {
     $("emptyState").hidden = false;
     $("emptyTitle").textContent = title;
     $("emptySub").textContent = sub || "";
     $("emptySub").hidden = !sub;
-    $("emptyBtn").hidden = !btn;
+    $("emptyBtn").hidden = !withWrite;
+    $("emptyGen").hidden = !withWrite;
+  }
+  function hideEmpty() { $("emptyState").hidden = true; }
+
+  // 当天(或某天)所有会话里的消息，按时间排好；手账的速览与时间轴都用它
+  function dayMsgsOf(day) {
+    var out = [], seen = {};
+    convList().forEach(function (c) {
+      msgsOf(c.id).forEach(function (m) {
+        if (dayOfTs(m.ts) !== day) return;
+        var k = c.id + "|" + m.ts + "|" + m.role + "|" + String(m.text || "").slice(0, 40);
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push({ ts: Number(m.ts) || 0, role: m.role, text: m.text, conv: c.id });
+      });
+    });
+    out.sort(function (a, b) { return a.ts - b.ts; });
+    return out;
+  }
+  function hmText(min) {
+    var m = Math.max(0, Math.round(Number(min) || 0));
+    if (m < 60) return m + " 分";
+    var h = Math.floor(m / 60), r = m % 60;
+    return r ? h + " 时 " + r + " 分" : h + " 小时";
+  }
+  // 连续记录到这天为止有多少天（本机消息也算，别只认电脑写的）
+  function streakOf(day) {
+    var set = {}, keys = dayKeys();
+    ((snap && snap.days) || []).forEach(function (x) {
+      if (x && x.date && hasRecord(x)) set[x.date] = 1;
+    });
+    convList().forEach(function (c) {
+      msgsOf(c.id).forEach(function (m) {
+        var k = dayOfTs(m.ts);
+        if (k) set[k] = 1;
+      });
+    });
+    var n = 0, p = String(day).split("-");
+    var cur = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    for (var i = 0; i < 400; i++) {
+      if (!set[localDay(cur)]) break;
+      n++;
+      cur.setDate(cur.getDate() - 1);
+    }
+    return n;
+  }
+  // 手机请电脑现写这天：排一条 op，30 分钟内不重复追问
+  var ASK_KEY = "oc.diary.ask";
+  function askedAt(day) {
+    var v = readJSON(ASK_KEY, {});
+    return (v && Number(v[day])) || 0;
+  }
+  function askDesktopDiary(day) {
+    var at = askedAt(day);
+    if (at && Date.now() - at < 30 * 60000) {
+      setSyncNote("已经请电脑写了，它写完会自己同步过来。");
+      return;
+    }
+    var m = readJSON(ASK_KEY, {}) || {};
+    m[day] = Date.now();
+    localStorage.setItem(ASK_KEY, JSON.stringify(m));
+    queueOp("diary", { act: "gen", day: day });
+    schedulePush();
+    banner("已经请电脑写 " + day.replace(/-/g, "/") + " 的日记。");
+    renderDay();
   }
 
   function renderDay() {
-    var card = $("card");
     if (!snap) {
-      card.hidden = true;
+      $("dayHead").hidden = true;
+      $("quickView").hidden = true;
+      $("cardPet").hidden = true;
+      $("cardMine").hidden = true;
+      $("dayChat").hidden = true;
       showEmpty("还没同步到内容", "点右上角 ⟳ 或下拉同步一次", false);
       return;
     }
     var day = currentDate();
     var d = dayEntry(day, false) || { date: day, summary: "", life: [], agenda: [] };
     var parts = String(day).split("-");
+    var isToday = day === todayStr();
+    var msgs = dayMsgsOf(day);
+    var rows = agendaRowsOf(day);
+    var doneN = rows.filter(function (r) { return r.done; }).length;
+    var st = (d && d.stats) || {};
+    var streak = streakOf(day);
+
+    // —— 日期头 ——
+    $("dayHead").hidden = false;
     $("dateLabel").textContent = (parts[1] || "") + "月" + (parts[2] || "") + "日";
     var hints = [];
     if (parts[0]) hints.push(parts[0]);
-    if (day === todayStr()) hints.push("今天");
+    if (isToday) hints.push("今天");
     var total = dayKeys().length;
     if (total > 1) hints.push("共 " + total + " 天");
     $("hint").textContent = hints.join(" · ");
-    // 日期下面一行：星期 · 第几周（跟 hint 的分工：hint 说"哪天/今天"，这行说"星期几/第几周"）
+    // 日期下面那行：星期 · 第几周 · 连续记录
     var weekDays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
     var sub = "";
     try {
@@ -1109,38 +1303,117 @@
         sub = weekDays[dt.getDay()] + " · 第 " + wk + " 周";
       }
     } catch (e) { sub = ""; }
+    if (streak > 1) sub += " · 连续 " + streak + " 天";
     $("dateSub").textContent = sub;
     $("dateSub").hidden = !sub;
-    $("summary").textContent = d.summary || "";
-    $("summary").hidden = !d.summary;
 
-    var life = d.life || [];
+    // —— 银写的：正文 / 摘要 / 这天的小事 ——
+    var summary = String(d.summary || "").trim();
+    var body = chatTextOf(d);
+    var life = Array.isArray(d.life) ? d.life : [];
+    var hasPet = !!(summary || body || life.length);
+    $("cardPet").hidden = !hasPet;
+    $("summary").hidden = !summary;
+    $("summary").textContent = summary;
+    $("chat").hidden = !body;
+    $("chat").textContent = body;
     $("life").hidden = life.length === 0;
     $("lifeRows").innerHTML = life.map(function (x) {
-      return '<div class="lifeRow">' + (x.t ? "<i>" + esc(x.t) + "</i>" : "") + esc(x.text) + "</div>";
+      return '<div class="lifeRow">' + (x.t ? "<i>" + esc(x.t) + "</i>" : "") +
+        esc(x.text) + "</div>";
     }).join("");
 
-    $("chatWrap").hidden = !d.chat;
-    $("chat").textContent = d.chat || "";
-    var hasMine = !!(d.highlight || d.note || d.tags);
-    $("mineWrap").hidden = !hasMine;
-    $("highlight").textContent = d.highlight ? "「" + d.highlight + "」" : "";
-    $("highlight").hidden = !d.highlight;
-    $("note").textContent = d.note || "";
-    $("note").hidden = !d.note;
+    // —— 这天的速览：不用等电脑写，本机就能算出个大概 ——
+    var facts = [];
+    if (Number(st.active_min) > 0) facts.push({ v: hmText(st.active_min), k: "陪你" });
+    if (msgs.length) facts.push({ v: msgs.length + " 条", k: "聊天" });
+    if (rows.length) facts.push({ v: doneN + "/" + rows.length, k: "日程" });
+    if (Number(st.pat) > 0) facts.push({ v: st.pat + " 次", k: "摸头" });
+    else if (Number(st.click) > 0) facts.push({ v: st.click + " 次", k: "点我" });
+    facts = facts.slice(0, 4);
+    var hasQuick = facts.length > 0 || (!hasPet && (isToday || msgs.length));
+    $("quickView").hidden = !hasQuick;
+    $("qvSub").textContent = isToday ? "今天到现在" :
+      (day === shiftDayStr(todayStr(), -1) ? "昨天" : "");
+    $("qvFacts").innerHTML = facts.map(function (f) {
+      return '<div class="qvFact"><em>' + esc(f.v) + "</em><i>" + esc(f.k) + "</i></div>";
+    }).join("");
+    $("qvFacts").hidden = facts.length === 0;
+
+    var lastMine = null, lastAny = null;
+    msgs.forEach(function (m) {
+      lastAny = m;
+      if (m.role === "user") lastMine = m;
+    });
+    var pick = lastMine || lastAny;
+    $("qvQuote").hidden = !pick;
+    $("qvQuote").innerHTML = pick
+      ? "<b>" + (pick.role === "user" ? "你说" : "银说") + "</b> " +
+        esc(hhmm(pick.ts)) + "　" + esc(String(pick.text || "").slice(0, 60))
+      : "";
+
+    // 银还没写这天：说人话 + 给个按钮，别留白
+    var askAt = askedAt(day);
+    var justAsked = !!askAt && (Date.now() - askAt < 30 * 60000);
+    var needNote = !hasPet && (isToday || facts.length > 0 || msgs.length > 0);
+    $("qvNote").hidden = !needNote;
+    if (needNote) {
+      $("qvNoteText").textContent = isToday
+        ? (justAsked ? "已经请电脑写了，等它写完就同步过来。"
+                     : "银今天还没写。聊够几句他晚上会自己补，也可以现在请他写。")
+        : (justAsked ? "已经请电脑写了，等它写完就同步过来。"
+                     : "这天银还没写下来。");
+      $("qvGen").hidden = justAsked;
+    }
+
+    // —— 我写的 ——
+    var hl = String(d.highlight || "").trim();
+    var note = String(d.note || "").trim();
     var tags = String(d.tags || "").split(/[,，\s]+/).filter(Boolean);
-    $("tags").innerHTML = tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
+    var hasMine = !!(hl || note || tags.length);
+    $("highlight").hidden = !hl;
+    $("highlight").textContent = hl ? "「" + hl + "」" : "";
+    $("note").hidden = !note;
+    $("note").textContent = note;
     $("tags").hidden = tags.length === 0;
-    var hasAny = !!(d.summary || life.length || d.chat || hasMine);
+    $("tags").innerHTML = tags.map(function (t) {
+      return '<span class="tag">' + esc(t) + "</span>";
+    }).join("");
+    $("mineEmpty").hidden = hasMine;
+    $("mineHead").textContent = hasMine ? "点「写这天」可以改" : "想补充就点下面";
+    $("btnMineEdit").textContent = hasMine ? "✎ 改这天" : "✎ 写这天";
+
+    // —— 那天的聊天：手账里也能翻到当天说过的话 ——
+    var tail = msgs.slice(-12);
+    $("dayChat").hidden = msgs.length === 0;
+    $("dcNote").textContent = msgs.length ? "共 " + msgs.length + " 条" : "";
+    $("dcRows").innerHTML = tail.map(function (m) {
+      return '<div class="dcRow' + (m.role === "user" ? "" : " pet") + '">' +
+        "<i>" + esc(hhmm(m.ts)) + "</i><div>" + esc(m.text) + "</div></div>";
+    }).join("");
+
+    // —— 什么都没有：给空状态，不给空白卡片 ——
+    var hasAny = hasPet || hasMine || msgs.length > 0 || rows.length > 0 || facts.length > 0;
+    $("cardMine").hidden = !hasAny;
     if (!hasAny) {
-      card.hidden = true;
-      var isToday = day === todayStr();
+      $("quickView").hidden = true;
+      $("dayChat").hidden = true;
+      hideEmpty();
       showEmpty(isToday ? "今天还没有记录" : "这天还没有记录",
-        isToday ? "写几句，就存在手机里" : "可以用上面的日期挑另一天", isToday);
+        isToday ? "写几句就存在手机里；也可以请电脑现在写"
+                : "可以用上面的日期挑另一天，或者现在就补写",
+        true);
+      $("emptyBtn").textContent = isToday ? "写今天" : "写这天";
+      $("emptyGen").hidden = false;
       return;
     }
-    card.hidden = false;
-    $("emptyState").hidden = true;
+    hideEmpty();
+  }
+  function shiftDayStr(day, delta) {
+    var p = String(day).split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() + delta);
+    return localDay(d);
   }
 
   function fmtAt(iso) {
@@ -3881,7 +4154,11 @@
     toggleAgenda(day, idx);
   });
   $("btnDiaryEdit").onclick = openDiaryEdit;
+  $("btnMineEdit").onclick = openDiaryEdit;
   $("emptyBtn").onclick = openDiaryEdit;
+  $("emptyGen").onclick = function () { askDesktopDiary(currentDate()); };
+  $("qvGen").onclick = function () { askDesktopDiary(currentDate()); };
+  $("btnDayChat").onclick = function () { switchTab("chat"); };
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
   // 注：输入框焦点相关的抬起/复位统一在下面 viewport 那一段处理，别在这里再挂一份
@@ -4236,6 +4513,7 @@
     viewMyMemory: viewMyMemory, memPins: memPins, dropMem: dropMem,
     dumpLocal: dumpLocal, restoreLocal: restoreLocal, pushBackup: pushBackup,
     showUndo: showUndo, hideUndo: hideUndo,
+    setDate: setDate, currentDate: currentDate, dayMsgs: dayMsgsOf,
     undoPending: function () { return !!undoFn; }
   };
 })();
