@@ -945,9 +945,11 @@
   <div class="quick" id="quickRow" hidden></div>
   <div class="composer">
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
+    <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
+  <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
   <div class="pickBar" id="pickBar" hidden>
     <button id="btnPickCancel">取消</button>
     <span id="pickCount">已选 0 条</span>
@@ -1117,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v76";
+  var PAGE_VER = "v77";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2790,8 +2792,28 @@
   function putCard(cid, m, card) {
     if (!m || !card) return;
     var map = cards();
-    map[itemKey(cid, m)] = { day: card.day, title: card.title };
+    map[itemKey(cid, m)] = { day: card.day, title: card.title || "", kind: card.kind || "" };
     saveCards(map);
+  }
+  // 「记到当天的手账」：把这句话补进那天的「一件小事」，标题/标签沿用原有的，别清空
+  function saveSentenceToDay(key) {
+    var map = cards(), cd = map[key];
+    if (!cd) return;
+    var cid = curConv(), msg = null;
+    msgsOf(cid).forEach(function (m) { if (itemKey(cid, m) === key) msg = m; });
+    if (!msg) return;
+    var day = cd.day || todayStr();
+    var d = dayEntry(day, true);
+    var text = String(msg.text || "").trim();
+    var old = String(d.note || "").trim();
+    if (text && old.indexOf(text) < 0) d.note = old ? old + " " + text : text;
+    saveSnapCache();
+    queueOp("diary", { day: day, title: String(d.highlight || ""),
+                       note: String(d.note || ""), tags: String(d.tags || "") });
+    delete map[key];
+    saveCards(map);
+    renderChat();
+    banner("记到 " + dayLabel(day) + " 的手账了，正在写回电脑。");
   }
 
   function stripTags(text) {
@@ -2958,11 +2980,18 @@
       prev = m;
       // 银的话带一条语音：点一下就念，不用长按翻菜单
       var vbar = (m.role !== "user" && !pickMode && supportsTTS()) ? voiceBar(key, m.text) : "";
-      // 他提到某天的手账时，气泡下面挂一张点得开的卡片
+      // 他提到某天的手账时，气泡下面挂一张点得开的卡片；
+      // 看完照片说的话，挂的是「记进今天」——两种共用一套样式
       var cd = cardMap[key];
-      var card = (!cd || pickMode) ? "" : '<div class="cardMsg" data-day="' + esc(cd.day) + '">' +
-        '<i>📖</i><b>' + esc(dayLabel(cd.day)) + (cd.title ? " · " + esc(cd.title) : "") + "</b>" +
-        "<span>点开看那天</span></div>";
+      var card = "";
+      if (cd && !pickMode) {
+        card = cd.kind === "note"
+          ? '<div class="cardMsg" data-note="' + esc(key) + '"><i>✎</i><b>记到 ' +
+            esc(dayLabel(cd.day)) + " 的手账</b><span>点一下</span></div>"
+          : '<div class="cardMsg" data-day="' + esc(cd.day) + '"><i>📖</i><b>' +
+            esc(dayLabel(cd.day)) + (cd.title ? " · " + esc(cd.title) : "") + "</b>" +
+            "<span>点开看那天</span></div>";
+      }
       return sep + timeSep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
         '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + vbar + "</div></div>" +
         card;
@@ -3436,6 +3465,90 @@
     failCid = "";
     renderChat();
     request(historyForModel(cid), cid);
+  }
+
+  // ---------- 拍张照给银看（用电脑推上来的识图配置和同一把密钥）----------
+  function visionCfg() {
+    var v = (snap && snap.vision) || {};
+    if (!v.enabled) return null;
+    var base = String(v.base_url || "").replace(/\/+$/, "");
+    var model = String(v.model || "").trim();
+    var key = String(v.api_key || "").trim();
+    if (!base || !model || !key) return null;
+    return { base: base, model: model, key: key };
+  }
+  // 手机原图太大：长边缩到 768、转 JPEG，够模型看清又省流量
+  function shrinkPhoto(file, done) {
+    try {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+        var k = Math.min(1, 768 / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(w * k);
+        cv.height = Math.round(h * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        try { done(cv.toDataURL("image/jpeg", 0.78)); } catch (e) { done(""); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); done(""); };
+      img.src = url;
+    } catch (e) {
+      done("");
+    }
+  }
+  function askPhoto(dataUrl) {
+    var v = visionCfg();
+    if (!v) { setSyncNote("还没配识图：让电脑在「对话设置 → 接口 → 识图」里开一下。"); return; }
+    if (busy) { setSyncNote("等这条说完再看照片。"); return; }
+    if (!dataUrl) { setSyncNote("这张图读不出来，换一张试试。"); return; }
+    var cid = curConv();
+    busy = true; busyCid = cid; failCid = "";
+    $("btnSend").disabled = true;
+    renderChat();
+    setSyncNote("看照片…");
+    var ask = "看看这张照片，用一两句话说说你看到了什么、心里什么感觉。"
+      + "第一人称，口语，别写旁白，也别提「图片」这类词。";
+    fetch(v.base + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + v.key },
+      body: JSON.stringify({
+        model: v.model, temperature: 0.85, max_tokens: 300,
+        messages: [
+          { role: "system", content: systemPrompt() },
+          { role: "user", content: [
+            { type: "text", text: ask },
+            { type: "image_url", image_url: { url: dataUrl } }
+          ] }
+        ]
+      })
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (t) {
+        throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
+      });
+      return res.json().then(function (data) {
+        var t = "";
+        try { t = data.choices[0].message.content || ""; } catch (e) { t = ""; }
+        return t;
+      });
+    }).then(function (text) {
+      var got = takeCard(text);
+      var reply = renderReply(got.text);
+      if (!reply) throw new Error("模型没有返回内容");
+      var m = addLocal(cid, "assistant", reply);
+      putCard(cid, m, { day: todayStr(), kind: "note" });   // 底下挂「记进今天」
+      moodFor(reply);
+      schedulePush();
+      if (cfg.tts && supportsTTS()) speak(reply);
+      setSyncNote("");
+    }).catch(function (err) {
+      setSyncNote("识图没接上：" + err.message);
+    }).then(function () {
+      busy = false;
+      $("btnSend").disabled = false;
+      renderChat();
+    });
   }
 
   function sendChat() {
@@ -4907,6 +5020,16 @@
     var row = $("quickRow");
     row.hidden = !row.hidden;
   };
+  // 拍照键：配了识图才露出来，按住不抢焦点（同表情键）
+  if (visionCfg()) $("btnPhoto").hidden = false;
+  $("btnPhoto").addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  $("btnPhoto").onclick = function () { $("photoInput").click(); };
+  $("photoInput").onchange = function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f) return;
+    shrinkPhoto(f, askPhoto);
+  };
   $("themePick").onchange = function () {
     if (!this.value) return;
     pushSlot(this.value);            // 选过的颜色自动进「我的配色」前三格
@@ -4932,9 +5055,11 @@
   $("chatLog").addEventListener("scroll", updateJumpNew);
   // 点银的语音条：念这一条；正在念就停
   $("chatLog").addEventListener("click", function (e) {
-    // 先看是不是点了手账卡片：切到手账那天
+    // 先看是不是点了手账卡片：一张是翻到那天，一张是把这句话记进当天
     var card = (e.target && e.target.closest) ? e.target.closest(".cardMsg") : null;
     if (card) {
+      var noteKey = card.getAttribute("data-note");
+      if (noteKey) { saveSentenceToDay(noteKey); return; }
       var day = card.getAttribute("data-day");
       if (day) { switchTab("diary"); setDate(day); }
       return;
@@ -5202,7 +5327,7 @@
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
-    card: takeCard,
+    card: takeCard, vision: visionCfg,
     history: historyForModel, turnCap: turnCap,
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
