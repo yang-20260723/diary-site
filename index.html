@@ -91,6 +91,29 @@
   .tape.pink { background: var(--pink); }
   .date { font-size: 22px; letter-spacing: .5px; color: #4A4238; font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
+  /* 日期下面一行细字：星期 + 第几周；再压一条短横线把排头和正文分开 */
+  .dateSub { margin-top: 2px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink2); }
+  .dateRule { width: 26px; height: 2px; margin: 10px 0 2px; border-radius: 2px; background: var(--accentLine); }
+  /* 空状态：一句主文案 + 一句副文案 + 一个主按钮 */
+  .emptyCard {
+    margin: 4px 2px 14px; padding: 22px 18px; text-align: center;
+    background: var(--paper); border: 1px dashed var(--line);
+    border-radius: 16px; box-shadow: var(--sh1);
+  }
+  .emptyCard[hidden] { display: none; }
+  .emptyCard .eIcon {
+    width: 40px; height: 40px; margin: 0 auto 10px; border-radius: 13px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accentSoft); color: var(--accentInk); font-size: 18px;
+  }
+  .emptyCard b { display: block; font-size: 15px; font-weight: 600; color: var(--ink0); }
+  .emptyCard span { display: block; margin-top: 5px; font-size: 12px; color: var(--ink3); }
+  .emptyCard .eBtn {
+    margin-top: 14px; padding: 9px 22px; border-radius: 12px;
+    background: var(--accent); border-color: var(--accent); color: #fff; font-size: 13.5px;
+  }
+  /* 消息之间超过 10 分钟才插一条居中时间，比每条都挂小字清爽 */
+  .timeSep { text-align: center; font-size: 10.5px; color: var(--ink3); margin: 2px 0 8px; letter-spacing: .04em; }
   .summary { margin: 10px 0 0; font-size: 13px; color: #6B6252; }
   .life {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
@@ -185,8 +208,6 @@
   }
   /* 连续同一人说的话收紧间距，像一段而不是一堆 */
   .msg.cont { margin-bottom: 4px; }
-  .msg .stamp { font-size: 9.5px; color: #C0B49C; line-height: 1; padding-bottom: 3px; }
-  .msg.me .stamp { order: -1; }   /* 时间朝气泡内侧，两边看着才对称 */
   .msg.sys { justify-content: center; }
   .msg.sys .bubble { background: transparent; border: none; box-shadow: none; font-size: 12px; color: var(--ink3); }
   /* 日期分隔：只留中间一行小字 + 两侧短线，别抢视线 */
@@ -291,16 +312,23 @@
   .convSearch:focus { outline: none; border-color: var(--blue); }
   .convList { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .convItem {
-    padding: 9px 11px; margin-bottom: 6px; border-radius: 12px;
+    position: relative; padding: 10px 11px 10px 13px; margin-bottom: 6px; border-radius: 12px;
     background: #FFFFFF; border: 1px solid var(--line2);
   }
+  /* 当前会话在左侧加一条竖条，比整块变色更容易扫 */
+  .convItem::before {
+    content: ""; position: absolute; left: 0; top: 9px; bottom: 9px;
+    width: 3px; border-radius: 2px; background: transparent;
+  }
+  .convItem.on::before { background: var(--accent); }
   .convItem.on { background: #F3E7D6; border-color: #DFC9AC; }
   .ciTop { display: flex; align-items: baseline; gap: 6px; }
   .ciTop b {
     flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #4A4238;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-word;
   }
-  .ciTop span { font-size: 10px; color: var(--ink3); }
+  .ciTop span { flex: 0 0 auto; font-size: 10px; color: var(--ink3); }
   .ciSub {
     margin-top: 2px; font-size: 11.5px; color: var(--ink3);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -484,7 +512,6 @@
   .msg.pet .bubble::before { border-right-color: var(--paper); }
   .msg.me .bubble { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); }
   .msg.me .bubble::before { border-left-color: var(--accentSoft); }
-  .msg .stamp { color: var(--ink3); }
   .daySep { color: var(--ink3); }
   .daySep::before, .daySep::after { background: var(--line); }
   .bubble.fav::after { color: var(--accent); }
@@ -550,6 +577,8 @@
   <article id="card" class="paper" hidden>
     <div class="tape"></div>
     <div><span id="dateLabel" class="date"></span><span id="hint" class="hint"></span></div>
+    <div id="dateSub" class="dateSub"></div>
+    <div class="dateRule"></div>
     <div id="summary" class="summary"></div>
     <div id="life" class="life" hidden>
       <div class="lifeHead">今天的小事</div>
@@ -563,7 +592,12 @@
       <div id="tags" class="tags"></div>
     </section>
   </article>
-  <div id="emptyState" class="foot">还没有内容</div>
+  <div id="emptyState" class="emptyCard" hidden>
+    <div class="eIcon">✎</div>
+    <b id="emptyTitle">这天还没有记录</b>
+    <span id="emptySub">给这天写几句，就存在手机里</span>
+    <button id="emptyBtn" class="eBtn">写今天</button>
+  </div>
   <div class="foot mood" id="pageMood">🌙 银现在有点犯困</div>
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
 </div>
@@ -750,7 +784,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v48";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
+  var PAGE_VER = "v49";                  // 页面版本：手机上能直接看到，方便确认是不是新页面
   var cfg = {}, snap = null, picked = 0, busy = false, pushTimer = 0;
   var failCid = "";           // 哪段会话的回复没接上模型（用来显示「重试」）
   var busyCid = "";           // 正在等回复的那段会话
@@ -800,7 +834,11 @@
     var n = Number(ts) || 0;
     if (!n) return "";
     var d = new Date(n * 1000), now = new Date();
-    if (localDay(d) === localDay(now)) return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    var day = localDay(d), today = localDay(now);
+    if (day === today) return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    var diff = Math.round((new Date(today + "T00:00:00") - new Date(day + "T00:00:00")) / 86400000);
+    if (diff === 1) return "昨天";
+    if (diff > 1 && diff < 7) return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][d.getDay()];
     return (d.getMonth() + 1) + "/" + d.getDate();
   }
 
@@ -861,7 +899,7 @@
       refreshKeyNote();
     }).catch(function (err) {
       if (snap) banner("没连上（" + err.message + "），下面显示的是上次同步的内容。");
-      else { banner(err.message); $("emptyState").textContent = "还没有内容：" + err.message; }
+      else { banner(err.message); showEmpty("还没同步到内容", err.message, false); }
     }).then(function () { $("btnRefresh").disabled = false; });
   }
 
@@ -980,9 +1018,22 @@
     renderDateBar();
   }
 
+  // 空状态：一句主文案 + 一句副文案，「写今天」只在今天没记录时给
+  function showEmpty(title, sub, btn) {
+    $("emptyState").hidden = false;
+    $("emptyTitle").textContent = title;
+    $("emptySub").textContent = sub || "";
+    $("emptySub").hidden = !sub;
+    $("emptyBtn").hidden = !btn;
+  }
+
   function renderDay() {
     var card = $("card");
-    if (!snap) { card.hidden = true; $("emptyState").hidden = false; return; }
+    if (!snap) {
+      card.hidden = true;
+      showEmpty("还没同步到内容", "点右上角 ⟳ 或下拉同步一次", false);
+      return;
+    }
     var day = currentDate();
     var d = dayEntry(day, false) || { date: day, summary: "", life: [], agenda: [] };
     var parts = String(day).split("-");
@@ -993,6 +1044,19 @@
     var total = dayKeys().length;
     if (total > 1) hints.push("共 " + total + " 天");
     $("hint").textContent = hints.join(" · ");
+    // 日期下面一行：星期 · 第几周（跟 hint 的分工：hint 说"哪天/今天"，这行说"星期几/第几周"）
+    var weekDays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    var sub = "";
+    try {
+      var dt = new Date(day + "T00:00:00");
+      if (!isNaN(dt.getTime())) {
+        var jan1 = new Date(dt.getFullYear() + "-01-01T00:00:00");
+        var wk = Math.ceil((((dt - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+        sub = weekDays[dt.getDay()] + " · 第 " + wk + " 周";
+      }
+    } catch (e) { sub = ""; }
+    $("dateSub").textContent = sub;
+    $("dateSub").hidden = !sub;
     $("summary").textContent = d.summary || "";
     $("summary").hidden = !d.summary;
 
@@ -1016,9 +1080,9 @@
     var hasAny = !!(d.summary || life.length || d.chat || hasMine);
     if (!hasAny) {
       card.hidden = true;
-      $("emptyState").hidden = false;
-      $("emptyState").textContent = day === todayStr()
-        ? "今天还没有记录，点右下角 ✎ 写日记" : "这天还没有记录";
+      var isToday = day === todayStr();
+      showEmpty(isToday ? "今天还没有记录" : "这天还没有记录",
+        isToday ? "写几句，就存在手机里" : "可以用上面的日期挑另一天", isToday);
       return;
     }
     card.hidden = false;
@@ -2038,16 +2102,20 @@
       var same = !!prev && prev.role === m.role && gap < 180;
       var cls = "msg " + who + (same ? " cont" : "") + (pickMode && pickedKeys[key] ? " sel" : "");
       var day = dayOfTs(m.ts);
+      var newDay = !!(day && day !== lastDay);
       var sep = "";
-      if (day && day !== lastDay) {
+      if (newDay) {
         lastDay = day;
         sep = '<div class="daySep"><span>' + esc(dayLabel(day)) + "</span></div>";
       }
-      // 时间只在「换人」或「隔一会儿」的时候出现，不然每条都挂一行小字太碎
-      var stamp = (same && gap < 120) ? "" : '<span class="stamp">' + hhmm(m.ts) + "</span>";
+      // 时间不再挂在每条气泡上，改成隔 10 分钟插一条居中的时间（换天时只留日期分隔）
+      var timeSep = "";
+      if (!newDay && gap > 600) {
+        timeSep = '<div class="timeSep">' + hhmm(m.ts) + "</div>";
+      }
       prev = m;
-      return sep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
-        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div>" + stamp + "</div>";
+      return sep + timeSep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
+        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + "</div></div>";
     }).join("");
     if (!view.length) {
       html = '<div class="msg sys"><div class="bubble">还没说过话。说一句试试？</div></div>';
@@ -3373,6 +3441,7 @@
     toggleAgenda(day, idx);
   });
   $("btnDiaryEdit").onclick = openDiaryEdit;
+  $("emptyBtn").onclick = openDiaryEdit;
   $("btnDiaryCancel").onclick = function () { $("diaryEdit").close(); };
   $("btnDiarySave").onclick = saveDiary;
   // 注：输入框焦点相关的抬起/复位统一在下面 viewport 那一段处理，别在这里再挂一份
