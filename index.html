@@ -302,12 +302,6 @@
     flex: 0 0 auto; width: 42px; height: 46px; padding: 0; border-radius: 16px;
     font-size: 19px; line-height: 1; background: #FFFDF8;
   }
-  /* 录音中：键变红并轻轻呼吸，让人知道麦克风是开着的 */
-  .composer .emo.rec {
-    background: #C4566A; border-color: #C4566A; color: #fff; font-size: 12px;
-    animation: recPulse 1.1s ease-in-out infinite;
-  }
-  @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
   /* ---- 表情快捷键 / 长按操作 ---- */
@@ -952,7 +946,6 @@
   <div class="composer">
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
     <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
-    <button class="ico emo" id="btnMic" title="点一下开始说，再点一下转成文字" hidden>🎤</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -1126,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v83";
+  var PAGE_VER = "v84";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2961,7 +2954,6 @@
   function renderChat(forceBottom) {
     var cid = curConv();
     $("btnPhoto").hidden = !visionCfg();     // 快照到了才露出拍照键
-    $("btnMic").hidden = !audioCfg().asr;    // 语音输入同理
     var items = msgsOf(cid);
     var limit = shownLimit[cid] || RENDER_STEP;
     var hidden = items.length > limit ? items.length - limit : 0;
@@ -3702,23 +3694,14 @@
   // 电脑推上来的语音配置（密钥沿用识图那把百炼密钥）
   function audioCfg() {
     var a = (snap && snap.audio) || {};
-    var t = a.tts || {}, s = a.asr || {};
+    var t = a.tts || {};
     var key = String(t.api_key || "").trim();
     var canTts = !!t.enabled && !!key && !!(window.OCNative && window.OCNative.playUrl);
-    var canRec = !!(window.OCNative && window.OCNative.startRec) ||
-      (!!window.MediaRecorder &&
-        !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
-    var canAsr = !!s.enabled && !!key && canRec;
     return {
       tts: canTts ? {
         url: "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
         model: String(t.model || "qwen3-tts-flash").trim(),
-        voice: String(t.voice || "Cherry").trim(),
-        key: key
-      } : null,
-      asr: canAsr ? {
-        url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-        model: String(s.model || "qwen3-asr-flash").trim(),
+        voice: String(t.voice || "Moon").trim(),
         key: key
       } : null
     };
@@ -3861,258 +3844,6 @@
       done();
       setSyncNote("朗读没起来：可以长按气泡选「朗读」再试。");
     }
-  }
-
-  // ---------- 按住说话：录一段 → 16k 单声道 WAV → 百炼识别成字 ----------
-  // App 里录音交给原生（WebView 在部分机型上开不了麦克风），浏览器里退回 MediaRecorder
-  var rec = { on: false, discard: false, t0: 0, timer: 0, mr: null, stream: null, chunks: [] };
-  var REC_MAX_SEC = 30;                 // 再长 base64 塞进请求里会被网关掐
-  function markRec(on) {
-    var b = $("btnMic");
-    if (!b) return;
-    b.classList.toggle("rec", !!on);
-    b.textContent = on ? "■ 0s" : "🎤";
-  }
-  function recStopTimer() {
-    if (rec.timer) { clearInterval(rec.timer); rec.timer = 0; }
-  }
-  function recTick() {
-    var s = Math.floor((Date.now() - rec.t0) / 1000);
-    var b = $("btnMic");
-    if (b && rec.on) b.textContent = "■ " + s + "s";
-    if (s >= REC_MAX_SEC) stopRec();
-  }
-  function recBegin() {
-    rec.on = true;
-    rec.discard = false;
-    rec.t0 = Date.now();
-    markRec(true);
-    recStopTimer();
-    rec.timer = setInterval(recTick, 500);
-  }
-  // 收掉网页录音那一路（原生那边由 stopRec 自己收尾）
-  function dropRec() {
-    recStopTimer();
-    rec.on = false;
-    if (rec.stream) {
-      try {
-        rec.stream.getTracks().forEach(function (t) { t.stop(); });
-      } catch (e) { /* 忽略 */ }
-      rec.stream = null;
-    }
-    rec.mr = null;
-    markRec(false);
-  }
-  function startRec() {
-    var c = audioCfg().asr;
-    if (!c) { setSyncNote("还没开语音输入：让电脑在「对话设置 → 接口 → 语音输入」里打开。"); return; }
-    if (rec.on) return;
-    if (window.OCNative && window.OCNative.startRec) {
-      var ok = false;
-      try { ok = window.OCNative.startRec(); } catch (e) { ok = false; }
-      if (ok) { recBegin(); setSyncNote(""); return; }
-      // 原生说权限还没给：它已经弹窗了，等 __ocMicReady / __ocMicDenied
-      markRec(false);
-      setSyncNote("先在弹窗里允许麦克风，再点一次话筒。");
-      return;
-    }
-    recBegin();
-    webStartRec();
-  }
-  function stopRec() {
-    if (!rec.on) return;
-    var ms = Date.now() - rec.t0;
-    rec.on = false;
-    recStopTimer();
-    markRec(false);
-    if (ms < 500) {                     // 误触：这段直接丢掉
-      rec.discard = true;
-      if (window.OCNative && window.OCNative.stopRec) {
-        try { window.OCNative.stopRec(); } catch (e) { /* 忽略 */ }
-      } else if (rec.mr) {
-        try { rec.mr.stop(); } catch (e) { /* 忽略 */ }
-      }
-      setSyncNote("太短了，按住多说一会儿。");
-      return;
-    }
-    if (window.OCNative && window.OCNative.stopRec) {
-      try { window.OCNative.stopRec(); return; } catch (e) { /* 落到网页录音 */ }
-    }
-    if (rec.mr) {
-      try { rec.mr.stop(); } catch (e) { dropRec(); setSyncNote("录音停不下来，再试一次。"); }
-    }
-  }
-  function toggleRec() {
-    if (rec.on) stopRec();
-    else startRec();
-  }
-  // 识别出来的话先放进输入框，留给他改，不自动发
-  function fillInput(text) {
-    var el = $("chatInput");
-    var old = el.value.trim();
-    el.value = old ? old + " " + text : text;
-    el.style.height = "auto";
-    el.style.height = Math.min(120, el.scrollHeight) + "px";
-    setSyncNote("");
-    el.focus();
-  }
-  // 原生录完这段：把 WAV 的 data URI 送回来
-  window.__ocVoice = function (uri, ms) {
-    rec.on = false;
-    recStopTimer();
-    markRec(false);
-    if (rec.discard) { rec.discard = false; return; }
-    if (!uri) { setSyncNote("没录到声音，再试一次。"); return; }
-    var c = audioCfg().asr;
-    if (!c) { setSyncNote("语音输入没配好。"); return; }
-    setSyncNote("听你说…");
-    askAsr(uri, c).then(function (text) {
-      if (!text) { setSyncNote("没听清，再说一次？"); return; }
-      fillInput(text);
-    }).catch(function (err) {
-      setSyncNote("识别没接上：" + err.message);
-    });
-  };
-  window.__ocMicReady = function () { setSyncNote("麦克风好了，再点一下话筒就能说。"); };
-  window.__ocMicDenied = function () { setSyncNote("没给麦克风权限，发不了语音。"); };
-  // 浏览器里没有原生录音：getUserMedia + MediaRecorder 走一遍
-  function webStartRec() {
-    navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
-    }).then(function (stream) {
-      var mr = null;
-      try { mr = new MediaRecorder(stream); }
-      catch (e) { mr = null; }
-      if (!mr) {
-        try { mr = new MediaRecorder(stream, { mimeType: "audio/webm" }); }
-        catch (e2) { mr = null; }
-      }
-      if (!mr) {
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* 忽略 */ }
-        dropRec();
-        setSyncNote("这台手机录不了音。");
-        return;
-      }
-      rec.stream = stream;
-      rec.mr = mr;
-      rec.chunks = [];
-      mr.ondataavailable = function (ev) {
-        if (ev.data && ev.data.size) rec.chunks.push(ev.data);
-      };
-      mr.onstop = function () {
-        var parts = rec.chunks.slice();
-        var type = mr.mimeType || "audio/webm";
-        dropRec();
-        if (rec.discard) { rec.discard = false; return; }
-        if (!parts.length) { setSyncNote("没录到声音，再试一次。"); return; }
-        var blob = new Blob(parts, { type: type });
-        if (blob.size < 2000) { setSyncNote("太短了，多说几句吧。"); return; }
-        setSyncNote("听你说…");
-        blobToWav(blob, function (uri) {
-          var c2 = audioCfg().asr;
-          if (!uri) { setSyncNote("这段录音读不出来，再试一次。"); return; }
-          if (!c2) { setSyncNote("语音输入没配好。"); return; }
-          askAsr(uri, c2).then(function (text) {
-            if (!text) { setSyncNote("没听清，再说一次？"); return; }
-            fillInput(text);
-          }).catch(function (err) {
-            setSyncNote("识别没接上：" + err.message);
-          });
-        });
-      };
-      mr.start();
-    }).catch(function (err) {
-      dropRec();
-      setSyncNote("麦克风没打开：" + ((err && err.message) || "权限被拒了") + "。");
-    });
-  }
-  // 录音（webm/opus）→ AudioBuffer → 16k 单声道 16bit WAV 的 data URI
-  function blobToWav(blob, done) {
-    var fr = new FileReader();
-    fr.onerror = function () { done(""); };
-    fr.onload = function () {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) { done(""); return; }
-      var ctx = null;
-      try { ctx = new AC(); } catch (e) { done(""); return; }
-      ctx.decodeAudioData(fr.result, function (buf) {
-        try { ctx.close(); } catch (e) { /* 忽略 */ }
-        resampleWav(buf, done);
-      }, function () {
-        try { ctx.close(); } catch (e) { /* 忽略 */ }
-        done("");
-      });
-    };
-    fr.readAsArrayBuffer(blob);
-  }
-  function resampleWav(buf, done) {
-    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    var rate = 16000;
-    if (!OAC) { done(""); return; }
-    var frames = Math.max(1, Math.ceil(buf.duration * rate));
-    var off = null;
-    try { off = new OAC(1, frames, rate); } catch (e) { done(""); return; }
-    var src = off.createBufferSource();
-    src.buffer = buf;
-    src.connect(off.destination);
-    src.start(0);
-    off.startRendering().then(function (r) {
-      done(wavDataUri(r.getChannelData(0), rate));
-    }).catch(function () { done(""); });
-  }
-  function wavDataUri(f32, rate) {
-    var n = f32.length;
-    var ab = new ArrayBuffer(44 + n * 2);
-    var dv = new DataView(ab);
-    function tag(at, s) {
-      for (var i = 0; i < s.length; i++) dv.setUint8(at + i, s.charCodeAt(i));
-    }
-    tag(0, "RIFF");
-    dv.setUint32(4, 36 + n * 2, true);
-    tag(8, "WAVE");
-    tag(12, "fmt ");
-    dv.setUint32(16, 16, true);
-    dv.setUint16(20, 1, true);            // PCM
-    dv.setUint16(22, 1, true);            // 单声道
-    dv.setUint32(24, rate, true);
-    dv.setUint32(28, rate * 2, true);
-    dv.setUint16(32, 2, true);
-    dv.setUint16(34, 16, true);
-    tag(36, "data");
-    dv.setUint32(40, n * 2, true);
-    var o = 44;
-    for (var i = 0; i < n; i++, o += 2) {
-      var s = Math.max(-1, Math.min(1, f32[i]));
-      dv.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-    }
-    var u8 = new Uint8Array(ab), str = "", CH = 0x8000;
-    for (var k = 0; k < u8.length; k += CH) {
-      str += String.fromCharCode.apply(null, u8.subarray(k, k + CH));
-    }
-    return "data:audio/wav;base64," + btoa(str);
-  }
-  function askAsr(uri, c) {
-    return fetch(c.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-      body: JSON.stringify({
-        model: c.model,
-        messages: [{
-          role: "user",
-          content: [{ type: "input_audio", input_audio: { data: uri } }]
-        }],
-        asr_options: { language: "zh" }
-      })
-    }).then(function (res) {
-      if (!res.ok) return res.text().then(function (t) {
-        throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
-      });
-      return res.json();
-    }).then(function (data) {
-      var t = "";
-      try { t = String(data.choices[0].message.content || ""); } catch (e) { t = ""; }
-      return t.replace(/\s+/g, " ").trim();
-    });
   }
 
   function copyText(text) {
@@ -5377,9 +5108,6 @@
     if (!f) return;
     shrinkPhoto(f, askPhoto);
   };
-  // 按住说话：配了语音输入才露出来；点一下开始录，再点一下停、识别成字
-  $("btnMic").addEventListener("pointerdown", function (e) { e.preventDefault(); });
-  $("btnMic").onclick = toggleRec;
   $("themePick").onchange = function () {
     if (!this.value) return;
     pushSlot(this.value);            // 选过的颜色自动进「我的配色」前三格
