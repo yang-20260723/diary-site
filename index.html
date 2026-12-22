@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v77";
+  var PAGE_VER = "v78";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2953,6 +2953,7 @@
   var shownLimit = {};
   function renderChat(forceBottom) {
     var cid = curConv();
+    $("btnPhoto").hidden = !visionCfg();     // 快照到了才露出拍照键
     var items = msgsOf(cid);
     var limit = shownLimit[cid] || RENDER_STEP;
     var hidden = items.length > limit ? items.length - limit : 0;
@@ -5020,8 +5021,7 @@
     var row = $("quickRow");
     row.hidden = !row.hidden;
   };
-  // 拍照键：配了识图才露出来，按住不抢焦点（同表情键）
-  if (visionCfg()) $("btnPhoto").hidden = false;
+  // 拍照键：配了识图才露出来（快照是异步到的，所以每次渲染都跟着刷一下）
   $("btnPhoto").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("btnPhoto").onclick = function () { $("photoInput").click(); };
   $("photoInput").onchange = function () {
