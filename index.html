@@ -1071,7 +1071,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v66";
+  var PAGE_VER = "v67";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4894,17 +4894,20 @@
   function diaryInput(el) {
     return !!(el && el.closest && el.closest("#viewDiary input, #viewDiary textarea"));
   }
-  // 只挪「刚好够用」的那一点：整页被扫走一次才是最难受的
-  function liftDiaryInput(el) {
+  // 键盘会把下半屏吃掉：把输入框挪到可见区上方约 1/3，
+  // 浏览器的自动滚动就没有余量可跳了（实测它会自己滚一大截到这里）
+  function settleDiaryInput(el) {
     if (!diaryInput(el) || !el.getBoundingClientRect) return;
     var ih = window.innerHeight || 0;
     if (!ih) return;
+    var vis = ih - kbGuess();
+    if (vis < 120) return;
     var r = el.getBoundingClientRect();
-    var safe = ih - kbGuess() - 24;
-    if (r.bottom <= safe) return;
-    var dy = Math.min(r.bottom - safe, r.top - 16);   // 别把框顶到看不见的地方
-    if (dy <= 0) return;
-    if (typeof window.scrollBy === "function") window.scrollBy(0, dy);
+    var dy = (r.top + r.height / 2) - vis * 0.36;
+    if (Math.abs(dy) < 20) return;
+    var maxY = Math.max(0, (document.body.scrollHeight || 0) - ih);
+    var y = Math.min(Math.max(0, (window.scrollY || 0) + dy), maxY);
+    if (typeof window.scrollTo === "function") window.scrollTo(0, y);
   }
   function diaryTypingOn() {
     document.documentElement.style.setProperty("--kbpad", kbGuess() + "px");
@@ -4918,8 +4921,8 @@
     var el = e.target;
     if (!diaryInput(el)) return;
     diaryTypingOn();
-    liftDiaryInput(el);               // 焦点到手、键盘还没盖上来：这时候让位最稳
-    setTimeout(function () { liftDiaryInput(el); }, 240);   // 键盘真是盖上来时再补一次
+    settleDiaryInput(el);             // 焦点到手、键盘还没盖上来：这时候让位最稳
+    setTimeout(function () { settleDiaryInput(el); }, 260);   // 键盘真起来后按真实高度再校一次
   });
   document.addEventListener("focusout", function (e) {
     if (!diaryInput(e.target)) return;
