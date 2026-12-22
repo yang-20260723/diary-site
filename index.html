@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v85";
+  var PAGE_VER = "v86";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3700,14 +3700,25 @@
     zh.sort(function (a, b) { return (b.localService ? 1 : 0) - (a.localService ? 1 : 0); });
     return zh[0] || null;
   }
+  // 真机念过一遍就记住真实音频时长（微信的语音条长度就是这么来的）；
+  // 没念过的句子先按中文每秒 4 个字估
+  var DUR_KEY = "oc.tts.dur";
+  function durMap() { return readJSON(DUR_KEY, {}) || {}; }
+  function realSec(text) {
+    var v = durMap()[hashOf("d" + String(text || ""))];
+    return (typeof v === "number" && v > 0.4) ? v : 0;
+  }
+  function fmtSec(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
+  }
   function voiceSec(text) {
+    var real = realSec(text);
+    if (real) return real;
     var s = stripTags(String(text || "")).replace(/\s+/g, "");
     return Math.max(2, Math.round(s.length / 4));     // 中文大约每秒 4 个字
   }
-  function voiceLen(text) {
-    var sec = voiceSec(text);
-    return Math.floor(sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
-  }
+  function voiceLen(text) { return fmtSec(voiceSec(text)); }
   // 语音条：小三角 + 波形 + 时长；点一下才开始动，念完自己停。
   // 波形高度按这条消息的哈希算，每条长得不一样，像各自的声音。
   var VWAVE = [0.55, 0.9, 0.4, 1, 0.62, 0.85, 0.45];
@@ -3726,6 +3737,7 @@
   // 停掉朗读：原生和网页两条路都断一下，再把语音条高亮全撤掉
   function stopSpeak(node) {
     window.__ocTtsEnd = null;
+    window.__ocTtsDur = null;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
     try { if (window.OCNative && window.OCNative.stopSpeak) window.OCNative.stopSpeak(); } catch (e) { /* 忽略 */ }
     var on = document.querySelectorAll(".vbar.playing");
@@ -3739,6 +3751,21 @@
     function done() { if (node && node.classList) node.classList.remove("playing"); }
     stopSpeak();                                    // 先停上一条，别叠着念
     if (node && node.classList) node.classList.add("playing");
+    // 原生合成完会把真实时长报回来：更新这条语音条，并记住下次直接用
+    window.__ocTtsDur = function (ms) {
+      var sec = Number(ms) / 1000;
+      if (!(sec > 0.4) || sec > 600) return;
+      var m = durMap();
+      m[hashOf("d" + body)] = sec;
+      var ks = Object.keys(m);
+      if (ks.length > 300) delete m[ks[0]];
+      try { localStorage.setItem(DUR_KEY, JSON.stringify(m)); } catch (e) { /* 满了就算了 */ }
+      if (node && node.style && node.style.setProperty) {
+        node.style.setProperty("--dur", sec + "s");
+      }
+      var d = node && node.querySelector ? node.querySelector(".vdur") : null;
+      if (d) d.textContent = fmtSec(sec);
+    };
     if (ttsNative()) {                              // App 里走系统 TTS，念完由原生回调
       window.__ocTtsEnd = done;
       try {
