@@ -1126,7 +1126,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v80";
+  var PAGE_VER = "v81";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3771,11 +3771,13 @@
   }
   // 播合成好的音频：壳里走原生 MediaPlayer（http 地址不能被 https 页面直接 <audio>）
   function playAudio(url, done) {
+    // 阿里 OSS 同一份文件 https 也能取：统一提成 https，免得被明文流量策略拦掉
+    var u = String(url || "").replace(/^http:\/\//i, "https://");
     if (window.OCNative && window.OCNative.playUrl) {
-      try { window.OCNative.playUrl(url); return; } catch (e) { /* 往下走网页播放 */ }
+      try { window.OCNative.playUrl(u); return; } catch (e) { /* 往下走网页播放 */ }
     }
     try {
-      var a = new Audio(url);
+      var a = new Audio(u);
       curAudio = a;
       a.onended = function () { curAudio = null; done(); };
       a.onerror = function () { curAudio = null; done(); };
