@@ -1071,7 +1071,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v68";
+  var PAGE_VER = "v69";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4895,49 +4895,44 @@
     return !!(el && el.closest && el.closest("#viewDiary input, #viewDiary textarea"));
   }
   // 键盘会把下半屏吃掉。这里只做「刚好够」的那一点挪动（框底距键盘约 70px），
-  // 挪完浏览器就认为框已经可见，不会再自己整页扫一下。
+  // 挪完浏览器就认为框已经可见，不会再自己整页扫一下。返回是否真的挪了。
   function settleDiaryInput(el) {
-    if (!diaryInput(el) || !el.getBoundingClientRect) return;
+    if (!diaryInput(el) || !el.getBoundingClientRect) return false;
     var ih = window.innerHeight || 0;
-    if (!ih) return;
+    if (!ih) return false;
     var vis = ih - kbGuess();
-    if (vis < 140) return;
+    if (vis < 140) return false;
     var r = el.getBoundingClientRect();
     var dy = r.bottom - (vis - 70);
-    if (dy < 20) return;
-    if (r.top - dy < 8) dy = Math.max(0, r.top - 8);     // 别把框顶到看不见的地方
-    if (dy < 20) return;
+    if (dy < 20) return false;
+    if (r.top - dy < 8) dy = r.top - 8;                  // 别把框顶到看不见的地方
+    if (dy < 20) return false;
     var maxY = Math.max(0, (document.body.scrollHeight || 0) - ih);
     var y = Math.min(Math.max(0, (window.scrollY || 0) + dy), maxY);
     if (typeof window.scrollTo === "function") window.scrollTo(0, y);
+    return true;
   }
   function diaryTypingOn() {
     document.documentElement.style.setProperty("--kbpad", kbGuess() + "px");
     document.body.classList.add("diaryTyping");
   }
-  // 按下时就挪好：挪完手指底下可能已经不是那个框了，所以抬起时自己补一次聚焦
-  var pressedField = null;
   document.addEventListener("pointerdown", function (e) {
     var el = e.target;
     if (!diaryInput(el)) return;
     diaryTypingOn();
-    pressedField = { el: el, x: e.clientX, y: e.clientY };
-    settleDiaryInput(el);
-  }, true);
-  document.addEventListener("pointerup", function (e) {
-    var p = pressedField;
-    pressedField = null;
-    if (!p || !p.el) return;
-    if (Math.abs((e.clientX || 0) - p.x) > 10 || Math.abs((e.clientY || 0) - p.y) > 10) return;
-    if (document.activeElement !== p.el) {
-      try { p.el.focus(); } catch (err) { /* 忽略 */ }
+    // 这一下如果挪了页面，手指底下的框就跑掉了：接过来自己聚焦，
+    // 别让浏览器在别处落一个 click 把刚拿到的焦点又抢走
+    if (settleDiaryInput(el)) {
+      e.preventDefault();
+      try { el.focus(); } catch (err) { /* 忽略 */ }
     }
   }, true);
   document.addEventListener("focusin", function (e) {
     var el = e.target;
     if (!diaryInput(el)) return;
     diaryTypingOn();
-    setTimeout(function () { settleDiaryInput(el); }, 260);   // 键盘真起来后按真实高度再校一次
+    // 键盘真的盖上来之后再校一次：这次只用真实高度，绝不会跟着浏览器一起滚两遍
+    setTimeout(function () { settleDiaryInput(el); }, 320);
   });
   document.addEventListener("focusout", function (e) {
     if (!diaryInput(e.target)) return;
