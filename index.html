@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v84";
+  var PAGE_VER = "v85";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -3691,21 +3691,6 @@
   // 装成 App 时 WebView 没有 Web Speech，朗读交给原生壳（OCNative.speak）
   function ttsNative() { return !!(window.OCNative && window.OCNative.speak); }
   function supportsTTS() { return ttsNative() || typeof window.speechSynthesis !== "undefined"; }
-  // 电脑推上来的语音配置（密钥沿用识图那把百炼密钥）
-  function audioCfg() {
-    var a = (snap && snap.audio) || {};
-    var t = a.tts || {};
-    var key = String(t.api_key || "").trim();
-    var canTts = !!t.enabled && !!key && !!(window.OCNative && window.OCNative.playUrl);
-    return {
-      tts: canTts ? {
-        url: "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
-        model: String(t.model || "qwen3-tts-flash").trim(),
-        voice: String(t.voice || "Moon").trim(),
-        key: key
-      } : null
-    };
-  }
   function zhVoice() {
     if (!window.speechSynthesis) return null;
     var list = window.speechSynthesis.getVoices() || [];
@@ -3738,87 +3723,24 @@
       '</span><span class="vdur">' + voiceLen(text) + "</span>" +
       '<span class="vprog"></span></span>';
   }
-  // 合成过的句子按文本缓存 10 分钟：点第二次不用再等接口
-  var ttsCache = {}, curAudio = null, speakSeq = 0;
-  // 停掉朗读：合成音频、原生 TTS、网页 TTS 三条路都断一下，再把高亮全撤掉
+  // 停掉朗读：原生和网页两条路都断一下，再把语音条高亮全撤掉
   function stopSpeak(node) {
-    speakSeq++;
     window.__ocTtsEnd = null;
-    if (curAudio) {
-      try { curAudio.pause(); } catch (e) { /* 忽略 */ }
-      curAudio = null;
-    }
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
     try { if (window.OCNative && window.OCNative.stopSpeak) window.OCNative.stopSpeak(); } catch (e) { /* 忽略 */ }
     var on = document.querySelectorAll(".vbar.playing");
     for (var i = 0; i < on.length; i++) on[i].classList.remove("playing");
     if (node && node.classList) node.classList.remove("playing");
   }
-  // 播合成好的音频：壳里走原生 MediaPlayer（http 地址不能被 https 页面直接 <audio>）
-  function playAudio(url, done) {
-    // 阿里 OSS 同一份文件 https 也能取：统一提成 https，免得被明文流量策略拦掉
-    var u = String(url || "").replace(/^http:\/\//i, "https://");
-    if (window.OCNative && window.OCNative.playUrl) {
-      try { window.OCNative.playUrl(u); return; } catch (e) { /* 往下走网页播放 */ }
-    }
-    try {
-      var a = new Audio(u);
-      curAudio = a;
-      a.onended = function () { curAudio = null; done(); };
-      a.onerror = function () { curAudio = null; done(); };
-      var p = a.play();
-      if (p && p.catch) p.catch(function () { curAudio = null; done(); });
-    } catch (e) {
-      done();
-    }
-  }
   function speak(text, node) {
+    if (!supportsTTS()) { setSyncNote("这台手机不支持朗读。"); return; }
     var body = stripTags(String(text || "")).replace(/https?:\/\/\S+/g, "").trim();
     if (!body) return;
-    var c = audioCfg().tts;
-    if (!c && !supportsTTS()) { setSyncNote("这台手机不支持朗读。"); return; }
+    function done() { if (node && node.classList) node.classList.remove("playing"); }
     stopSpeak();                                    // 先停上一条，别叠着念
     if (node && node.classList) node.classList.add("playing");
-    var seq = speakSeq;                             // stopSpeak 里已经 +1，这一句认这个号
-    function done() {
-      if (seq !== speakSeq) return;                 // 已经被下一条顶掉了
-      window.__ocTtsEnd = null;
-      if (node && node.classList) node.classList.remove("playing");
-    }
-    window.__ocTtsEnd = done;
-    if (!c) { speakLocal(body, done); return; }
-    var hit = ttsCache[body], now = Date.now();
-    if (hit && now - hit.at < 600000) { playAudio(hit.url, done); return; }
-    setSyncNote("把这句话说成声…");
-    fetch(c.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-      body: JSON.stringify({
-        model: c.model,
-        input: { text: body, voice: c.voice, language_type: "Chinese" }
-      })
-    }).then(function (res) {
-      if (!res.ok) return res.text().then(function (t) {
-        throw new Error("HTTP " + res.status + " " + String(t).slice(0, 120));
-      });
-      return res.json();
-    }).then(function (data) {
-      var url = "";
-      try { url = data.output.audio.url || ""; } catch (e) { url = ""; }
-      if (!url) throw new Error("没拿到音频地址");
-      ttsCache[body] = { url: url, at: Date.now() };
-      if (seq !== speakSeq) return;                 // 等的工夫又点了别的
-      setSyncNote("");
-      playAudio(url, done);
-    }).catch(function (err) {
-      if (seq !== speakSeq) return;
-      setSyncNote("合成没接上（" + err.message + "），先用手机自带的声音。");
-      speakLocal(body, done);
-    });
-  }
-  // 手机自带朗读：App 里借原生 TTS，念完由原生回调 __ocTtsEnd
-  function speakLocal(body, done) {
-    if (ttsNative()) {
+    if (ttsNative()) {                              // App 里走系统 TTS，念完由原生回调
+      window.__ocTtsEnd = done;
       try {
         window.OCNative.speak(body);
       } catch (e) {
@@ -5405,7 +5327,7 @@
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
-    card: takeCard, vision: visionCfg, audio: audioCfg,
+    card: takeCard, vision: visionCfg,
     history: historyForModel, turnCap: turnCap,
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
