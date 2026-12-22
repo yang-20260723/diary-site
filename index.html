@@ -1069,7 +1069,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v63";
+  var PAGE_VER = "v64";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -1724,6 +1724,12 @@
       return;
     }
     hideEmpty();
+    // 这天的内容里还没有银的一句：纸头上留一句说明，别让卡片空着头
+    if (!lead) {
+      $("oneQuote").hidden = false;
+      $("oneQuote").className = "oneQuote empty";
+      $("oneQuote").textContent = "银还没给这天写一句。";
+    }
     // 三个页签：只有真的有东西的那几个才露出来
     applyDiaryPanel({
       quick: facts.length > 0 || rows.length > 0 || needNote,
@@ -3237,6 +3243,20 @@
     return pump();
   }
 
+  // 把一句拆成「先半句 + 再补一句」：只在句中停一下，段落和不长的回复不拆
+  function splitReply(text) {
+    var s = String(text || "").trim();
+    if (s.length < 26 || /\n/.test(s)) return null;
+    if (Math.random() > 0.45) return null;
+    var m = s.slice(14).search(/[。！？…～~]/);
+    if (m < 0) return null;
+    var cut = 14 + m + 1;
+    var head = s.slice(0, cut).trim();
+    var tail = s.slice(cut).trim().replace(/^[，,、。]/, "").trim();
+    if (head.length < 8 || tail.length < 8) return null;
+    return [head, tail];
+  }
+
   function request(history, cid) {
     if (busy) return;
     var target = cid || curConv();
@@ -3279,11 +3299,28 @@
       var reply = renderReply(text);
       resetStream();
       if (!reply) throw new Error("模型没有返回内容");
-      addLocal(target, "assistant", reply);
       moodFor(reply);
-      memTick();
+      // 偶尔拆成两条发：先半句，停一下再补 —— 像真的在打字
+      var parts = longAsk ? null : splitReply(reply);
+      if (!parts) {
+        addLocal(target, "assistant", reply);
+        memTick();
+        schedulePush();
+        if (cfg.tts && supportsTTS()) speak(reply);
+        return null;
+      }
+      addLocal(target, "assistant", parts[0]);
       schedulePush();
-      if (cfg.tts && supportsTTS()) speak(reply);
+      renderChat();
+      if (cfg.tts && supportsTTS()) speak(parts[0]);
+      return new Promise(function (done) {
+        setTimeout(function () {
+          addLocal(target, "assistant", parts[1]);
+          memTick();
+          schedulePush();
+          done();
+        }, 700 + Math.round(Math.random() * 500));
+      });
     }).catch(function (err) {
       // 别硬塞一条假回复：留个「重试」，点一下就把这段历史再问一次
       resetStream();
@@ -3584,6 +3621,22 @@
     arrow.style.left = ax + "px";
     arrow.className = "mmArrow " + (below ? "up" : "down");
   }
+  // 戳一下：不动模型，他直接回一句小动作（和桌宠上的摸头一个道理）
+  var POKE_LINES = ["唔…？", "（眨了下眼）", "别戳，痒。", "在呢，在呢。", "……被你戳到了。",
+    "（往后缩了缩）", "嗯？怎么了。", "（抬手挡了一下）"];
+  function pokePet() {
+    if (busy) return;
+    var cid = curConv();
+    var line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
+    setSyncNote("你戳了戳银。");
+    setTimeout(function () {
+      if (curConv() !== cid) return;
+      addLocal(cid, "assistant", line);
+      schedulePush();
+      renderChat();
+    }, 380);
+  }
+
   function openMsgMenu(node, m, key) {
     var cid = curConv();
     var isMine = m.role === "user";
@@ -3595,10 +3648,11 @@
     if (isMine) low.push(["编辑重发", function () { editResend(m, key); }]);
     low.push(["多选", function () { startPick(key); }]);
 
-    var plan = [
-      ["复制", function () { copyText(m.text); }],
-      ["引用", function () { setQuote(m.text); }],
-    ];
+    var plan = [];
+    // 戳一下：不打扰模型，他直接回个小动作
+    if (!isMine) plan.push(["戳一下", function () { pokePet(); }]);
+    plan.push(["复制", function () { copyText(m.text); }]);
+    plan.push(["引用", function () { setQuote(m.text); }]);
     // 对最后一条回复不满意时，最想点的就是它，别藏在「⋯」里
     if (!isMine && isLast) plan.push(["换一种说法", function () { regenerate(key); }]);
     plan.push([isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }]);
@@ -4974,7 +5028,7 @@
     showUndo: showUndo, hideUndo: hideUndo,
     setDate: setDate, currentDate: currentDate, dayMsgs: dayMsgsOf,
     dayMood: dayMoodOf, setDayMood: setDayMood, pendingOps: pendingDiaryOps,
-    searchChats: searchChats, mondayOf: mondayOf,
+    searchChats: searchChats, mondayOf: mondayOf, splitReply: splitReply,
     undoPending: function () { return !!undoFn; }
   };
 })();
