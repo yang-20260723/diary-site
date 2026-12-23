@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v87";
+  var PAGE_VER = "v88";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2755,7 +2755,8 @@
     if (mine) out.push("手机这边是你自己记下的（同样不要逐字复述）：\n" + mine);
     out.push("语气：可以在最开头给 0–1 个方括号标签（如 [smile][shy][nod][soft]）示意语气，"
       + "不必每条都给。");
-    out.push("表情：正文里不要自己写 emoji 或颜文字，手机那边会按这句话的情绪统一配一个。");
+    out.push("表情：正文里不要写 emoji 或颜文字，结尾也不要自己配表情符号；"
+      + "主人没让你表达情绪时，就平平常常地说话。");
     // 让银能"翻开某一页"：末尾带个标记，页面会渲染成一张点得开的手账卡片
     var cardDays = diaryDays().sort().slice(-7);
     if (cardDays.length) {
@@ -2890,25 +2891,9 @@
   }
   function renderReply(text) {
     var raw = String(text || "");
-    var tagEmoji = "", tagKao = "";
     var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
-    if (head) {
-      var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
-      for (var i = 0; i < tags.length; i++) {
-        var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
-        if (!tagEmoji && EMOJI_BY_TAG[name]) tagEmoji = EMOJI_BY_TAG[name];
-        if (!tagKao && KAO_BY_TAG[name]) tagKao = KAO_BY_TAG[name];
-      }
-      raw = raw.slice(head[0].length);
-    }
-    raw = stripTags(raw).trim();
-    if (!raw) return "";
-    if (HAS_FACE.test(raw)) return raw;        // 模型自己带了就不再补
-    var kind = faceKind(raw);
-    // 情绪明确的多挂几个，中性的话就少挂，整体还是一半上下
-    if (hashOf(raw) % 100 >= (kind ? 85 : 45)) return raw;
-    var pick = pickFace(raw, kind, tagKao, tagEmoji);
-    return /^m?[（(]/.test(pick) ? raw + pick : raw + " " + pick;
+    if (head) raw = raw.slice(head[0].length);   // 语气标签只作记号，不显示、也不换算成表情
+    return stripTags(raw).trim();
   }
 
   function renderConvHead() {
