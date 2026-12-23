@@ -1119,7 +1119,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v88";
+  var PAGE_VER = "v89";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2889,11 +2889,42 @@
     lastFace = out;
     return out;
   }
+  // 表情配几个：默认一个都不配；想热闹再去设置里换
+  var EMOJI_MODE_KEY = "oc.emoji.mode";
+  function emojiMode() {
+    var v = localStorage.getItem(EMOJI_MODE_KEY);
+    return (v === "some" || v === "all") ? v : "off";
+  }
+  function emojiModeName() {
+    return { off: "不配", some: "偶尔来一个", all: "每条都配" }[emojiMode()];
+  }
+  function setEmojiMode(v) {
+    localStorage.setItem(EMOJI_MODE_KEY, v);
+    renderChat();
+    setSyncNote("表情已改成「" + emojiModeName() + "」，新来的回复照这个走。");
+  }
   function renderReply(text) {
     var raw = String(text || "");
+    var tagEmoji = "", tagKao = "";
     var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
-    if (head) raw = raw.slice(head[0].length);   // 语气标签只作记号，不显示、也不换算成表情
-    return stripTags(raw).trim();
+    if (head) {
+      var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
+      for (var i = 0; i < tags.length; i++) {
+        var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
+        if (!tagEmoji && EMOJI_BY_TAG[name]) tagEmoji = EMOJI_BY_TAG[name];
+        if (!tagKao && KAO_BY_TAG[name]) tagKao = KAO_BY_TAG[name];
+      }
+      raw = raw.slice(head[0].length);
+    }
+    raw = stripTags(raw).trim();
+    if (!raw) return "";
+    var mode = emojiMode();
+    if (mode === "off") return raw;                 // 默认：一句就是一句
+    if (HAS_FACE.test(raw)) return raw;             // 它自己带了就不再补
+    var kind = faceKind(raw);
+    if (mode === "some" && hashOf(raw) % 100 >= (kind ? 85 : 45)) return raw;
+    var pick = pickFace(raw, kind, tagKao, tagEmoji);
+    return /^m?[（(]/.test(pick) ? raw + pick : raw + " " + pick;
   }
 
   function renderConvHead() {
@@ -4586,6 +4617,13 @@
            { icon: "🎨", section: "外观", next: true }],
           ["聊天设置（接口 / 朗读）", function () { openChatSetup(""); },
            { icon: "🔌", section: "聊天", next: true }],
+          ["表情（现在：" + emojiModeName() + "）", function () {
+            openSheetWith("聊天里的表情", [
+              ["不配（默认，最干净）", function () { setEmojiMode("off"); }],
+              ["偶尔来一个", function () { setEmojiMode("some"); }],
+              ["每条都配", function () { setEmojiMode("all"); }],
+            ]);
+          }, { icon: "🙂", next: true }],
           ["记得多少轮对话（现在 " + turnCap() + " 轮）", function () {
             openSheetWith("记得多少轮", [
               ["8 轮（最省，容易忘事）", function () { setTurnCap(8); }],
@@ -5347,7 +5385,7 @@
     msgsOf: msgsOf, outbox: outboxPack, render: renderAll,
     pushOutbox: pushOutbox, sync: sync, queueOp: queueOp,
     renderReply: renderReply, mood: moodShort, faceKind: faceKind,
-    card: takeCard, vision: visionCfg,
+    card: takeCard, vision: visionCfg, emojiMode: emojiMode,
     history: historyForModel, turnCap: turnCap,
     summarize: function () { summarizeMemory(false); }, myMemory: myMemory,
     memEvery: memEvery, copyConv: copyConv, convMarkdown: convMarkdown,
