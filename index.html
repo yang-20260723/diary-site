@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v141";
+  var PAGE_VER = "v142";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4563,6 +4563,8 @@
 
   function renderAgenda() {
 
+    syncAgendaToCalendar();
+
     var day = pickedDay();
 
     var rows = agendaRowsOf(day);
@@ -4696,6 +4698,78 @@
     $("agendaMsg").textContent = "";
 
     openDlg("agendaAdd");
+
+  }
+
+  // 把日程写进手机日历，交给系统提醒（同一条只写一次，记在 oc.cal.done 里）
+
+  var CALDONE = "oc.cal.done";
+
+  function pushAgendaToCalendar(day, at, text) {
+
+    try {
+
+      if (!window.OCNative || !OCNative.addCalendar) return;
+
+      var t = String(at || "").match(/^(\d{1,2}):(\d{2})$/);
+
+      var hhmm = t ? (t[1] + ":" + t[2]) : "09:00";
+
+      var ms = new Date((day || todayStr()) + "T" + hhmm + ":00").getTime();
+
+      if (!ms) return;
+
+      var key = (day || "") + "|" + (at || "") + "|" + String(text || "").slice(0, 30);
+
+      var done = readJSON(CALDONE, null) || {};
+
+      if (done[key]) return;
+
+      var id = OCNative.addCalendar(String(text || "日程"), ms, ms + 30 * 60000);
+
+      if (Number(id) > 0) {
+
+        done[key] = Number(id);
+
+        localStorage.setItem(CALDONE, JSON.stringify(done));
+
+      }
+
+    } catch (e) { /* 写日历失败不影响页面 */ }
+
+  }
+
+  var calPushed = "";
+
+  function syncAgendaToCalendar() {
+
+    try {
+
+      if (!window.OCNative || !OCNative.addCalendar) return;
+
+      var today = todayStr();
+
+      var stamp = today + "|" + ((snap && snap.generated_at) || "");
+
+      if (stamp === calPushed) return;      // 同一份快照只扫一次
+
+      calPushed = stamp;
+
+      ((snap && snap.days) || []).forEach(function (d) {
+
+        if (!d || !d.day || d.day < today) return;
+
+        (Array.isArray(d.agenda) ? d.agenda : []).forEach(function (a) {
+
+          if (!a || a.done) return;
+
+          pushAgendaToCalendar(d.day, a.at || a.time || "", a.text || "");
+
+        });
+
+      });
+
+    } catch (e) { /* 忽略 */ }
 
   }
 
