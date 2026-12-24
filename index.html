@@ -2201,7 +2201,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v139";
+  var PAGE_VER = "v140";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -3777,17 +3777,38 @@
 
     var hit = dayEntry(day, true);
 
-    hit.highlight = line;
+    var oldLine = String(hit.highlight || "").trim();
 
-    hit.note = small;
+    var oldNote = String(hit.note || "").trim();
 
-    saveSnapCache();
+    var doSave = function () {
 
-    queueOp("diary", { day: day, title: line, note: small, tags: String(d.tags || "") });
+      hit.highlight = line;
 
-    renderAll();
+      hit.note = small;
 
-    banner("记下了，正在写回电脑。");
+      saveSnapCache();
+
+      queueOp("diary", { day: day, title: line, note: small, tags: String(d.tags || "") });
+
+      renderAll();
+
+      banner("记下了，正在写回电脑。");
+
+    };
+
+    // 这天的内容会被换掉时先说一声（电脑端写的也在这份里）
+    if ((oldLine && oldLine !== String(line || "").trim())
+        || (oldNote && oldNote !== String(small || "").trim())) {
+
+      askConfirm("这天的记录会被替换", "原来是「" + (oldLine || oldNote).slice(0, 40)
+        + "」，保存后会变成你现在写的这句。", doSave);
+
+      return;
+
+    }
+
+    doSave();
 
   }
 
@@ -4770,23 +4791,44 @@
 
     var hit = dayEntry(day, true);
 
-    hit.highlight = title;
+    var oldTitle = String(hit.highlight || "").trim();
 
-    hit.note = note;
+    var oldNote = String(hit.note || "").trim();
 
-    hit.tags = tags;
+    var doSave = function () {
 
-    saveSnapCache();
+      hit.highlight = title;
 
-    curDate = day;
+      hit.note = note;
 
-    queueOp("diary", { day: day, title: title, note: note, tags: tags });
+      hit.tags = tags;
 
-    $("diaryEdit").close();
+      saveSnapCache();
 
-    renderAll();
+      curDate = day;
 
-    banner("日记已保存，正在写回电脑。");
+      queueOp("diary", { day: day, title: title, note: note, tags: tags });
+
+      $("diaryEdit").close();
+
+      renderAll();
+
+      banner("日记已保存，正在写回电脑。");
+
+    };
+
+    // 电脑那边这天已经有内容、且和现在写的不一样：先提醒会覆盖
+    if ((oldTitle && oldTitle !== String(title || "").trim())
+        || (oldNote && oldNote !== String(note || "").trim())) {
+
+      askConfirm("这天的日记会被替换", "原来是「" + (oldTitle || oldNote).slice(0, 40)
+        + "」，保存后会换成你现在写的。", doSave);
+
+      return;
+
+    }
+
+    doSave();
 
   }
 
