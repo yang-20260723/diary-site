@@ -2932,7 +2932,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v123";
+  var PAGE_VER = "v124";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -12271,11 +12271,7 @@
 
       ["看这段的摘要", openSumDlg, sec2],
 
-      [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
-
-       function () { toggleLocalOnly(cid); }, sec3],
-
-    ];
+          ];
 
     if (supportsTTS()) {
 
@@ -12292,6 +12288,10 @@
       }, sec2]);
 
     }
+
+    plan.push([c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
+
+      function () { toggleLocalOnly(cid); }, sec3]);
 
     if (cid !== MAIN) {
 
