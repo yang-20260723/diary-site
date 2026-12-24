@@ -2903,28 +2903,31 @@
     renderChat();
     setSyncNote("表情已改成「" + emojiModeName() + "」，新来的回复照这个走。");
   }
-  function renderReply(text) {
+  // 拆成两步：入库只存 cleanReply 的正文，表情等显示时再用 decorateReply 临时加。
+  // 这样「聊天里的表情」这一项改了以后，以后的消息立刻跟着变，
+  // 不会把表情焊死在聊天记录里（已经存进去的旧消息保持原样）。
+  function cleanReply(text) {
     var raw = String(text || "");
-    var tagEmoji = "", tagKao = "";
     var head = raw.match(/^\s*((?:\[[A-Za-z_]{2,12}\]\s*)+)/);
-    if (head) {
-      var tags = head[1].match(/\[[A-Za-z_]{2,12}\]/g) || [];
-      for (var i = 0; i < tags.length; i++) {
-        var name = tags[i].replace(/[\[\]\s]/g, "").toLowerCase();
-        if (!tagEmoji && EMOJI_BY_TAG[name]) tagEmoji = EMOJI_BY_TAG[name];
-        if (!tagKao && KAO_BY_TAG[name]) tagKao = KAO_BY_TAG[name];
-      }
-      raw = raw.slice(head[0].length);
-    }
-    raw = stripTags(raw).trim();
+    if (head) raw = raw.slice(head[0].length);
+    return stripTags(raw).trim();
+  }
+  // 尾部已经挂了表情/颜文字就不再补，免得旧消息被补出两个
+  var TAIL_FACE = /(?:[\uD83C-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|[（(][^）)]{1,12}[）)])\s*$/;
+  function decorateReply(text) {
+    var raw = String(text || "");
     if (!raw) return "";
     var mode = emojiMode();
     if (mode === "off") return raw;                 // 默认：一句就是一句
-    if (HAS_FACE.test(raw)) return raw;             // 它自己带了就不再补
+    if (HAS_FACE.test(raw) || TAIL_FACE.test(raw)) return raw;
     var kind = faceKind(raw);
     if (mode === "some" && hashOf(raw) % 100 >= (kind ? 85 : 45)) return raw;
-    var pick = pickFace(raw, kind, tagKao, tagEmoji);
+    var pick = pickFace(raw, kind, "", "");
     return /^m?[（(]/.test(pick) ? raw + pick : raw + " " + pick;
+  }
+  // 给外部（原生壳 / 旧调用点）留的统一入口：先清正文，再按设置挂表情
+  function renderReply(text) {
+    return decorateReply(cleanReply(text));
   }
 
   function renderConvHead() {
@@ -3009,8 +3012,10 @@
             esc(dayLabel(cd.day)) + (cd.title ? " · " + esc(cd.title) : "") + "</b>" +
             "<span>点开看那天</span></div>";
       }
+      // 银的消息存的是纯正文，表情在这一步按当前设置临时挂上去
+      var shown = m.role === "user" ? m.text : decorateReply(m.text);
       return sep + timeSep + '<div class="' + cls + '" data-key="' + esc(key) + '">' +
-        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(m.text) + vbar + "</div></div>" +
+        '<div class="bubble' + (isFav(cid, m) ? " fav" : "") + '">' + esc(shown) + vbar + "</div></div>" +
         card;
     }).join("");
     if (!view.length) {
@@ -3438,7 +3443,7 @@
       });
     }).then(function (text) {
       var got = takeCard(text);          // 先摘出手账卡片，正文里不留标记
-      var reply = renderReply(got.text);
+      var reply = cleanReply(got.text);
       resetStream();
       if (!reply) throw new Error("模型没有返回内容");
       moodFor(reply);
@@ -3551,7 +3556,7 @@
       });
     }).then(function (text) {
       var got = takeCard(text);
-      var reply = renderReply(got.text);
+      var reply = cleanReply(got.text);
       if (!reply) throw new Error("模型没有返回内容");
       var m = addLocal(cid, "assistant", reply);
       putCard(cid, m, { day: todayStr(), kind: "note" });   // 底下挂「记进今天」
@@ -4569,7 +4574,7 @@
       " 小时没说话了。你主动说一句：一句就够，20 字以内，别连环提问，别提到这段提示。";
     var hist = historyForModel(cid).slice(-6);
     askQuiet([{ role: "system", content: sys }].concat(hist), 80).then(function (t) {
-      var reply = renderReply(t);
+      var reply = cleanReply(t);
       if (!reply) throw new Error("空回复");
       return reply;
     }).catch(function () {
