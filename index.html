@@ -2115,6 +2115,23 @@
 
   body[data-tab="chat"] .banner.tip { display: none; }
   .msgMenu button { padding: 7px 11px; }
+  /* 长按浮条：跟着主题走，浅底细边 + 柔光，不再是一块深色 */
+  .msgMenu {
+    background: var(--paper); border: 1px solid var(--line);
+    box-shadow: 0 12px 30px rgba(32,44,56,.18);
+  }
+  .msgMenu .mmRow button { color: var(--ink0); }
+  .msgMenu .mmRow button:active { background: var(--accentSoft); }
+  .msgMenu .mmRow .mmDanger { color: #BC5B55; }
+  .msgMenu .mmArrow { background: var(--paper); border: 1px solid var(--line); }
+
+  /* 悬浮卡片：新加的两个弹窗居中浮起来，别再贴着顶上 */
+  dialog.floatDlg {
+    top: 50%; transform: translateY(-50%);
+    width: min(92vw, 400px); border-radius: 22px;
+    box-shadow: 0 24px 54px rgba(28,36,46,.3);
+  }
+
   /* 给右下角那颗写日记按钮留出落脚的地方 */
 
   .who span, .chatTop span, .cardHead span, .dcHead span, .qvHead span { font-variant-numeric: tabular-nums; }
@@ -2773,7 +2790,7 @@
 
 
 
-<dialog id="loreDlg">
+<dialog id="loreDlg" class="floatDlg">
 
   <div class="dlg">
 
@@ -2803,7 +2820,7 @@
 
 
 
-<dialog id="sumDlg">
+<dialog id="sumDlg" class="floatDlg">
 
   <div class="dlg">
 
@@ -2816,6 +2833,8 @@
     <div class="msgline" id="sumMsg"></div>
 
     <div class="actions">
+
+      <button id="btnSumRewrite">让银重写</button>
 
       <button id="btnSumClose">关闭</button>
 
@@ -2913,7 +2932,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v122";
+  var PAGE_VER = "v123";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -12230,27 +12249,31 @@
 
     var c = convById(cid) || {};
 
+    var sec1 = { section: "整理这段" }, sec2 = { section: "设定与偏好" },
+
+        sec3 = { section: "同步与删除" };
+
     var plan = [
 
-      ["改名", function () { openRename(cid, c.title); }],
+      ["改名", function () { openRename(cid, c.title); }, sec1],
 
-      [c.pinned ? "取消置顶" : "置顶这段会话", function () { togglePin(cid); }],
+      [c.pinned ? "取消置顶" : "置顶这段会话", function () { togglePin(cid); }, sec1],
 
-      [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
+      [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }, sec1],
 
-      ["导出为 Markdown", exportConv],
+      ["导出为 Markdown", exportConv, sec1],
 
-      ["复制全文（Markdown）", function () { copyConv(); }],
+      ["复制全文（Markdown）", function () { copyConv(); }, sec1],
 
-      ["多选消息", function () { startPick(""); }],
+      ["多选消息", function () { startPick(""); }, sec1],
 
-      ["设定库", openLoreDlg],
+      ["设定库", openLoreDlg, sec2],
 
-      ["看这段的摘要", openSumDlg],
+      ["看这段的摘要", openSumDlg, sec2],
 
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
 
-       function () { toggleLocalOnly(cid); }],
+       function () { toggleLocalOnly(cid); }, sec3],
 
     ];
 
@@ -12266,11 +12289,17 @@
 
         setSyncNote(cfg.tts ? "会自动朗读回复。" : "已关闭朗读。");
 
-      }]);
+      }, sec2]);
 
     }
 
-    if (cid !== MAIN) plan.push(["删除这段会话", function () { deleteConv(cid); }]);
+    if (cid !== MAIN) {
+
+      plan.push(["删除这段会话", function () { deleteConv(cid); },
+
+        { section: "同步与删除", danger: true }]);
+
+    }
 
     openSheetWith("这段会话", plan);
 
@@ -12317,6 +12346,78 @@
   $("btnSumClose").onclick = function () { $("sumDlg").close(); };
 
   $("btnSumSave").onclick = saveSumDlg;
+
+  // 让银把这段对话重新压一遍提要（取最近 40 条，写完不自动存，先给你看）
+
+  function rewriteSummary() {
+
+    var cid = curConv(), key = chatKey();
+
+    if (!key) { $("sumMsg").textContent = "先配好接口，才能让银写。"; return; }
+
+    var all = msgsOf(cid);
+
+    if (all.length < 6) { $("sumMsg").textContent = "这段还太短，聊多一点再写。"; return; }
+
+    var conv = all.slice(-40).map(function (m) {
+
+      return (m.role === "user" ? "主人：" : "银：") + m.text;
+
+    }).join("\n");
+
+    $("sumMsg").textContent = "正在写…";
+
+    fetch(chatBase() + "/chat/completions", {
+
+      method: "POST",
+
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+
+      body: JSON.stringify({
+
+        model: chatModel(),
+
+        messages: [
+
+          { role: "system", content: "把下面这段对话压成不超过 180 字的前情提要，"
+
+            + "保留人物关系、约定、正在做的事和情绪走向，去掉寒暄和重复。只输出提要本身。" },
+
+          { role: "user", content: conv }
+
+        ],
+
+        temperature: 0.2, max_tokens: 320
+
+      })
+
+    }).then(function (res) {
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      return res.json();
+
+    }).then(function (data) {
+
+      var txt = "";
+
+      try { txt = String(data.choices[0].message.content || "").trim(); } catch (e) { txt = ""; }
+
+      if (!txt) throw new Error("空");
+
+      $("fSumText").value = txt.slice(0, 400);
+
+      $("sumMsg").textContent = "写好了，觉得可以就点保存。";
+
+    }).catch(function () {
+
+      $("sumMsg").textContent = "没写成功，稍后再试。";
+
+    });
+
+  }
+
+  $("btnSumRewrite").onclick = rewriteSummary;
 
   $("btnLoreClose").onclick = function () { $("loreDlg").close(); };
 
