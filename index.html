@@ -867,7 +867,12 @@
   }
   .heroHint { display: none; }             /* 抬头小字已经并成一行，这里不再占位 */
   .who b { font-size: var(--t-h1); letter-spacing: .14em; font-weight: 600; }
-  .who span { font-size: var(--t-mini); letter-spacing: .06em; color: var(--ink2); }
+  .who span {
+    font-size: var(--t-mini); letter-spacing: .06em; color: var(--ink2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .who span.warn { color: var(--ink2); text-decoration: none; }
+  #viewDiary { padding-bottom: 76px; }   /* 给右下角那颗写日记按钮留出落脚的地方 */
   .who span, .chatTop span, .cardHead span, .dcHead span, .qvHead span { font-variant-numeric: tabular-nums; }
   .chatTop b { font-size: var(--t-h1); letter-spacing: .02em; }
 
@@ -930,7 +935,7 @@
     letter-spacing: .1em; color: var(--ink2);
   }
   .seg button.on {
-    background: transparent; border: none; border-bottom-color: var(--accent);
+    background: transparent; border: none; border-bottom: 2px solid var(--accent);
     color: var(--ink0); font-weight: 600;
   }
 
@@ -1346,7 +1351,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v98";
+  var PAGE_VER = "v99";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2137,7 +2142,7 @@
     var made = snap.generated_at || "";
     var text = [];
     if (at) {
-      text.push("已同步 " + fmtAt(at));
+      text.push(fmtAt(at) + " 同步");
     } else if (made) {
       text.push("电脑写于 " + made);
     }
