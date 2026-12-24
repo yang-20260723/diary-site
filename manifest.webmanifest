@@ -1,7 +1,7 @@
 {
-  "name": "银的手账",
-  "short_name": "手账",
-  "description": "电脑上桌宠写的日记，手机上只读翻看",
+  "name": "记事",
+  "short_name": "记事",
+  "description": "本地记事",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
