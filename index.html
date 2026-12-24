@@ -2045,6 +2045,16 @@
   #cardPet .tags { margin-top: 14px; gap: 6px; }
   #cardPet .tag { font-size: 11px; line-height: 1.6; padding: 2px 9px; letter-spacing: .04em; }
   #cardPet .foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line2); }
+
+  /* ---- 聊天配色回到原版：自己的话是浅底深字（不是实心色块），发送键才用主色 ---- */
+  .msg.me .bubble {
+    background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk);
+  }
+  .msg.me .bubble::before { border-left-color: var(--accentSoft); }
+  .msg.pet .bubble { background: var(--paper); border-color: var(--line); }
+  .composer textarea { background: var(--paper); border-color: var(--line); }
+  .composer .emo { background: var(--paper); border-color: var(--line); }
+  .send { background: var(--accent); border-color: var(--accent); color: #FFF; }
 </style>
 
 </head>
@@ -2735,7 +2745,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v110";
+  var PAGE_VER = "v111";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
