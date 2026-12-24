@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v146";
+  var PAGE_VER = "v147";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -10267,7 +10267,23 @@
 
   function downloadText(name, text) {
 
-    // 壳里没有下载器，a[download] 点了等于没点；优先交给原生写到手机文件里
+    // 壳里没有下载器：先让系统弹「保存到…」，选完还能直接打开或分享
+    try {
+
+      if (window.OCNative && OCNative.exportText) {
+
+        if (OCNative.exportText(name, text)) {
+
+          setSyncNote("已打开保存对话框，选个位置就会存下来。");
+
+          return true;
+
+        }
+
+      }
+
+    } catch (eE) { /* 忽略，走下面的兜底 */ }
+
     try {
 
       if (window.OCNative && OCNative.saveText) {
