@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v147";
+  var PAGE_VER = "v148";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4572,67 +4572,6 @@
 
   }
 
-  // 一键备份：会话 + 消息 + 手账全部打成一份 JSON（先试下载，不行就复制到剪贴板）
-
-  function exportAll() {
-
-    try {
-
-      var out = { at: new Date().toISOString(), convs: [], msgs: {}, diary: (snap && snap.days) || [] };
-
-      var list = lconvs() || [];
-
-      out.convs = list;
-
-      list.forEach(function (c) { out.msgs[c.id] = msgsOf(c.id); });
-
-      var text = JSON.stringify(out);
-
-      var okDown = false;
-
-      try {
-
-        if (window.OCNative && OCNative.saveText) {
-
-          var pth = OCNative.saveText("backup-" + todayStr() + ".json", text);
-
-          if (pth) {
-
-            okDown = true;
-
-            setSyncNote("已保存到手机：" + pth);
-
-          }
-
-        }
-
-      } catch (e1) { okDown = false; }
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-
-        navigator.clipboard.writeText(text).then(function () {
-
-          setSyncNote(okDown ? "备份已生成，同时也复制到了剪贴板。"
-            : "备份已复制到剪贴板，粘到备忘录或文件里存好。");
-
-        }).catch(function () {
-          setSyncNote(okDown ? "备份已生成，看看下载目录。" : "备份没导出成功，稍后再试。");
-        });
-
-      } else {
-
-        setSyncNote(okDown ? "备份已生成，看看下载目录。" : "备份没导出成功，稍后再试。");
-
-      }
-
-    } catch (e) {
-
-      setSyncNote("备份没导出成功，稍后再试。");
-
-    }
-
-  }
-
   function agendaRowsOf(day) {
 
     var d = dayEntry(day, false);
@@ -6481,8 +6420,6 @@
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }],
 
       ["导出为 Markdown", function () { switchConv(cid); exportConv(); }],
-
-      ["复制全文（Markdown）", function () { copyConv(cid); }],
 
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
 
@@ -10918,29 +10855,17 @@
 
     var body = JSON.stringify(dumpLocal(), null, 1);
 
+    if (downloadText("oc-backup-" + todayStr() + ".json", body)) return;
+
     try {
-
-      var blob = new Blob([body], { type: "application/json" });
-
-      var a = document.createElement("a");
-
-      a.href = URL.createObjectURL(blob);
-
-      a.download = "oc-backup-" + todayStr() + ".json";
-
-      document.body.appendChild(a);
-
-      a.click();
-
-      setTimeout(function () { document.body.removeChild(a); }, 200);
-
-      setSyncNote("已导出全部数据。");
-
-    } catch (e) {
 
       copyText(body);
 
       setSyncNote("已复制成文本，粘到文件里保存。");
+
+    } catch (e) {
+
+      setSyncNote("导出失败，稍后再试。");
 
     }
 
@@ -11027,10 +10952,6 @@
         setSyncNote(at ? "数据变动约 30 秒后会自动备份一次。" : "改点东西就会自动备份。");
 
       }],
-
-      ["导出为 Markdown", function () { closeDrawer(); exportConv(); }],
-
-      ["复制全文（Markdown）", function () { closeDrawer(); copyConv(); }],
 
       ["立即同步一次", function () { closeDrawer(); sync(true); }],
 
@@ -12161,8 +12082,6 @@
       [c.saved ? "取消收藏会话" : "收藏会话", function () { toggleSaveConv(cid); }, sec1],
 
       ["导出为 Markdown", exportConv, sec1],
-
-      ["复制全文（Markdown）", function () { copyConv(); }, sec1],
 
       ["多选消息", function () { startPick(""); }, sec1],
 
