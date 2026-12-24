@@ -2941,7 +2941,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v128";
+  var PAGE_VER = "v129";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -11631,6 +11631,88 @@
 
     "今天还顺利吗？", "先喝口水吧。", "我在，别急。"];
 
+  // 一天里的口气不一样：早上问起床，中午问吃饭，夜里说晚安
+ 
+  function dayPart() {
+
+    var h = new Date().getHours();
+
+    if (h < 11) return "morning";
+
+    if (h < 17) return "noon";
+
+    if (h < 22) return "evening";
+
+    return "night";
+
+  }
+
+  var PART_LINES = {
+
+    morning: ["醒了没？", "早，今天也一起过。", "早饭吃了吗？"],
+
+    noon: ["中午了，多少吃点。", "忙到这会儿了吗？", "记得起来动一下。"],
+
+    evening: ["天黑了，回来了吗？", "今天累不累？", "晚上想做点什么？"],
+
+    night: ["该睡了，别熬。", "还没睡吗？", "晚安，我先在这儿。"]
+
+  };
+
+  var PART_TIP = {
+
+    morning: "现在是早上，问一句他刚醒来的事",
+
+    noon: "现在是中午，可以问吃没吃饭、忙不忙",
+
+    evening: "现在是傍晚，问一句今天过得怎么样",
+
+    night: "现在是深夜，只说一句该睡了或晚安，别拉长聊"
+
+  };
+
+  // 固定时段：早上九点、晚上九点半各一次（当天只用一次）
+ 
+  var SLOT_KEY = "oc.proactive.slot";
+
+  function slotRec() {
+
+    var v = readJSON(SLOT_KEY, null) || {};
+
+    var day = todayStr();
+
+    if (v.day !== day) return { day: day, sent: [] };
+
+    return { day: day, sent: Array.isArray(v.sent) ? v.sent : [] };
+
+  }
+
+  function slotDue() {
+
+    var now = new Date();
+
+    var mins = now.getHours() * 60 + now.getMinutes();
+
+    var rec = slotRec();
+
+    if (mins >= 540 && mins < 1290 && rec.sent.indexOf("m") < 0) return "m";
+
+    if (mins >= 1290 && rec.sent.indexOf("n") < 0) return "n";
+
+    return "";
+
+  }
+
+  function markSlot(k) {
+
+    var rec = slotRec();
+
+    if (rec.sent.indexOf(k) < 0) rec.sent.push(k);
+
+    localStorage.setItem(SLOT_KEY, JSON.stringify(rec));
+
+  }
+
   function proactCfg() {
 
     var v = readJSON(PROACT_KEY, null) || {};
@@ -11757,35 +11839,47 @@
 
     var cid = curConv();
 
-    var gap = c.hours * 3600 * 1000;
-
     var now = Date.now();
 
-    var last = lastMsgAt(cid) * 1000;
-
-    if (!last || now - last < gap) return;
+    var gap = c.hours * 3600 * 1000;
 
     var hh = new Date().getHours();
 
     if (hh < 7) return;                        // 半夜不吵人
 
-    if (c.at && now - c.at < 90 * 60 * 1000) return;   // 两小时内最多一次
+    if (c.at && now - c.at < 40 * 60 * 1000) return;   // 四十分钟内不重复
+
+    var last = lastMsgAt(cid) * 1000;
+
+    var slot = slotDue();
+
+    // 两种来由：到了固定时点，或者真的很久没说话
+
+    if (!slot && !(last && now - last >= gap)) return;
+
+    if (slot && last && now - last < 30 * 60 * 1000) return;   // 刚聊过就别拿时点凑数
 
     var day = todayStr(), counter = readJSON(DAY_PROACT, null) || {};
 
     if (counter.day !== day) counter = { day: day, n: 0 };
 
-    if (counter.n >= 2) return;                // 一天最多两次，别轰炸
+    if (counter.n >= 3) return;                // 一天最多三次
 
     counter.n += 1;
 
     localStorage.setItem(DAY_PROACT, JSON.stringify(counter));
 
+    if (slot) markSlot(slot);
+
     setProact({ at: now });                    // 先落标记：就算失败也不重复轰炸
 
-    var sys = systemPrompt() + "\n\n【主动开口】主人已经 " + c.hours +
+    var part = dayPart();
 
-      " 小时没说话了。你主动说一句：一句就够，20 字以内，别连环提问，别提到这段提示。";
+    var sys = systemPrompt() + "\n\n【主动开口】" + PART_TIP[part] +
+
+      "。这是你自己想找他，不是他先说话。说一句：一句就够，20 字以内，"
+
+      + "别连环提问，别提到这段提示。";
 
     var hist = historyForModel(cid).slice(-6);
 
@@ -11799,7 +11893,9 @@
 
     }).catch(function () {
 
-      return PROACT_LINES[Math.floor(Math.random() * PROACT_LINES.length)];
+      var pool = PART_LINES[dayPart()] || PROACT_LINES;
+
+      return pool[Math.floor(Math.random() * pool.length)];
 
     }).then(function (reply) {
 
