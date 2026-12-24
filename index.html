@@ -13,7 +13,6 @@
     --line: #D4DADD; --line2: #E3E8EA;
 
     --accent: #46535E; --accentSoft: #EEF1F3; --accentLine: #CFD8DD; --accentInk: #2C3843;
-    --pop: #2F6BD8;
 
     --noteBg: #F4F7F8; --noteLine: #DDE4E7; --noteInk: #55636E;
 
@@ -2197,14 +2196,30 @@
   .tabs .tab { background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; }
   .tabs .tab.on { background: transparent !important; border-bottom-color: var(--accent) !important; }
 
+
   
-  .who b, .heroPick b { color: var(--pop); }
-  .wcell.today b, .wcell.on b { color: var(--pop); font-weight: 700; }
-  .aAt { color: var(--pop); font-weight: 600; }
-  .bubble.fav::after { color: var(--pop) !important; }
-  .moodPick button.on { border-color: var(--pop); color: var(--pop); }
-  .tag, .qvFact em { color: var(--pop); }
-  body .tabs .tab.on { border-bottom-color: var(--pop) !important; color: var(--pop) !important; }
+  [data-gem="1"] .heroPick {
+    position: relative; border-radius: 16px; padding: 10px 12px; margin: 2px 0 6px;
+    border: 1px solid var(--accentLine);
+    background:
+      linear-gradient(115deg, rgba(255,255,255,.72) 0 9%, rgba(255,255,255,0) 9% 58%, rgba(255,255,255,.28) 58% 61%, rgba(255,255,255,0) 61%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.10) 0 1px, transparent 1px 7px),
+      linear-gradient(115deg, var(--gemA) 0%, var(--gemB) 52%, var(--gemC) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 6px 16px rgba(32,44,56,.08);
+  }
+  [data-gem="1"] .heroPick b { color: var(--gemInk); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+  [data-gem="1"] .heroPick span { color: var(--gemInk); opacity: .78; }
+  [data-gem="1"] .heroPick::after {
+    content: ""; position: absolute; top: 10px; right: 18px; width: 4px; height: 4px;
+    border-radius: 50%; background: rgba(255,255,255,.95); pointer-events: none;
+    box-shadow: 0 0 7px rgba(255,255,255,.85), 12px 9px 0 -1px rgba(255,255,255,.7);
+  }
+  [data-gem="1"] .who b, [data-gem="1"] .aAt { color: var(--pop); }
+  [data-gem="1"] .wcell.today b, [data-gem="1"] .wcell.on b { color: var(--pop); font-weight: 700; }
+  [data-gem="1"] .bubble.fav::after { color: var(--pop) !important; }
+  [data-gem="1"] .moodPick button.on { border-color: var(--pop); color: var(--pop); }
+  [data-gem="1"] .tag, [data-gem="1"] .qvFact em { color: var(--pop); }
+  [data-gem="1"] .tabs .tab.on { border-bottom-color: var(--pop) !important; color: var(--pop) !important; }
 </style></head><body data-tab="chat"><header><button id="btnDrawer" class="ico" aria-label="会话列表">☰</button><div class="who"><b id="petName">他</b><span id="syncAt">还没同步</span></div><button id="btnRefresh" class="ico" aria-label="刷新">⟳</button><button id="btnGear" class="ico" aria-label="连接设置">⚙</button></header><div class="tabs"><button class="tab" id="tabDiary">手账</button><button class="tab on" id="tabChat">聊天</button></div><div id="banner" class="banner" hidden></div><div id="viewDiary"><div class="hero"><button id="btnPrevDay" class="ico" aria-label="前一天">‹</button><button id="btnPickDate" class="heroPick"><b id="dateLabel"></b><span id="dateSub"></span></button><button id="btnNextDay" class="ico" aria-label="后一天">›</button></div><div id="hint" class="heroHint"></div><div class="weekNav" id="weekNav"><button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button><button id="weekLabel" class="weekTitle"></button><button id="btnToday" hidden>回今天</button><button id="btnNextWeek" class="ico" aria-label="下一周">›</button></div><div id="chips" class="weekGrid"></div><div id="monthGrid" class="monthGrid" hidden></div><input id="fJumpDate" type="date" class="hiddenDate"><input id="themePick" type="color" class="hiddenDate" value="#7C93B8"><section id="onePage" class="onePage" hidden><div id="oneQuote" class="oneQuote" hidden></div><div id="qvQuote" class="oneChat" hidden></div><div class="moodRow"><span id="moodNote" class="moodNote">心情</span><div id="moodPick" class="moodPick"></div></div><div class="writeBox"><input id="fLine" maxlength="80" placeholder="留一句给这天…" autocomplete="off"><input id="fSmall" maxlength="200" placeholder="还想记一件小事（可不填）" autocomplete="off"><div class="wRow"><span id="wTip" class="wTip"></span><button id="btnLineSave">记下</button></div></div></section><div id="agenda" class="agenda" hidden><div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div><div id="agendaRows"></div></div><div id="photos" class="photoBox"><div class="photoHead"><b>照片</b><span id="photoNote"></span><button id="btnPhotoAdd">＋ 加一张</button></div><div id="photoGrid" class="photoGrid"></div></div><input id="diaryPhotoInput" type="file" accept="image/*" class="hiddenDate"><div id="seg" class="seg" hidden><button data-p="quick">速览</button><button data-p="pet">他记</button><button data-p="chat">聊天</button></div><div id="panelQuick" class="panel" hidden><section id="quickView" class="quickView" hidden><div class="qvHead"><b>这天</b><span id="qvSub"></span></div><div id="qvFacts" class="qvFacts"></div><div id="qvNote" class="qvNote" hidden><span id="qvNoteText"></span><button id="qvGen" class="mini">请电脑写</button></div><div id="moodWeek" class="moodWeek"></div></section><div class="dateQuick"><button id="btnThisWeek">本周</button><button id="btnThisMonth">本月</button></div></div><div id="panelPet" class="panel" hidden><article id="cardPet" class="paper" hidden><div class="tape"></div><div class="cardHead"><b>他的记录</b><span>他写下的这天</span></div><div id="summary" class="summary"></div><div id="chat" class="body"></div><div id="life" class="life" hidden><div class="lifeHead">这天的小事</div><div id="lifeRows"></div></div></article><article id="cardMine" class="paper" hidden><div class="tape pink"></div><div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span><button id="minePend" class="pendTag" hidden></button></div><div id="highlight" class="hl"></div><div id="note" class="body"></div><div id="tags" class="tags"></div><div id="mineEmpty" class="cardEmpty" hidden>这天你还没写。留一句话，手机上先存着，下次同步写回电脑。</div><div id="mineReply" class="mineReply" hidden><em id="mineReplyEmoji">💬</em><span id="mineReplyText"></span></div><div class="mineBtns"><button id="btnMineEdit" class="mini">✎ 写这天</button></div></article></div><div id="panelChat" class="panel" hidden><div class="dSearch"><input id="dSearch" type="search" placeholder="搜聊天记录（跨天也能搜）" autocomplete="off"></div><div id="dSearchList" class="dSearchList" hidden></div><section id="dayChat" class="dayChat" hidden><div class="dcHead"><b>那天的聊天</b><span id="dcNote"></span></div><div id="dcRows"></div><div class="mineBtns"><button id="btnDayChat" class="mini">看全部</button><button id="btnDayChatGo" class="mini">去聊天页</button></div></section></div><div id="emptyState" class="emptyCard" hidden><div class="eIcon">✎</div><b id="emptyTitle">这天还没有记录</b><span id="emptySub">写几句，就存在手机里</span><div class="eBtns"><button id="emptyBtn" class="eBtn">写这天</button><button id="emptyGen" class="eBtn ghost">请电脑现在写</button></div></div><div id="dayTools" class="dayTools" hidden><button id="btnTalkDay" class="mini">💬 聊聊这天</button><button id="btnDiaryExport" class="mini">⇩ 导出这天</button></div><div class="foot mood" id="pageMood">🌙 他现在有点犯困</div><div class="foot" id="anniLine" hidden></div><button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button></div><div id="viewChat"><div class="chatTop"><div class="ctitle"><b id="convTitle">手机手账</b><span id="convMeta"></span></div><button id="btnConvMenu" class="ico" style="width:34px;height:34px;padding:0;font-size:16px;">⋯</button></div><div id="chatLog" class="chatLog"></div><button class="jumpNew" id="btnJumpNew" hidden>回到最新</button><div class="syncNote" id="syncNote"></div><div class="quoteBar" id="quoteBar" hidden><span id="quoteText"></span><button id="quoteCancel">×</button></div><div class="quick" id="quickRow" hidden></div><div class="composer"><button class="ico emo" id="btnEmoji" title="表情">🙂</button><button class="ico emo" id="btnPhoto" title="拍张照给他看" hidden>📷</button><textarea id="chatInput" rows="1" placeholder="想对他说点什么…（长按说话）"></textarea><button class="send" id="btnSend">发送</button></div><input type="file" id="photoInput" accept="image/*" capture="environment" hidden><div class="pickBar" id="pickBar" hidden><button id="btnPickCancel">取消</button><span id="pickCount">已选 0 条</span><button id="btnPickDel" class="danger">删除</button></div></div><div class="drawer" id="drawer" hidden><div class="drawerMask" id="drawerMask"></div><aside class="drawerPanel"><div class="drawerTop"><b>会话</b><button id="btnNewConv">＋ 新建</button></div><input id="convSearch" class="convSearch" placeholder="搜索标题或消息…"><div id="convList" class="convList"></div><div class="drawerFoot"><button id="btnPersona">角色</button><button id="btnChatCfg">聊天</button><button id="btnMore">⋯</button></div><div class="drawerVer" id="drawerVer"></div></aside></div><div class="undoBar" id="undoBar" hidden><span id="undoText">已删除</span><button id="undoBtn">撤销</button></div><input id="filePick" type="file" accept="application/json,.json" class="hiddenDate"><div class="sheet" id="sheet" hidden><div class="sheetCard"><h5 id="sheetTitle">这条消息</h5><div id="sheetBtns"></div><button class="cancel" id="sheetCancel">取消</button></div></div><div class="msgMenu" id="msgMenu" hidden><div class="mmRow" id="msgMenuBtns"></div><i class="mmArrow down" id="mmArrow"></i></div><dialog id="setup" class="floatDlg"><div class="dlg"><h2>连接到你的仓库</h2><p>填一次就会记住。token 只存在这台手机的浏览器里，不会发给别人。</p><div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 yang-20260723" autocapitalize="off" autocorrect="off"></div><div class="field"><label>数据仓库名（私有）</label><input id="fRepo" placeholder="例如 oc-diary-data" autocapitalize="off" autocorrect="off"></div><div class="field"><label>分支</label><input id="fBranch" placeholder="main" autocapitalize="off" autocorrect="off"></div><div class="field"><label>访问 token（该仓库读写权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div><div class="msgline" id="setupMsg"></div><div class="actions"><button id="btnCancel">取消</button><button id="btnSave" class="primary">保存并同步</button></div></div></dialog><dialog id="chatSetup" class="floatDlg"><div class="dlg"><h2>聊天设置</h2><p>默认直接用电脑上的接口和密钥（电脑推上来的）。想单独配就在下面填，留空即用电脑的。</p><div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div><div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div><div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#8D7C60;margin:2px 0 4px;"><input type="checkbox" id="fTts"> 自动朗读回复（用手机自带语音）
 
     </label><div class="msgline" id="chatMsg"></div><div class="actions"><button id="btnChatCancel">取消</button><button id="btnChatSave" class="primary">保存</button></div></div></dialog><dialog id="rename" class="floatDlg"><div class="dlg"><h2>会话名</h2><div class="field"><input id="fConvTitle" maxlength="24" placeholder="给这段会话起个名字"></div><div class="actions"><button id="btnRenameCancel">取消</button><button id="btnRenameOk" class="primary">保存</button></div></div></dialog><dialog id="srch" class="floatDlg"><div class="dlg"><h2>这段对话里搜</h2><div class="field"><input id="fSearch" maxlength="30" placeholder="想找哪个词"></div><div class="actions"><button id="btnSearchCancel">取消</button><button id="btnSearchOk" class="primary">搜下一处</button></div></div></dialog><dialog id="photoView" class="floatDlg"><div class="dlg"><h2>这天的照片</h2><img id="photoViewImg" class="photoBig" alt=""><div class="actions"><button id="btnPhotoDel">删掉这张</button><button id="btnPhotoClose" class="primary">关闭</button></div></div></dialog><dialog id="diaryEdit" class="floatDlg"><div class="dlg"><h2 id="diaryDate">写今天的日记</h2><p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p><div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div><div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…（长按说话）"></textarea></div><div id="diaryEmoji" class="diaryEmoji"></div><div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div><button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button><div class="msgline" id="diaryMsg"></div><div class="actions"><button id="btnDiaryCancel">取消</button><button id="btnDiarySave" class="primary">保存</button></div></div></dialog><dialog id="agendaAdd" class="floatDlg"><div class="dlg"><h2 id="agendaDay">加一条日程</h2><div class="field"><label>时间（可留空）</label><input id="fAgendaAt" type="time"></div><div class="field"><label>做什么</label><input id="fAgendaText" maxlength="60" placeholder="准备明天的稿子"></div><div class="msgline" id="agendaMsg"></div><div class="actions"><button id="btnAgendaCancel">取消</button><button id="btnAgendaSave" class="primary">加进去</button></div></div></dialog><dialog id="personaDlg" class="floatDlg"><div class="dlg"><h2>角色与记忆</h2><p>改完写回电脑，电脑端和手机端共用这一份。</p><div class="field"><label>性格</label><textarea id="fPerPersonality" maxlength="600"></textarea></div><div class="field"><label>说话风格</label><textarea id="fPerSpeech" maxlength="600"></textarea></div><div class="field"><label>相处姿态</label><textarea id="fPerPosture" maxlength="600"></textarea></div><div class="field"><label>世界观</label><textarea id="fPerWorld" maxlength="600"></textarea></div><div class="field"><label>背景</label><textarea id="fPerBg" maxlength="600"></textarea></div><div class="field"><label>口癖（逗号隔开）</label><input id="fPerQuirks" maxlength="120"></div><div class="field"><label>禁忌（逗号隔开）</label><input id="fPerTaboos" maxlength="120"></div><div class="field"><label>长期记忆（点 × 删，写回电脑）</label><div id="memList"></div><div style="display:flex;gap:6px;margin-top:6px;"><input id="fMemAdd" maxlength="80" placeholder="加一条记忆…" style="flex:1;"><button id="btnMemAdd" class="mini">加</button></div></div><div class="msgline" id="personaMsg"></div><div class="actions"><button id="btnPerCancel">取消</button><button id="btnPerSave" class="primary">保存</button></div></div></dialog><dialog id="loreDlg" class="floatDlg"><div class="dlg"><h2>设定库</h2><p>聊天里说到关键词时，这条设定会随提示词一起带上。每条一句话就够，长了会挤掉别的。</p><div id="loreList" class="loreList"></div><div class="field" style="margin-top:10px;"><label>关键词（逗号隔开）</label><input id="fLoreKeys" maxlength="60" placeholder="围巾,冬天"></div><div class="field"><label>设定内容</label><textarea id="fLoreText" maxlength="200" rows="2" placeholder="围巾是主人送的，他一直戴着。"></textarea></div><div class="msgline" id="loreMsg"></div><div class="actions"><button id="btnLorePush">同步到电脑</button><button id="btnLoreClose">关闭</button><button id="btnLoreAdd" class="primary">加一条</button></div></div></dialog><dialog id="sumDlg" class="floatDlg"><div class="dlg"><h2>这段的摘要</h2><p>历史太长时，他靠这段提要接住前面的内容。觉得记岔了，直接改就行。</p><div class="field"><textarea id="fSumText" maxlength="400" rows="6" placeholder="还没有摘要：聊得够长之后会自动生成。"></textarea></div><div class="msgline" id="sumMsg"></div><div class="actions"><button id="btnSumRewrite">让他重写</button><button id="btnSumClose">关闭</button><button id="btnSumSave" class="primary">保存</button></div></div></dialog><dialog id="confirm" class="floatDlg"><div class="dlg"><h2 id="confirmTitle">确定吗？</h2><p id="confirmText"></p><div class="actions"><button id="btnConfirmCancel">取消</button><button id="btnConfirmOk" class="primary">确定</button></div></div></dialog><dialog id="selectDlg" class="floatDlg"><div class="dlg"><h2>选一部分</h2><p>在下面的文字里按住拖动，选中要复制、或引用回聊天接着追问的那一段。</p><textarea id="selectArea" readonly spellcheck="false"></textarea><div class="msgline" id="selectHint">还没有选中文字。</div><div class="actions"><button id="btnSelCancel">取消</button><button id="btnSelQuote" class="primary">引用并追问</button><button id="btnSelCopy" class="primary">复制选中</button></div></div></dialog><script>
@@ -2241,7 +2256,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v158";
+  var PAGE_VER = "v159";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4055,7 +4070,7 @@
 
       "--noteBg": "#F4F7F8", "--noteLine": "#DDE4E7", "--noteInk": "#55636E",
 
-      "--pop": "#2F6BD8", "--blue": "#CFD8DD", "--blueSoft": "#F4F7F8" } },
+      "--blue": "#CFD8DD", "--blueSoft": "#F4F7F8" } },
 
     paper: { name: "暖纸", vars: {
 
@@ -4069,7 +4084,7 @@
 
       "--noteBg": "#FFF6EA", "--noteLine": "#F0DCC0", "--noteInk": "#8A6A42",
 
-      "--pop": "#B8651F", "--blue": "#E0C49E", "--blueSoft": "#FBF3E7" } },
+      "--blue": "#E0C49E", "--blueSoft": "#FBF3E7" } },
 
     pink: { name: "藕粉", vars: {
 
@@ -4083,7 +4098,7 @@
 
       "--noteBg": "#FCF1F3", "--noteLine": "#EED9DD", "--noteInk": "#8A5F65",
 
-      "--pop": "#C3486D", "--blue": "#DCC3C8", "--blueSoft": "#FBF1F3" } },
+      "--blue": "#DCC3C8", "--blueSoft": "#FBF1F3" } },
 
     ink: { name: "青墨", vars: {
 
@@ -4097,7 +4112,7 @@
 
       "--noteBg": "#F3F7EF", "--noteLine": "#DCE6D6", "--noteInk": "#5D7054",
 
-      "--pop": "#5D7F35", "--blue": "#C8D3C2", "--blueSoft": "#F2F6EF" } },
+      "--blue": "#C8D3C2", "--blueSoft": "#F2F6EF" } },
 
     matcha: { name: "抹茶", vars: {
 
@@ -4111,7 +4126,7 @@
 
       "--noteBg": "#F8F8EC", "--noteLine": "#E5E6CF", "--noteInk": "#6E7541",
 
-      "--pop": "#7E861F", "--blue": "#D3D8BC", "--blueSoft": "#F7F8ED" } },
+      "--blue": "#D3D8BC", "--blueSoft": "#F7F8ED" } },
 
     mist: { name: "雾蓝", vars: {
       "--bg0": "#F4F6F9", "--bg1": "#EDF1F7", "--paper": "#FCFDFE", "--paper2": "#EDF2F8",
@@ -4119,107 +4134,117 @@
       "--line": "#E3E8EF", "--line2": "#EAEFF5",
       "--accent": "#7C93B8", "--accentSoft": "#E9F0F8", "--accentLine": "#CBD9EA", "--accentInk": "#3D5474",
       "--noteBg": "#F2F6FB", "--noteLine": "#DCE6F2", "--noteInk": "#5A6E8A",
-      "--pop": "#2F6BD8", "--blue": "#C3D2E6", "--blueSoft": "#F2F6FB" } },
+      "--blue": "#C3D2E6", "--blueSoft": "#F2F6FB" } },
     morganite: { name: "摩根石", vars: {
       "--bg0": "#F6E7E1", "--bg1": "#EEDBD4", "--paper": "#FFF8F3", "--paper2": "#F8EBE4",
       "--ink0": "#3D2A2A", "--ink": "#4E3737", "--ink2": "#7D5E5C", "--ink3": "#AF918D",
       "--line": "#E6CDC5", "--line2": "#F0DDD6",
       "--accent": "#A4505F", "--accentSoft": "#FAE9E7", "--accentLine": "#E5C4C0", "--accentInk": "#7C3542",
       "--noteBg": "#FFF1EC", "--noteLine": "#EFD8CF", "--noteInk": "#8A5347",
-      "--pop": "#B23A5E", "--blue": "#C79A9A", "--blueSoft": "#FFF1EC" } },
+      "--blue": "#C79A9A", "--blueSoft": "#FFF1EC" } },
     silver21: { name: "银器", vars: {
       "--bg0": "#EDF0F2", "--bg1": "#E4E8EB", "--paper": "#FBFCFC", "--paper2": "#F1F4F6",
       "--ink0": "#20282F", "--ink": "#37424B", "--ink2": "#66737E", "--ink3": "#9DA8B1",
       "--line": "#D3DBE0", "--line2": "#E5EAEE",
       "--accent": "#33414D", "--accentSoft": "#EDF1F4", "--accentLine": "#C9D4DB", "--accentInk": "#232F39",
       "--noteBg": "#F4F7F9", "--noteLine": "#DFE7EC", "--noteInk": "#55636E",
-      "--pop": "#2E6F9E", "--blue": "#B9C3CA", "--blueSoft": "#F4F7F9" } },
+      "--blue": "#B9C3CA", "--blueSoft": "#F4F7F9" } },
     sea10: { name: "海蓝宝", vars: {
       "--bg0": "#EAF4F3", "--bg1": "#DFEDEB", "--paper": "#F8FCFB", "--paper2": "#EDF6F5",
       "--ink0": "#123039", "--ink": "#22444D", "--ink2": "#557A83", "--ink3": "#93AEB3",
       "--line": "#CFE1E0", "--line2": "#E1EDEC",
       "--accent": "#176F86", "--accentSoft": "#E6F2F1", "--accentLine": "#BCD6D8", "--accentInk": "#0E4E5F",
       "--noteBg": "#F0F8F7", "--noteLine": "#D5E7E5", "--noteInk": "#456F76",
-      "--pop": "#00839B", "--blue": "#84C3CB", "--blueSoft": "#F0F8F7" } },
+      "--blue": "#84C3CB", "--blueSoft": "#F0F8F7" } },
     moon15: { name: "月光石", vars: {
       "--bg0": "#EEF1F8", "--bg1": "#E4E8F1", "--paper": "#F8F9FE", "--paper2": "#EDEFF7",
       "--ink0": "#2B2F3A", "--ink": "#3D4352", "--ink2": "#6B7183", "--ink3": "#A0A6B6",
       "--line": "#D6DAE6", "--line2": "#E4E7F0",
       "--accent": "#4F5B8C", "--accentSoft": "#EDEFF8", "--accentLine": "#CFD5EC", "--accentInk": "#3A4468",
       "--noteBg": "#F2F4FB", "--noteLine": "#DDE1F0", "--noteInk": "#565F82",
-      "--pop": "#5B63D2", "--blue": "#C2C9E4", "--blueSoft": "#F2F4FB" } },
+      "--blue": "#C2C9E4", "--blueSoft": "#F2F4FB" } },
     silk: { name: "素纸", vars: {
       "--bg0": "#E6E9EF", "--bg1": "#DCE0E8", "--paper": "#EFF1F5", "--paper2": "#E6E9EF",
       "--ink0": "#4C4F69", "--ink": "#5C5F77", "--ink2": "#6C6F85", "--ink3": "#9CA0B0",
       "--line": "#BCC0CC", "--line2": "#CCD0DA",
       "--accent": "#1E66F5", "--accentSoft": "#E8EDFE", "--accentLine": "#C3CEF8", "--accentInk": "#164FC4",
       "--noteBg": "#E9EDF7", "--noteLine": "#CCD5EC", "--noteInk": "#4E5B8A",
-      "--pop": "#1E66F5", "--blue": "#7287FD", "--blueSoft": "#E9EDF7" } },
+      "--blue": "#7287FD", "--blueSoft": "#E9EDF7" } },
     ruby: { name: "红宝纸", vars: {
       "--bg0": "#F7EDEE", "--bg1": "#EFE2E4", "--paper": "#FFF9F9", "--paper2": "#F7EDEE",
       "--ink0": "#4A3B3E", "--ink": "#5C4A4E", "--ink2": "#8A6F74", "--ink3": "#B9A3A8",
       "--line": "#E8D3D7", "--line2": "#F1E2E5",
       "--accent": "#B02A44", "--accentSoft": "#FBE9EC", "--accentLine": "#EFC7CF", "--accentInk": "#8A1F35",
       "--noteBg": "#FDF0F1", "--noteLine": "#F0D6DA", "--noteInk": "#8E4354",
-      "--pop": "#C2184B", "--blue": "#C98A98", "--blueSoft": "#FDF0F1" } },
+      "--blue": "#C98A98", "--blueSoft": "#FDF0F1" } },
     pearl12: { name: "珠母", vars: {
       "--bg0": "#E9E6E0", "--bg1": "#DFDAD2", "--paper": "#FBF9F4", "--paper2": "#F1EDE5",
       "--ink0": "#1A1D22", "--ink": "#34383E", "--ink2": "#6C6B6B", "--ink3": "#A39E95",
       "--line": "#D3CDC3", "--line2": "#E2DCD2",
       "--accent": "#1E272C", "--accentSoft": "#EDE8DE", "--accentLine": "#C9C0B2", "--accentInk": "#1E272C",
       "--noteBg": "#F4F0E8", "--noteLine": "#DCD3C5", "--noteInk": "#5F6C74",
-      "--pop": "#2F7F99", "--blue": "#96B2C1", "--blueSoft": "#F1EEE7" } },
+      "--blue": "#96B2C1", "--blueSoft": "#F1EEE7" } },
     plume16: { name: "孔雀羽", vars: {
       "--bg0": "#EEF0EE", "--bg1": "#E4E8E5", "--paper": "#FBFBF8", "--paper2": "#F0F2EC",
       "--ink0": "#182327", "--ink": "#2F3E43", "--ink2": "#617176", "--ink3": "#9BA9AB",
       "--line": "#D3DBDA", "--line2": "#E2E7E5",
       "--accent": "#1A5F74", "--accentSoft": "#E7EFEF", "--accentLine": "#BED0D1", "--accentInk": "#143F4A",
       "--noteBg": "#F2F5F1", "--noteLine": "#D6DEDA", "--noteInk": "#4E676B",
-      "--pop": "#007F91", "--blue": "#8FA7B0", "--blueSoft": "#F2F5F1" } },
+      "--blue": "#8FA7B0", "--blueSoft": "#F2F5F1" } },
     tulle18: { name: "薄纱", vars: {
       "--bg0": "#F0EEF1", "--bg1": "#E7E3E9", "--paper": "#FCFBFC", "--paper2": "#F2EEF2",
       "--ink0": "#262C36", "--ink": "#3E4450", "--ink2": "#6E7480", "--ink3": "#A5A2AC",
       "--line": "#DEDBE2", "--line2": "#E9E5EB",
       "--accent": "#3D4B58", "--accentSoft": "#EEE8ED", "--accentLine": "#D4CCD6", "--accentInk": "#33404B",
       "--noteBg": "#F5F0F3", "--noteLine": "#E0D6DE", "--noteInk": "#676273",
-      "--pop": "#7C55A6", "--blue": "#D3DFE8", "--blueSoft": "#F3F0F4" } },
+      "--blue": "#D3DFE8", "--blueSoft": "#F3F0F4" } },
     gold20: { name: "金沙", vars: {
       "--bg0": "#F7EFDC", "--bg1": "#F0E4C9", "--paper": "#FFFAF0", "--paper2": "#F6EDDA",
       "--ink0": "#2E2411", "--ink": "#4A3B1F", "--ink2": "#7D6A43", "--ink3": "#B09F7B",
       "--line": "#E6D4AE", "--line2": "#EFE0C2",
       "--accent": "#8A681F", "--accentSoft": "#F7EBCF", "--accentLine": "#E3CD9B", "--accentInk": "#6E541C",
       "--noteBg": "#FBF2DE", "--noteLine": "#E8D4AC", "--noteInk": "#806334",
-      "--pop": "#A96A00", "--blue": "#E0B85C", "--blueSoft": "#FBF2DE" } },
+      "--blue": "#E0B85C", "--blueSoft": "#FBF2DE" } },
     wave22: { name: "波雾", vars: {
       "--bg0": "#E2F2F1", "--bg1": "#D5EAEA", "--paper": "#F8FCFB", "--paper2": "#EAF5F4",
       "--ink0": "#20313F", "--ink": "#35485A", "--ink2": "#60758A", "--ink3": "#96A9B5",
       "--line": "#C5DCDC", "--line2": "#D8E9E9",
       "--accent": "#3E4F7C", "--accentSoft": "#E4F0F2", "--accentLine": "#B7D1D6", "--accentInk": "#2E3E63",
       "--noteBg": "#EDF7F6", "--noteLine": "#CBE1E2", "--noteInk": "#4A6876",
-      "--pop": "#007F95", "--blue": "#728DC1", "--blueSoft": "#EDF7F6" } },
-    halo24: { name: "光环", vars: {
-      "--bg0": "#E9EAF3", "--bg1": "#DEE0EE", "--paper": "#FBFAFD", "--paper2": "#F0EDF6",
-      "--ink0": "#302B40", "--ink": "#463D58", "--ink2": "#746985", "--ink3": "#A79EB5",
-      "--line": "#D7D2E2", "--line2": "#E4DFEC",
-      "--accent": "#6C5DAB", "--accentSoft": "#EEE9F6", "--accentLine": "#CFC4E0", "--accentInk": "#504385",
-      "--noteBg": "#F2EEF8", "--noteLine": "#DCD3E8", "--noteInk": "#6E5D8C",
-      "--pop": "#7D3FC2", "--blue": "#A795BF", "--blueSoft": "#F2EEF8" } },
-    opal26: { name: "欧泊", vars: {
-      "--bg0": "#F6E9E6", "--bg1": "#EEDDD9", "--paper": "#FFFBF9", "--paper2": "#F7EEEB",
-      "--ink0": "#2E2932", "--ink": "#493E4B", "--ink2": "#7B6E7C", "--ink3": "#B1A3AC",
-      "--line": "#E4D3D2", "--line2": "#EDDFDC",
-      "--accent": "#4B5C8A", "--accentSoft": "#EDEBF4", "--accentLine": "#CDD0E2", "--accentInk": "#39466D",
-      "--noteBg": "#FAF1EF", "--noteLine": "#E6D5D5", "--noteInk": "#6D5D70",
-      "--pop": "#008F86", "--blue": "#A7C4FF", "--blueSoft": "#F2F0F8" } },
-    terra28: { name: "赤陶", vars: {
-      "--bg0": "#2B1D1A", "--bg1": "#35231F", "--paper": "#3C2924", "--paper2": "#452F28",
-      "--ink0": "#F4E6DA", "--ink": "#E4CDBE", "--ink2": "#B99A88", "--ink3": "#80685C",
-      "--line": "#543B33", "--line2": "#49322B",
-      "--accent": "#DD7153", "--accentSoft": "#4A2E26", "--accentLine": "#6B4134", "--accentInk": "#FFD9C6",
-      "--noteBg": "#412A24", "--noteLine": "#5A3A30", "--noteInk": "#E5B98F",
-      "--pop": "#FF8A5C", "--blue": "#C99D61", "--blueSoft": "#38251F",
-      "--sh1": "0 2px 6px rgba(0,0,0,.38)", "--sh2": "0 6px 18px rgba(0,0,0,.46)",
-      "--sh3": "0 8px 24px rgba(0,0,0,.6)" } },
+      "--pop": "#007F95", "--blue": "#728DC1", "--blueSoft": "#EDF7F6",
+      "--gemA": "#E8FBFA", "--gemB": "#8FE3E6", "--gemC": "#63B7D6", "--gemInk": "#123B4A" } },
+    blue25: { name: "蓝星", vars: {
+      "--bg0": "#EDF5FC", "--bg1": "#E0EEF9", "--paper": "#FAFDFF", "--paper2": "#EAF4FC",
+      "--ink0": "#15283C", "--ink": "#28445C", "--ink2": "#5D7A93", "--ink3": "#9AB0C2",
+      "--line": "#CBDEEF", "--line2": "#DCEAF6",
+      "--accent": "#2478C8", "--accentSoft": "#E6F2FC", "--accentLine": "#BBD8F0", "--accentInk": "#185A9C",
+      "--noteBg": "#F0F8FE", "--noteLine": "#D2E6F6", "--noteInk": "#3E6E92",
+      "--pop": "#147FF0", "--blue": "#79CFF2", "--blueSoft": "#F0F8FE",
+      "--gemA": "#E7FBFF", "--gemB": "#76DCF3", "--gemC": "#3D95EE", "--gemInk": "#10344F" } },
+    pink14: { name: "粉钻", vars: {
+      "--bg0": "#FDF0F4", "--bg1": "#F6E4EB", "--paper": "#FFFAFC", "--paper2": "#F9EDF2",
+      "--ink0": "#44202E", "--ink": "#5B3040", "--ink2": "#8A6473", "--ink3": "#BBA0AB",
+      "--line": "#EDCFD9", "--line2": "#F3E0E6",
+      "--accent": "#B14A6C", "--accentSoft": "#FBE8EF", "--accentLine": "#ECC3D0", "--accentInk": "#8A3452",
+      "--noteBg": "#FDF1F5", "--noteLine": "#F0D5DE", "--noteInk": "#8C5368",
+      "--pop": "#D64E82", "--blue": "#F0A9C0", "--blueSoft": "#FDF1F5",
+      "--gemA": "#FFF7FA", "--gemB": "#F8C5D8", "--gemC": "#F19AB8", "--gemInk": "#5B2037" } },
+    yellow13: { name: "黄钻", vars: {
+      "--bg0": "#FBF5E6", "--bg1": "#F4EACF", "--paper": "#FFFDF7", "--paper2": "#F8F1DE",
+      "--ink0": "#3D310F", "--ink": "#594A1D", "--ink2": "#857442", "--ink3": "#B5A780",
+      "--line": "#E9DAB2", "--line2": "#F0E5C8",
+      "--accent": "#9A7617", "--accentSoft": "#FAF0D5", "--accentLine": "#E7D29C", "--accentInk": "#735710",
+      "--noteBg": "#FCF6E5", "--noteLine": "#EADDB7", "--noteInk": "#7E672C",
+      "--pop": "#B18400", "--blue": "#F2D45C", "--blueSoft": "#FCF6E5",
+      "--gemA": "#FFFBEC", "--gemB": "#F7E58D", "--gemC": "#F2D45C", "--gemInk": "#4A3608" } },
+    water19: { name: "水光", vars: {
+      "--bg0": "#E9F7F7", "--bg1": "#DCEEEE", "--paper": "#FAFEFE", "--paper2": "#EAF6F6",
+      "--ink0": "#10383E", "--ink": "#245159", "--ink2": "#5D8187", "--ink3": "#9AB4B8",
+      "--line": "#C6E1E2", "--line2": "#D9EBEB",
+      "--accent": "#237D8C", "--accentSoft": "#E4F4F4", "--accentLine": "#B7D9DC", "--accentInk": "#175F6C",
+      "--noteBg": "#EFF9F9", "--noteLine": "#CDE5E5", "--noteInk": "#3C7078",
+      "--pop": "#0097A5", "--blue": "#7ECBD6", "--blueSoft": "#EFF9F9",
+      "--gemA": "#F2FFFF", "--gemB": "#A2E9EA", "--gemC": "#63C6D3", "--gemInk": "#0F4048" } },
     night: { name: "夜间", vars: {
 
       "--bg0": "#1E1C1A", "--bg1": "#242220", "--paper": "#2A2724", "--paper2": "#2F2B27",
@@ -4232,7 +4257,7 @@
 
       "--noteBg": "#352F28", "--noteLine": "#463D33", "--noteInk": "#D6BE9E",
 
-      "--pop": "#F0B45A", "--blue": "#6E5F4E", "--blueSoft": "#332E29",
+      "--blue": "#6E5F4E", "--blueSoft": "#332E29",
 
       "--sh1": "0 2px 6px rgba(0,0,0,.38)", "--sh2": "0 6px 18px rgba(0,0,0,.46)",
 
@@ -4340,7 +4365,7 @@
 
       "--line", "--line2", "--accent", "--accentSoft", "--accentLine", "--accentInk",
 
-      "--noteBg", "--noteLine", "--noteInk", "--blue", "--blueSoft", "--pop", "--sh1", "--sh2", "--sh3"];
+      "--noteBg", "--noteLine", "--noteInk", "--blue", "--blueSoft", "--pop", "--gemA", "--gemB", "--gemC", "--gemInk", "--sh1", "--sh2", "--sh3"];
 
     keys.forEach(function (k) { root.style.removeProperty(k); });
 
@@ -4412,7 +4437,7 @@
 
       "--noteBg": hsl(h, 34, 96), "--noteLine": hsl(h, 26, 87), "--noteInk": hsl(h, 26, 38),
 
-      "--blue": hsl(h, 24, 82), "--blueSoft": hsl(h, 34, 96), "--pop": hsl(h, 72, 42),
+      "--blue": hsl(h, 24, 82), "--blueSoft": hsl(h, 34, 96),
 
     };
 
@@ -4420,11 +4445,14 @@
 
   function applyTheme(id) {
 
-    if (String(id).indexOf("custom:") === 0) applyVars(hueTheme(String(id).slice(7)));
+    var vv = String(id).indexOf("custom:") === 0
+      ? hueTheme(String(id).slice(7)) : (THEMES[id] || THEMES.mist).vars;
 
-    else applyVars((THEMES[id] || THEMES.mist).vars);
+    applyVars(vv);
 
-    var dark = String(id) === "night" || String(id) === "terra28";
+    try { document.documentElement.dataset.gem = vv["--gemA"] ? "1" : ""; } catch (e) { /* 忽略 */ }
+
+    var dark = String(id) === "night";
 
     try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* 忽略 */ }
 
