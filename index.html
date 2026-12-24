@@ -2215,7 +2215,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v151";
+  var PAGE_VER = "v152";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4851,6 +4851,8 @@
 
   var CALDONE = "oc.cal.done";
 
+  var calPermWarned = false;
+
   function pushAgendaToCalendar(day, at, text) {
 
     try {
@@ -4878,6 +4880,16 @@
         done[key] = Number(id);
 
         localStorage.setItem(CALDONE, JSON.stringify(done));
+
+      } else if (!calPermWarned) {
+
+        // 权限没给 / 找不到能写的日历：说清楚，别让它悄悄什么都没发生
+
+        calPermWarned = true;
+
+        setSyncNote(Number(id) === -2
+          ? "系统日历的权限没给，日程没写进日历。"
+          : "手机里没有能写的日历，日程只留在手账里。");
 
       }
 
