@@ -2215,7 +2215,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v153";
+  var PAGE_VER = "v154";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4921,17 +4921,21 @@
 
       ((snap && snap.days) || []).forEach(function (d) {
 
-        if (!d || !d.day) return;
+        if (!d) return;
+
+        var day = d.date || d.day;      // 快照里这一天叫 date，别写成 day
+
+        if (!day) return;
 
         (Array.isArray(d.agenda) ? d.agenda : []).forEach(function (a) {
 
           if (!a) return;
 
-          alive[agendaKeyOf(d.day, a.at || a.time || "", a.text || "")] = 1;
+          alive[agendaKeyOf(day, a.at || a.time || "", a.text || "")] = 1;
 
-          if (!a.done && d.day >= today && OCNative.addCalendar) {
+          if (!a.done && day >= today && OCNative.addCalendar) {
 
-            pushList.push([d.day, a.at || a.time || "", a.text || ""]);
+            pushList.push([day, a.at || a.time || "", a.text || ""]);
 
           }
 
@@ -4993,7 +4997,21 @@
 
   }
 
-  window.__ocCalSync = function () { calPushed = ""; syncAgendaToCalendar(); return localStorage.getItem(CALDONE); };
+  window.__ocCalSync = function (probe) {
+    var info = { ver: PAGE_VER, bridge: !!(window.OCNative && OCNative.addCalendar),
+                 today: todayStr(), done: localStorage.getItem(CALDONE),
+                 err: window.__calErr || "", days: [] };
+    ((snap && snap.days) || []).forEach(function (d) {
+      if (d && d.agenda && d.agenda.length) info.days.push((d.date || d.day) + ":" + d.agenda.length);
+    });
+    if (probe) {
+      calPushed = "";
+      syncAgendaToCalendar();
+      info.done2 = localStorage.getItem(CALDONE);
+      info.err2 = window.__calErr || "";
+    }
+    return JSON.stringify(info);
+  };
 
   function saveAgenda() {
 
