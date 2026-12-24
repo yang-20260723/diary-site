@@ -2941,7 +2941,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v126";
+  var PAGE_VER = "v127";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -11625,6 +11625,8 @@
 
   var PROACT_KEY = "oc.proactive";
 
+  var DAY_PROACT = "oc.proactive.day";
+
   var PROACT_LINES = ["……在想你。", "刚才安静了一会儿，有点空。", "你忙完了吗？我在这儿。",
 
     "今天还顺利吗？", "先喝口水吧。", "我在，别急。"];
@@ -11633,7 +11635,9 @@
 
     var v = readJSON(PROACT_KEY, null) || {};
 
-    return { on: !!v.on, hours: Math.max(1, Math.min(24, Number(v.hours) || 6)),
+    return { on: v.on === undefined ? true : !!v.on,
+
+      hours: Math.max(1, Math.min(24, Number(v.hours) || 3)),
 
       at: Number(v.at) || 0 };
 
@@ -11761,7 +11765,21 @@
 
     if (!last || now - last < gap) return;
 
-    if (c.at && now - c.at < gap) return;      // 这一轮已经找过，别连着烦
+    var hh = new Date().getHours();
+
+    if (hh < 7) return;                        // 半夜不吵人
+
+    if (c.at && now - c.at < 90 * 60 * 1000) return;   // 两小时内最多一次
+
+    var day = todayStr(), counter = readJSON(DAY_PROACT, null) || {};
+
+    if (counter.day !== day) counter = { day: day, n: 0 };
+
+    if (counter.n >= 2) return;                // 一天最多两次，别轰炸
+
+    counter.n += 1;
+
+    localStorage.setItem(DAY_PROACT, JSON.stringify(counter));
 
     setProact({ at: now });                    // 先落标记：就算失败也不重复轰炸
 
@@ -13712,6 +13730,11 @@
   setTimeout(maybeProactive, 5000);
 
   setInterval(maybeProactive, 300000);
+
+  // 后台被系统冻住计时器时，回到前台先补一次判断
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) maybeProactive();
+  });
 
   document.addEventListener("visibilitychange", function () {
 
