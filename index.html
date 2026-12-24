@@ -2941,7 +2941,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v125";
+  var PAGE_VER = "v126";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -12483,11 +12483,19 @@
 
     if (!(i >= 0 && i < list.length)) return;
 
+    var gone = list[i];
+
     list.splice(i, 1);
 
     saveLoreLocal(list);
 
     renderLoreList();
+
+    // 删掉的这条也告诉电脑一声，免得它那边还留着
+    if (gone && gone.text) {
+      queueOp("lore", { act: "del", items: [{ keys: gone.keys || "", text: gone.text }] });
+      $("loreMsg").textContent = "手机上删了，电脑那边也会跟着删。";
+    }
 
   };
 
