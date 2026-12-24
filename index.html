@@ -2289,7 +2289,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v162";
+  var PAGE_VER = "v163";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4091,34 +4091,6 @@
 
   var THEMES = {
 
-    mist: { name: "雾银", vars: {
-
-      "--bg0": "#EDEFF0", "--bg1": "#E8EBED", "--paper": "#FAFBFB", "--paper2": "#F3F5F6",
-
-      "--ink0": "#1C252D", "--ink": "#3A4650", "--ink2": "#66727C", "--ink3": "#98A4AD",
-
-      "--line": "#D4DADD", "--line2": "#E3E8EA",
-
-      "--accent": "#46535E", "--accentSoft": "#EEF1F3", "--accentLine": "#CFD8DD", "--accentInk": "#2C3843",
-
-      "--noteBg": "#F4F7F8", "--noteLine": "#DDE4E7", "--noteInk": "#55636E",
-
-      "--blue": "#CFD8DD", "--blueSoft": "#F4F7F8" } },
-
-    paper: { name: "暖纸", vars: {
-
-      "--bg0": "#FBF7F0", "--bg1": "#F4EFE6", "--paper": "#FFFDF8", "--paper2": "#FAF3E8",
-
-      "--ink0": "#4A4238", "--ink": "#5E5648", "--ink2": "#8D7C60", "--ink3": "#B3A489",
-
-      "--line": "#EDE3D2", "--line2": "#F0E7D8",
-
-      "--accent": "#B08155", "--accentSoft": "#F6EADC", "--accentLine": "#E4D0B6", "--accentInk": "#6B4A2F",
-
-      "--noteBg": "#FFF6EA", "--noteLine": "#F0DCC0", "--noteInk": "#8A6A42",
-
-      "--blue": "#E0C49E", "--blueSoft": "#FBF3E7" } },
-
     pink: { name: "藕粉", vars: {
 
       "--bg0": "#FBF6F7", "--bg1": "#F6EDEF", "--paper": "#FFFCFD", "--paper2": "#F9F0F2",
@@ -4168,13 +4140,6 @@
       "--accent": "#7C93B8", "--accentSoft": "#E9F0F8", "--accentLine": "#CBD9EA", "--accentInk": "#3D5474",
       "--noteBg": "#F2F6FB", "--noteLine": "#DCE6F2", "--noteInk": "#5A6E8A",
       "--blue": "#C3D2E6", "--blueSoft": "#F2F6FB" } },
-    morganite: { name: "摩根石", vars: {
-      "--bg0": "#F6E7E1", "--bg1": "#EEDBD4", "--paper": "#FFF8F3", "--paper2": "#F8EBE4",
-      "--ink0": "#3D2A2A", "--ink": "#4E3737", "--ink2": "#7D5E5C", "--ink3": "#AF918D",
-      "--line": "#E6CDC5", "--line2": "#F0DDD6",
-      "--accent": "#A4505F", "--accentSoft": "#FAE9E7", "--accentLine": "#E5C4C0", "--accentInk": "#7C3542",
-      "--noteBg": "#FFF1EC", "--noteLine": "#EFD8CF", "--noteInk": "#8A5347",
-      "--blue": "#C79A9A", "--blueSoft": "#FFF1EC" } },
     silver21: { name: "银器", vars: {
       "--bg0": "#EDF0F2", "--bg1": "#E4E8EB", "--paper": "#FBFCFC", "--paper2": "#F1F4F6",
       "--ink0": "#20282F", "--ink": "#37424B", "--ink2": "#66737E", "--ink3": "#9DA8B1",
@@ -4189,20 +4154,6 @@
       "--accent": "#176F86", "--accentSoft": "#E6F2F1", "--accentLine": "#BCD6D8", "--accentInk": "#0E4E5F",
       "--noteBg": "#F0F8F7", "--noteLine": "#D5E7E5", "--noteInk": "#456F76",
       "--blue": "#84C3CB", "--blueSoft": "#F0F8F7" } },
-    moon15: { name: "月光石", vars: {
-      "--bg0": "#EEF1F8", "--bg1": "#E4E8F1", "--paper": "#F8F9FE", "--paper2": "#EDEFF7",
-      "--ink0": "#2B2F3A", "--ink": "#3D4352", "--ink2": "#6B7183", "--ink3": "#A0A6B6",
-      "--line": "#D6DAE6", "--line2": "#E4E7F0",
-      "--accent": "#4F5B8C", "--accentSoft": "#EDEFF8", "--accentLine": "#CFD5EC", "--accentInk": "#3A4468",
-      "--noteBg": "#F2F4FB", "--noteLine": "#DDE1F0", "--noteInk": "#565F82",
-      "--blue": "#C2C9E4", "--blueSoft": "#F2F4FB" } },
-    silk: { name: "素纸", vars: {
-      "--bg0": "#E6E9EF", "--bg1": "#DCE0E8", "--paper": "#EFF1F5", "--paper2": "#E6E9EF",
-      "--ink0": "#4C4F69", "--ink": "#5C5F77", "--ink2": "#6C6F85", "--ink3": "#9CA0B0",
-      "--line": "#BCC0CC", "--line2": "#CCD0DA",
-      "--accent": "#1E66F5", "--accentSoft": "#E8EDFE", "--accentLine": "#C3CEF8", "--accentInk": "#164FC4",
-      "--noteBg": "#E9EDF7", "--noteLine": "#CCD5EC", "--noteInk": "#4E5B8A",
-      "--blue": "#7287FD", "--blueSoft": "#E9EDF7" } },
     ruby: { name: "红宝纸", vars: {
       "--bg0": "#F7EDEE", "--bg1": "#EFE2E4", "--paper": "#FFF9F9", "--paper2": "#F7EDEE",
       "--ink0": "#4A3B3E", "--ink": "#5C4A4E", "--ink2": "#8A6F74", "--ink3": "#B9A3A8",
@@ -4210,13 +4161,6 @@
       "--accent": "#B02A44", "--accentSoft": "#FBE9EC", "--accentLine": "#EFC7CF", "--accentInk": "#8A1F35",
       "--noteBg": "#FDF0F1", "--noteLine": "#F0D6DA", "--noteInk": "#8E4354",
       "--blue": "#C98A98", "--blueSoft": "#FDF0F1" } },
-    pearl12: { name: "珠母", vars: {
-      "--bg0": "#E9E6E0", "--bg1": "#DFDAD2", "--paper": "#FBF9F4", "--paper2": "#F1EDE5",
-      "--ink0": "#1A1D22", "--ink": "#34383E", "--ink2": "#6C6B6B", "--ink3": "#A39E95",
-      "--line": "#D3CDC3", "--line2": "#E2DCD2",
-      "--accent": "#1E272C", "--accentSoft": "#EDE8DE", "--accentLine": "#C9C0B2", "--accentInk": "#1E272C",
-      "--noteBg": "#F4F0E8", "--noteLine": "#DCD3C5", "--noteInk": "#5F6C74",
-      "--blue": "#96B2C1", "--blueSoft": "#F1EEE7" } },
     plume16: { name: "孔雀羽", vars: {
       "--bg0": "#EEF0EE", "--bg1": "#E4E8E5", "--paper": "#FBFBF8", "--paper2": "#F0F2EC",
       "--ink0": "#182327", "--ink": "#2F3E43", "--ink2": "#617176", "--ink3": "#9BA9AB",
@@ -4231,21 +4175,6 @@
       "--accent": "#3D4B58", "--accentSoft": "#EEE8ED", "--accentLine": "#D4CCD6", "--accentInk": "#33404B",
       "--noteBg": "#F5F0F3", "--noteLine": "#E0D6DE", "--noteInk": "#676273",
       "--blue": "#D3DFE8", "--blueSoft": "#F3F0F4" } },
-    gold20: { name: "金沙", vars: {
-      "--bg0": "#F7EFDC", "--bg1": "#F0E4C9", "--paper": "#FFFAF0", "--paper2": "#F6EDDA",
-      "--ink0": "#2E2411", "--ink": "#4A3B1F", "--ink2": "#7D6A43", "--ink3": "#B09F7B",
-      "--line": "#E6D4AE", "--line2": "#EFE0C2",
-      "--accent": "#8A681F", "--accentSoft": "#F7EBCF", "--accentLine": "#E3CD9B", "--accentInk": "#6E541C",
-      "--noteBg": "#FBF2DE", "--noteLine": "#E8D4AC", "--noteInk": "#806334",
-      "--blue": "#E0B85C", "--blueSoft": "#FBF2DE" } },
-    wave22: { name: "波雾", vars: {
-      "--bg0": "#E2F2F1", "--bg1": "#D5EAEA", "--paper": "#F8FCFB", "--paper2": "#EAF5F4",
-      "--ink0": "#20313F", "--ink": "#35485A", "--ink2": "#60758A", "--ink3": "#96A9B5",
-      "--line": "#C5DCDC", "--line2": "#D8E9E9",
-      "--accent": "#3E4F7C", "--accentSoft": "#E4F0F2", "--accentLine": "#B7D1D6", "--accentInk": "#2E3E63",
-      "--petInk": "#24566F", "--noteBg": "#EDF7F6", "--noteLine": "#CBE1E2", "--noteInk": "#4A6876",
-      "--pop": "#007F95", "--blue": "#728DC1", "--blueSoft": "#EDF7F6",
-      "--gemA": "#E8FBFA", "--gemB": "#8FE3E6", "--gemC": "#63B7D6", "--gemInk": "#123B4A" } },
     blue25: { name: "蓝星", vars: {
       "--bg0": "#EDF5FC", "--bg1": "#E0EEF9", "--paper": "#FAFDFF", "--paper2": "#EAF4FC",
       "--ink0": "#15283C", "--ink": "#28445C", "--ink2": "#5D7A93", "--ink3": "#9AB0C2",
@@ -4254,22 +4183,6 @@
       "--petInk": "#1C5FA8", "--noteBg": "#F0F8FE", "--noteLine": "#D2E6F6", "--noteInk": "#3E6E92",
       "--pop": "#147FF0", "--blue": "#79CFF2", "--blueSoft": "#F0F8FE",
       "--gemA": "#E7FBFF", "--gemB": "#76DCF3", "--gemC": "#3D95EE", "--gemInk": "#10344F" } },
-    pink14: { name: "粉钻", vars: {
-      "--bg0": "#FDF0F4", "--bg1": "#F6E4EB", "--paper": "#FFFAFC", "--paper2": "#F9EDF2",
-      "--ink0": "#44202E", "--ink": "#5B3040", "--ink2": "#8A6473", "--ink3": "#BBA0AB",
-      "--line": "#EDCFD9", "--line2": "#F3E0E6",
-      "--accent": "#B14A6C", "--accentSoft": "#FBE8EF", "--accentLine": "#ECC3D0", "--accentInk": "#8A3452",
-      "--petInk": "#9A3E62", "--noteBg": "#FDF1F5", "--noteLine": "#F0D5DE", "--noteInk": "#8C5368",
-      "--pop": "#D64E82", "--blue": "#F0A9C0", "--blueSoft": "#FDF1F5",
-      "--gemA": "#FFF7FA", "--gemB": "#F8C5D8", "--gemC": "#F19AB8", "--gemInk": "#5B2037" } },
-    yellow13: { name: "黄钻", vars: {
-      "--bg0": "#FBF5E6", "--bg1": "#F4EACF", "--paper": "#FFFDF7", "--paper2": "#F8F1DE",
-      "--ink0": "#3D310F", "--ink": "#594A1D", "--ink2": "#857442", "--ink3": "#B5A780",
-      "--line": "#E9DAB2", "--line2": "#F0E5C8",
-      "--accent": "#9A7617", "--accentSoft": "#FAF0D5", "--accentLine": "#E7D29C", "--accentInk": "#735710",
-      "--petInk": "#76550B", "--noteBg": "#FCF6E5", "--noteLine": "#EADDB7", "--noteInk": "#7E672C",
-      "--pop": "#B18400", "--blue": "#F2D45C", "--blueSoft": "#FCF6E5",
-      "--gemA": "#FFFBEC", "--gemB": "#F7E58D", "--gemC": "#F2D45C", "--gemInk": "#4A3608" } },
     water19: { name: "水光", vars: {
       "--bg0": "#E9F7F7", "--bg1": "#DCEEEE", "--paper": "#FAFEFE", "--paper2": "#EAF6F6",
       "--ink0": "#10383E", "--ink": "#245159", "--ink2": "#5D8187", "--ink3": "#9AB4B8",
@@ -4278,39 +4191,9 @@
       "--petInk": "#0F5D68", "--petWarm": "#AE486C", "--petSoft": "#456D9E", "--petPout": "#A95732", "--petCalm": "#286C77", "--noteBg": "#EFF9F9", "--noteLine": "#CDE5E5", "--noteInk": "#3C7078",
       "--pop": "#0097A5", "--blue": "#7ECBD6", "--blueSoft": "#EFF9F9",
       "--gemA": "#F2FFFF", "--gemB": "#A2E9EA", "--gemC": "#63C6D3", "--gemInk": "#0F4048" } },
-    night: { name: "夜间", vars: {
-
-      "--bg0": "#1E1C1A", "--bg1": "#242220", "--paper": "#2A2724", "--paper2": "#2F2B27",
-
-      "--ink0": "#EFE9DF", "--ink": "#DAD3C7", "--ink2": "#A69E92", "--ink3": "#6E675C",
-
-      "--line": "#3A3631", "--line2": "#332F2B",
-
-      "--accent": "#C79A6B", "--accentSoft": "#3A322A", "--accentLine": "#4A4038", "--accentInk": "#E8D2B8",
-
-      "--noteBg": "#352F28", "--noteLine": "#463D33", "--noteInk": "#D6BE9E",
-
-      "--blue": "#6E5F4E", "--blueSoft": "#332E29",
-
-      "--sh1": "0 2px 6px rgba(0,0,0,.38)", "--sh2": "0 6px 18px rgba(0,0,0,.46)",
-
-      "--sh3": "0 8px 24px rgba(0,0,0,.6)" } },
-
   };
 
-  var THEME_AUTO = "oc.theme.auto";
-
   var SLOT_KEY = "oc.theme.slots";
-
-  function autoThemeOn() { return localStorage.getItem(THEME_AUTO) === "1"; }
-
-  function isNightNow() {
-
-    var h = new Date().getHours();
-
-    return h >= 19 || h < 7;
-
-  }
 
   function themeId() {
 
@@ -4318,21 +4201,7 @@
 
     if (v.indexOf("custom:") < 0 && !THEMES[v]) v = "mist";
 
-    if (autoThemeOn() && isNightNow()) return "night";   // 晚上自动切夜间
-
     return v;
-
-  }
-
-  function setAutoTheme(on) {
-
-    if (on) localStorage.setItem(THEME_AUTO, "1");
-
-    else localStorage.removeItem(THEME_AUTO);
-
-    applyTheme(themeId());
-
-    setSyncNote(on ? "晚上 19 点自动换夜间，早上 7 点换回来。" : "已关闭自动换夜间。");
 
   }
 
@@ -4485,15 +4354,11 @@
 
     try { document.documentElement.dataset.petcolor = vv["--petInk"] ? "1" : ""; } catch (e) { /* 忽略 */ }
 
-    var dark = String(id) === "night";
-
-    try { document.documentElement.style.colorScheme = dark ? "dark" : "light"; } catch (e) { /* 忽略 */ }
+    try { document.documentElement.style.colorScheme = "light"; } catch (e) { /* 忽略 */ }
 
   }
 
   function setTheme(id) {
-
-    localStorage.removeItem(THEME_AUTO);   // 手动选了就听手动的
 
     localStorage.setItem(THEME_KEY, id);
 
@@ -4530,10 +4395,6 @@
         function () { setTheme("custom:" + hex); }]);
 
     });
-
-    plan.push([autoThemeOn() ? "✓ 晚上自动换夜间" : "晚上自动换夜间（19 点—7 点）",
-
-      function () { setAutoTheme(!autoThemeOn()); }]);
 
     plan.push(["把「" + themeName(now) + "」推到电脑", pushThemeToPc]);
 
@@ -14051,15 +13912,6 @@
 
   applyTheme(themeId());
 
-  // 开着自动换夜间的话，跨过 19 点 / 7 点要自己切过来
-
-  setInterval(function () { if (autoThemeOn()) applyTheme(themeId()); }, 600000);
-
-  document.addEventListener("visibilitychange", function () {
-
-    if (autoThemeOn() && document.visibilityState === "visible") applyTheme(themeId());
-
-  });
 
   renderMood();
 
