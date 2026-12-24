@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v145";
+  var PAGE_VER = "v146";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4592,23 +4592,21 @@
 
       try {
 
-        var blob = new Blob([text], { type: "application/json" });
+        if (window.OCNative && OCNative.saveText) {
 
-        var a = document.createElement("a");
+          var pth = OCNative.saveText("backup-" + todayStr() + ".json", text);
 
-        a.href = URL.createObjectURL(blob);
+          if (pth) {
 
-        a.download = "backup-" + todayStr() + ".json";
+            okDown = true;
 
-        document.body.appendChild(a);
+            setSyncNote("已保存到手机：" + pth);
 
-        a.click();
+          }
 
-        a.remove();
+        }
 
-        okDown = true;
-
-      } catch (e) { okDown = false; }
+      } catch (e1) { okDown = false; }
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
 
@@ -10021,6 +10019,8 @@
 
     var md = convMarkdown(cid);
 
+    if (downloadText(md.name + ".md", md.text)) return;
+
     try {
 
       var blob = new Blob([md.text], { type: "text/markdown;charset=utf-8" });
@@ -10266,6 +10266,27 @@
   }
 
   function downloadText(name, text) {
+
+    // 壳里没有下载器，a[download] 点了等于没点；优先交给原生写到手机文件里
+    try {
+
+      if (window.OCNative && OCNative.saveText) {
+
+        var saved = OCNative.saveText(name, text);
+
+        if (saved) {
+
+          banner("已保存到手机：" + saved);
+
+          setSyncNote("已保存：" + name);
+
+          return true;
+
+        }
+
+      }
+
+    } catch (e0) { /* 原生不可用就退回浏览器下载 */ }
 
     try {
 
