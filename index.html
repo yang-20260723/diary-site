@@ -2116,6 +2116,17 @@
   }
 
   
+  .weekGrid {
+    display: flex !important; gap: 5px !important;
+    overflow-x: auto !important; overflow-y: hidden;
+    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+    padding: 2px 2px 6px !important; margin: 0 0 8px !important;
+    scrollbar-width: none;
+  }
+  .weekGrid::-webkit-scrollbar { display: none; }
+  .weekGrid .wcell { flex: 0 0 46px; scroll-snap-align: center; }
+
+  
 
   .who span, .chatTop span, .cardHead span, .dcHead span, .qvHead span { font-variant-numeric: tabular-nums; }
   .chatTop b { font-size: var(--t-h1); letter-spacing: .02em; }
@@ -2201,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v140";
+  var PAGE_VER = "v141";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -2915,7 +2926,8 @@
 
     var days = [], dotsOf = {};
 
-    for (var i = 0; i < 7; i++) days.push(shiftDayStr(mon, i));
+    // 以选中的这天为中心，前后各十天：横着滑就能看别的天
+    for (var i = -10; i <= 10; i++) days.push(shiftDayStr(cur, i));
 
     days.forEach(function (day) { dotsOf[day] = dayMarksOf(day); });
 
@@ -2931,7 +2943,10 @@
 
         (day > todayStr() ? " future" : "");
 
-      b.innerHTML = "<i>" + names[i] + "</i><b>" +
+      var wd = ["日", "一", "二", "三", "四", "五", "六"][
+        new Date(day + "T00:00:00").getDay()];
+
+      b.innerHTML = "<i>" + wd + "</i><b>" +
 
         esc(String(Number(String(day).slice(8)))) +
 
@@ -2943,9 +2958,20 @@
 
     });
 
-    $("weekLabel").innerHTML = shortDay(days[0]) + " – " + shortDay(days[6]) +
+    $("weekLabel").innerHTML = shortDay(days[0]) + " – " +
+      shortDay(days[days.length - 1]) +
 
-      (mon === mondayOf(todayStr()) ? "　本周" : "") + "<i>⌄</i>";
+      (mondayOf(cur) === mondayOf(todayStr()) ? "　本周" : "") + "<i>⌄</i>";
+
+    // 让选中那天停在中间，不用自己找
+    var onCell = box.querySelector(".wcell.on");
+
+    if (onCell) {
+      try {
+        box.scrollLeft = Math.max(0,
+          onCell.offsetLeft - box.clientWidth / 2 + onCell.offsetWidth / 2);
+      } catch (e) { /* 布局没算完就算了 */ }
+    }
 
     renderDateBar();
 
@@ -13356,6 +13382,47 @@
   setTimeout(maybeProactive, 5000);
 
   setInterval(maybeProactive, 300000);
+
+  // 双击顶栏回今天；手账内容区左右滑切前一天/后一天
+  (function () {
+    var hd = document.querySelector("header"), lastTap = 0;
+
+    if (hd) {
+      hd.addEventListener("click", function () {
+        var now = Date.now();
+        if (now - lastTap < 320) {
+          lastTap = 0;
+          switchTab("diary");
+          setDate(todayStr());
+        } else {
+          lastTap = now;
+        }
+      });
+    }
+
+    var vd = $("viewDiary"), sx = 0, sy = 0, moved = false;
+
+    if (vd) {
+      vd.addEventListener("touchstart", function (e) {
+        var t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; moved = false;
+      }, { passive: true });
+
+      vd.addEventListener("touchmove", function (e) {
+        var t = e.touches[0];
+        if (Math.abs(t.clientX - sx) > 24
+            && Math.abs(t.clientX - sx) > Math.abs(t.clientY - sy)) moved = true;
+      }, { passive: true });
+
+      vd.addEventListener("touchend", function (e) {
+        if (!moved) return;
+        if (e.target.closest("#chips, .weekGrid, input, textarea, button")) return;
+        var dx = e.changedTouches[0].clientX - sx;
+        if (Math.abs(dx) < 70) return;
+        setDate(shiftDayStr(currentDate(), dx > 0 ? -1 : 1));
+      });
+    }
+  })();
 
   // 后台被系统冻住计时器时，回到前台先补一次判断
   document.addEventListener("visibilitychange", function () {
