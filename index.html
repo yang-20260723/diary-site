@@ -494,6 +494,14 @@
 
   @keyframes vBars { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
 
+  /* 点一下停住：进度和波形都留在原地，再点接着念 */
+
+  .vbar.paused { background: var(--accentSoft); border-color: var(--accent); color: var(--accentInk); }
+
+  .vbar.paused .vprog { animation-play-state: paused; }
+
+  .vbar.paused .vwave i { animation-play-state: paused; }
+
   /* 手账卡片：银提到某天时，气泡下面挂一张，点一下翻到那天 */
 
   .cardMsg {
@@ -1894,6 +1902,38 @@
   .wcell.today b { color: var(--accentInk); }
 
 
+  /* ---- 月历：点那行小字把七格展开成整月 ---- */
+
+  #weekNav #weekLabel { display: block; }
+
+  .weekTitle {
+
+    border: 0; background: transparent; padding: 2px 8px; border-radius: 9px;
+
+    font-size: 11px; letter-spacing: .1em; color: var(--ink3);
+
+  }
+
+  .weekTitle:active { background: var(--accentSoft); }
+
+  .weekTitle i { font-style: normal; margin-left: 5px; font-size: 10px; }
+
+  .monthGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; margin: 0 0 6px; }
+
+  .monthGrid .mHead { font-size: 10px; color: var(--ink3); text-align: center; padding: 1px 0 3px; }
+
+  .monthGrid .mcell { padding: 4px 0 3px; border-radius: 9px; }
+
+  .monthGrid .mcell b { font-size: 12.5px; }
+
+  .monthGrid .mcell.off { visibility: hidden; }
+
+  .monthGrid .mcell.future b { color: var(--ink3); }
+
+  #weekNav.mon #btnPrevWeek, #weekNav.mon #btnNextWeek { display: flex; }
+
+  #weekNav.mon #btnToday { display: none; }
+
   /* ---- 聊天页样式对齐 v111（只作用于聊天，不碰手账）---- */
   body[data-tab="chat"] #viewDiary, body[data-tab="diary"] #viewChat { display: none; }
   /* 消息之间超过 10 分钟才插一条居中时间，比每条都挂小字清爽 */
@@ -2185,7 +2225,7 @@
 
     <button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button>
 
-    <span id="weekLabel"></span>
+    <button id="weekLabel" class="weekTitle"></button>
 
     <button id="btnToday" hidden>回今天</button>
 
@@ -2194,6 +2234,8 @@
   </div>
 
   <div id="chips" class="weekGrid"></div>
+
+  <div id="monthGrid" class="monthGrid" hidden></div>
 
   <input id="fJumpDate" type="date" class="hiddenDate">
 
@@ -2729,6 +2771,36 @@
 
 
 
+<dialog id="loreDlg">
+
+  <div class="dlg">
+
+    <h2>设定库</h2>
+
+    <p>聊天里说到关键词时，这条设定会随提示词一起带上。每条一句话就够，长了会挤掉别的。</p>
+
+    <div id="loreList" class="loreList"></div>
+
+    <div class="field" style="margin-top:10px;"><label>关键词（逗号隔开）</label><input id="fLoreKeys" maxlength="60" placeholder="围巾,冬天"></div>
+
+    <div class="field"><label>设定内容</label><textarea id="fLoreText" maxlength="200" rows="2" placeholder="围巾是主人送的，他一直戴着。"></textarea></div>
+
+    <div class="msgline" id="loreMsg"></div>
+
+    <div class="actions">
+
+      <button id="btnLoreClose">关闭</button>
+
+      <button id="btnLoreAdd" class="primary">加一条</button>
+
+    </div>
+
+  </div>
+
+</dialog>
+
+
+
 <dialog id="confirm">
 
   <div class="dlg">
@@ -2813,7 +2885,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v116";
+  var PAGE_VER = "v117";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -3377,11 +3449,11 @@
 
     if (todayBtn) todayBtn.hidden = day === todayStr();
 
-    // 「回今天」也没有时，整行周导航就不占地方了
+    // 那行小字现在能点开月历，所以一直留着；「回今天」按需显示
 
     var nav = $("weekNav");
 
-    if (nav) nav.hidden = !todayBtn || todayBtn.hidden;
+    if (nav) nav.hidden = false;
 
   }
 
@@ -3415,13 +3487,105 @@
 
   // 周视图：一周 7 格，一眼看出哪天有内容、哪天是空的
 
+  // 月历展开时七格换成整月，收起时回到这一周
+
+  var MONTH_OPEN = false;
+
+  function monthLabel(day) {
+
+    var p = String(day).split("-");
+
+    return p[0] + "年" + Number(p[1]) + "月";
+
+  }
+
+  function renderMonth(day) {
+
+    var box = $("monthGrid");
+
+    var p = String(day).split("-");
+
+    var y = Number(p[0]), mo = Number(p[1]);
+
+    var first = new Date(y, mo - 1, 1);
+
+    var lead = (first.getDay() + 6) % 7;                 // 周一排在第一格
+
+    var total = new Date(y, mo, 0).getDate();
+
+    var names = ["一", "二", "三", "四", "五", "六", "日"];
+
+    var html = names.map(function (n) { return '<i class="mHead">' + n + "</i>"; }).join("");
+
+    var cur = day, today = todayStr(), i;
+
+    for (i = 0; i < lead; i++) html += '<span class="mcell off"></span>';
+
+    for (var d = 1; d <= total; d++) {
+
+      var ds = y + "-" + pad(mo) + "-" + pad(d);
+
+      html += '<button class="mcell wcell' + (ds === cur ? " on" : "") +
+
+        (ds === today ? " today" : "") + (ds > today ? " future" : "") +
+
+        '" data-day="' + ds + '"><b>' + d + '</b><span class="wdots">' +
+
+        dayMarksOf(ds) + "</span></button>";
+
+    }
+
+    var rest = (lead + total) % 7;
+
+    if (rest) for (i = 0; i < 7 - rest; i++) html += '<span class="mcell off"></span>';
+
+    box.innerHTML = html;
+
+  }
+
+  function shiftMonth(delta) {
+
+    var p = String(currentDate()).split("-");
+
+    var y = Number(p[0]), mo = Number(p[1]) - 1 + delta, d = Number(p[2]);
+
+    var last = new Date(y, mo + 1, 0).getDate();
+
+    setDate(localDay(new Date(y, mo, Math.min(d, last))));
+
+  }
+
   function renderChips() {
 
-    var box = $("chips");
-
-    box.innerHTML = "";
+    var box = $("chips"), mg = $("monthGrid"), nav = $("weekNav");
 
     var cur = currentDate();
+
+    if (MONTH_OPEN) {
+
+      box.hidden = true;
+
+      box.innerHTML = "";
+
+      if (mg) { mg.hidden = false; renderMonth(cur); }
+
+      if (nav) nav.classList.add("mon");
+
+      $("weekLabel").innerHTML = monthLabel(cur) + "<i>⌃</i>";
+
+      renderDateBar();
+
+      return;
+
+    }
+
+    if (mg) { mg.hidden = true; mg.innerHTML = ""; }
+
+    if (nav) nav.classList.remove("mon");
+
+    box.hidden = false;
+
+    box.innerHTML = "";
 
     var mon = mondayOf(cur);
 
@@ -3457,9 +3621,9 @@
 
     });
 
-    $("weekLabel").textContent = shortDay(days[0]) + " – " + shortDay(days[6]) +
+    $("weekLabel").innerHTML = shortDay(days[0]) + " – " + shortDay(days[6]) +
 
-      (mon === mondayOf(todayStr()) ? "　本周" : "");
+      (mon === mondayOf(todayStr()) ? "　本周" : "") + "<i>⌄</i>";
 
     renderDateBar();
 
@@ -6752,7 +6916,7 @@
 
   // ---------- 聊天 ----------
 
-  function systemPrompt() {
+  function systemPrompt(userText) {
 
     var c = (snap && snap.char) || {};
 
@@ -6867,11 +7031,119 @@
 
     }
 
+    // 主人这句话里点到的设定，带上对应条目（最多三条）
+
+    var lore = loreHits(userText);
+
+    if (lore.length) out.push("相关设定（说到这些时按这个来，需要时自然带出，不要整段复述）：\n"
+
+      + lore.map(function (x) { return "- " + x.text; }).join("\n"));
+
     return out.join("\n");
 
   }
 
 
+
+  // ---------- 设定库：关键词命中的条目随提示词带上 ----------
+
+  var LORE_KEY = "oc.handbook.lore";
+
+  function loreLocal() {
+
+    var v = readJSON(LORE_KEY, []);
+
+    return Array.isArray(v) ? v.filter(function (x) { return x && x.text; }) : [];
+
+  }
+
+  function saveLoreLocal(list) {
+
+    localStorage.setItem(LORE_KEY, JSON.stringify(list.slice(-60)));
+
+  }
+
+  // 电脑端以后在快照里带 lore 就直接用；现在没有也不会出错
+
+  function lorePc() {
+
+    var arr = (snap && Array.isArray(snap.lore)) ? snap.lore
+
+      : ((snap && snap.char && Array.isArray(snap.char.lore)) ? snap.char.lore : []);
+
+    return arr.map(function (x) {
+
+      return x ? { keys: String(x.keys || x.key || x.k || ""),
+
+                  text: String(x.text || x.value || x.v || "") } : null;
+
+    }).filter(function (x) { return x && x.text; });
+
+  }
+
+  function loreKeys(x) {
+
+    return String(x.keys || "").split(/[,，、;；\s]+/).filter(Boolean);
+
+  }
+
+  function loreHits(text) {
+
+    var t = String(text || "").toLowerCase();
+
+    if (!t) return [];
+
+    var all = lorePc().concat(loreLocal().filter(function (x) { return x.on !== 0; }));
+
+    return all.filter(function (x) {
+
+      return loreKeys(x).some(function (k) { return t.indexOf(String(k).toLowerCase()) >= 0; });
+
+    }).slice(0, 3);
+
+  }
+
+  function renderLoreList() {
+
+    var box = $("loreList");
+
+    if (!box) return;
+
+    var rows = loreLocal().map(function (x, i) {
+
+      return '<div class="memRow"><span>' + esc(x.keys || "（没关键词）") + " · " + esc(x.text) +
+
+        '</span><button data-i="' + i + '" class="loreDel">×</button></div>';
+
+    });
+
+    lorePc().forEach(function (x) {
+
+      rows.push('<div class="memRow"><span>' + esc(x.keys) + " · " + esc(x.text) +
+
+        '</span><button disabled>电脑</button></div>');
+
+    });
+
+    box.innerHTML = rows.length ? rows.join("")
+
+      : '<div class="aEmpty">还没有条目。填关键词和一句话，加一条试试。</div>';
+
+  }
+
+  function openLoreDlg() {
+
+    if ($("fLoreKeys")) $("fLoreKeys").value = "";
+
+    if ($("fLoreText")) $("fLoreText").value = "";
+
+    if ($("loreMsg")) $("loreMsg").textContent = "";
+
+    renderLoreList();
+
+    openDlg("loreDlg");
+
+  }
 
   // ---------- 手账卡片 ----------
 
@@ -7337,7 +7609,11 @@
 
       // 银的话带一条语音：点一下就念，不用长按翻菜单
 
-      var vbar = (m.role !== "user" && !pickMode && supportsTTS()) ? voiceBar(key, m.text) : "";
+      // 语音条平时不铺：开了自动朗读，或者点过「朗读」才出现
+
+      var vbar = (m.role !== "user" && !pickMode && supportsTTS() && autoVoice())
+
+        ? voiceBar(key, m.text) : "";
 
       // 他提到某天的手账时，气泡下面挂一张点得开的卡片；
 
@@ -7684,6 +7960,140 @@
       if (!silent) setSyncNote("整理记忆没成功，稍后再试。");
 
     }).then(function () { memBusy = false; });
+
+  }
+
+
+
+  // ---------- 长会话摘要：预算装不下的那部分，用一段提要顶上 ----------
+
+  var SUM_KEY = "oc.handbook.sum";
+
+  var sumAt = 0;
+
+  function sumMap() {
+
+    var v = readJSON(SUM_KEY, {});
+
+    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+
+  }
+
+  function saveSumMap(map) { localStorage.setItem(SUM_KEY, JSON.stringify(map)); }
+
+  function sessionSummary(cid) {
+
+    var x = sumMap()[cid || curConv()];
+
+    return (x && x.text) ? String(x.text) : "";
+
+  }
+
+  // 只整理被预算挡在历史之外的那一段；十分钟内最多一次，别来回烧 key
+
+  function maybeSummarize(cid) {
+
+    cid = cid || curConv();
+
+    if (memBusy) return;
+
+    if (Date.now() - sumAt < 600000) return;
+
+    var key = chatKey();
+
+    if (!key) return;
+
+    var all = msgsOf(cid);
+
+    if (all.length < 18) return;
+
+    var covered = Number((sumMap()[cid] || {}).ts) || 0;
+
+    var budget = 2400, used = 0, picked = 0, firstKept = all.length;
+
+    var cap = turnCap() * 2;
+
+    for (var i = all.length - 1; i >= 0 && picked < cap; i--) {
+
+      var len = String(all[i].text || "").length;
+
+      if (picked >= 2 && used + len > budget) break;
+
+      used += len;
+
+      picked++;
+
+      firstKept = i;
+
+    }
+
+    if (firstKept <= 0) return;                    // 全都装得下，不用摘要
+
+    var older = all.slice(Math.max(0, firstKept - 24), firstKept).filter(function (m) {
+
+      return (Number(m.ts) || 0) > covered;
+
+    });
+
+    if (older.length < 4) return;
+
+    var prev = sessionSummary(cid);
+
+    var prompt = "你是对话摘要助手。把下面这段对话压成不超过 180 字的前情提要，"
+
+      + "保留人物关系、约定、正在做的事和情绪走向，去掉寒暄和重复。只输出提要本身。";
+
+    if (prev) prompt += "\n\n已有的提要（把新的接在后面，合成一段）：\n" + prev;
+
+    var conv = older.map(function (m) {
+
+      return (m.role === "user" ? "主人：" : "银：") + m.text;
+
+    }).join("\n");
+
+    sumAt = Date.now();
+
+    memBusy = true;
+
+    fetch(chatBase() + "/chat/completions", {
+
+      method: "POST",
+
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+
+      body: JSON.stringify({
+
+        model: chatModel(),
+
+        messages: [{ role: "system", content: prompt }, { role: "user", content: conv }],
+
+        temperature: 0.2, max_tokens: 320
+
+      })
+
+    }).then(function (res) {
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      return res.json();
+
+    }).then(function (data) {
+
+      var txt = "";
+
+      try { txt = String(data.choices[0].message.content || "").trim(); } catch (e) { txt = ""; }
+
+      if (!txt) return;
+
+      var map = sumMap();
+
+      map[cid] = { ts: Number(older[older.length - 1].ts) || 0, text: txt.slice(0, 400) };
+
+      saveSumMap(map);
+
+    }).catch(function () { /* 这次没成就算了，下次再试 */ })
+
+      .then(function () { memBusy = false; });
 
   }
 
@@ -8179,6 +8589,8 @@
 
     failCid = "";
 
+    var pendingTts = "";                 // 回复落地、渲染完再念，语音条才能跟着高亮
+
     $("btnSend").disabled = true;
 
     // 电脑端有任务模式，手机上也给一份：要成篇的内容就别只回两句
@@ -8195,7 +8607,25 @@
 
     temp = (typeof temp === "number") ? temp : 0.8;
 
-    var msgs = [{ role: "system", content: systemPrompt() }].concat(history || []);
+    // 最后一句主人的话决定带上哪条设定
+
+    var lastUser = "";
+
+    for (var hu = (history || []).length - 1; hu >= 0; hu--) {
+
+      if (history[hu] && history[hu].role === "user") { lastUser = String(history[hu].content || ""); break; }
+
+    }
+
+    // 历史被预算裁掉的部分，用摘要接上，银不会忘了前半段
+
+    var sysText = systemPrompt(lastUser);
+
+    var sum = sessionSummary(target);
+
+    if (sum) sysText += "\n\n【这段对话更早的经过（摘要，用来接话，别逐字复述）】\n" + sum;
+
+    var msgs = [{ role: "system", content: sysText }].concat(history || []);
 
     resetStream();
 
@@ -8263,7 +8693,7 @@
 
         schedulePush();
 
-        if (cfg.tts && supportsTTS()) speak(reply);
+        if (cfg.tts && supportsTTS()) pendingTts = reply;
 
         return null;
 
@@ -8275,7 +8705,7 @@
 
       renderChat();
 
-      if (cfg.tts && supportsTTS()) speak(parts[0]);
+      if (cfg.tts && supportsTTS()) speak(parts[0], lastVoiceBar());
 
       return new Promise(function (done) {
 
@@ -8312,6 +8742,10 @@
       renderChat();
 
       renderConvList();
+
+      if (pendingTts) { var vb = lastVoiceBar(); speak(pendingTts, vb); pendingTts = ""; }
+
+      maybeSummarize(target);           // 聊长了就把装不下的那半段压成提要
 
     });
 
@@ -8965,6 +9399,110 @@
 
   }
 
+  // 语音条平时不铺满：开了「自动朗读」才每条都带，否则长按点「朗读」时才长出来
+
+  function autoVoice() { return !!(cfg && cfg.tts); }
+
+  function lastVoiceBar() {
+
+    var bars = document.querySelectorAll("#chatLog .vbar");
+
+    return bars.length ? bars[bars.length - 1] : null;
+
+  }
+
+  // 长按选「朗读」：先在这条回复下面长出一条语音条，再开始念
+
+  function speakInBubble(key, m) {
+
+    var all = document.querySelectorAll("#chatLog .msg"), node = null;
+
+    for (var i = 0; i < all.length; i++) {
+
+      if (all[i].getAttribute("data-key") === key) node = all[i];
+
+    }
+
+    var bubble = node ? node.querySelector(".bubble") : null;
+
+    if (!bubble) { speak(m.text); return; }
+
+    var bar = bubble.querySelector(".vbar");
+
+    if (!bar) {
+
+      bubble.insertAdjacentHTML("beforeend", voiceBar(key, m.text));
+
+      bar = bubble.querySelector(".vbar");
+
+    }
+
+    if (bar) speak(m.text, bar);
+
+  }
+
+  // 语音条上点一下：正在念就停住，停住中就接着念
+
+  function pauseBar(b) {
+
+    if (!b) return;
+
+    if (ttsNative()) {
+
+      try {
+
+        if (window.OCNative && window.OCNative.pauseSpeak) {
+
+          window.OCNative.pauseSpeak();
+
+          b.classList.add("paused");
+
+          setSyncNote("停在这里，再点一下接着念。");
+
+          return;
+
+        }
+
+      } catch (e) { /* 忽略 */ }
+
+      stopSpeak(b);                       // 原生没有暂停能力，只能停掉
+
+      setSyncNote("停下了。再点一下从头念。");
+
+      return;
+
+    }
+
+    try { if (window.speechSynthesis) window.speechSynthesis.pause(); } catch (e) { /* 忽略 */ }
+
+    b.classList.add("paused");
+
+    setSyncNote("停在这里，再点一下接着念。");
+
+  }
+
+  function resumeBar(b) {
+
+    if (!b) return;
+
+    b.classList.remove("paused");
+
+    if (ttsNative()) {
+
+      var cid = curConv(), key = b.getAttribute("data-key"), hit = null;
+
+      msgsOf(cid).forEach(function (m) { if (itemKey(cid, m) === key) hit = m; });
+
+      if (hit) speak(hit.text, b);
+
+      return;
+
+    }
+
+    try { if (window.speechSynthesis) window.speechSynthesis.resume(); } catch (e) { /* 忽略 */ }
+
+  }
+
   // 停掉朗读：原生和网页两条路都断一下，再把语音条高亮全撤掉
 
   function stopSpeak(node) {
@@ -8977,11 +9515,17 @@
 
     try { if (window.OCNative && window.OCNative.stopSpeak) window.OCNative.stopSpeak(); } catch (e) { /* 忽略 */ }
 
-    var on = document.querySelectorAll(".vbar.playing");
+    var on = document.querySelectorAll(".vbar.playing, .vbar.paused");
 
-    for (var i = 0; i < on.length; i++) on[i].classList.remove("playing");
+    for (var i = 0; i < on.length; i++) {
 
-    if (node && node.classList) node.classList.remove("playing");
+      on[i].classList.remove("playing");
+
+      on[i].classList.remove("paused");
+
+    }
+
+    if (node && node.classList) { node.classList.remove("playing"); node.classList.remove("paused"); }
 
   }
 
@@ -9001,7 +9545,7 @@
 
     stopSpeak();                                    // 先停上一条，别叠着念
 
-    if (node && node.classList) node.classList.add("playing");
+    if (node && node.classList) { node.classList.remove("paused"); node.classList.add("playing"); }
 
     // 原生合成完会把真实时长报回来：更新这条语音条，并记住下次直接用
 
@@ -9607,7 +10151,7 @@
 
     low.push([isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }]);
 
-    if (supportsTTS()) low.push(["朗读", function () { speak(m.text); }]);
+    if (supportsTTS()) low.push(["朗读", function () { speakInBubble(key, m); }]);
 
     low.push(["多选", function () { startPick(key); }]);
 
@@ -11672,6 +12216,8 @@
 
       ["多选消息", function () { startPick(""); }],
 
+      ["设定库", openLoreDlg],
+
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
 
        function () { toggleLocalOnly(cid); }],
@@ -11703,6 +12249,52 @@
   $("btnChatCfg").onclick = function () { closeDrawer(); openChatSetup(""); };
 
   $("btnPersona").onclick = function () { closeDrawer(); openPersona(); };
+
+  $("btnLoreClose").onclick = function () { $("loreDlg").close(); };
+
+  $("btnLoreAdd").onclick = function () {
+
+    var keys = String($("fLoreKeys").value || "").trim();
+
+    var text = String($("fLoreText").value || "").trim();
+
+    if (!keys || !text) { $("loreMsg").textContent = "关键词和内容都填一下。"; return; }
+
+    var list = loreLocal();
+
+    list.push({ id: uid(), keys: keys, text: text, on: 1 });
+
+    saveLoreLocal(list);
+
+    $("fLoreKeys").value = "";
+
+    $("fLoreText").value = "";
+
+    $("loreMsg").textContent = "已加进设定库。";
+
+    renderLoreList();
+
+  };
+
+  $("loreList").onclick = function (e) {
+
+    var t = (e.target && e.target.closest) ? e.target.closest(".loreDel") : null;
+
+    if (!t) return;
+
+    var i = Number(t.getAttribute("data-i"));
+
+    var list = loreLocal();
+
+    if (!(i >= 0 && i < list.length)) return;
+
+    list.splice(i, 1);
+
+    saveLoreLocal(list);
+
+    renderLoreList();
+
+  };
 
   $("btnPerCancel").onclick = function () { $("personaDlg").close(); };
 
@@ -11816,9 +12408,31 @@
 
   $("btnNextDay").onclick = function () { shiftDate(1); };
 
-  $("btnPrevWeek").onclick = function () { shiftDate(-7); };
+  $("btnPrevWeek").onclick = function () { if (MONTH_OPEN) shiftMonth(-1); else shiftDate(-7); };
 
-  $("btnNextWeek").onclick = function () { shiftDate(7); };
+  $("btnNextWeek").onclick = function () { if (MONTH_OPEN) shiftMonth(1); else shiftDate(7); };
+
+  // 那行小字：点一下展开整月，再点收起
+
+  $("weekLabel").onclick = function () {
+
+    MONTH_OPEN = !MONTH_OPEN;
+
+    renderChips();
+
+  };
+
+  $("monthGrid").onclick = function (e) {
+
+    var t = (e.target && e.target.closest) ? e.target.closest("[data-day]") : null;
+
+    if (!t) return;
+
+    MONTH_OPEN = false;
+
+    setDate(t.getAttribute("data-day"));
+
+  };
 
   $("btnThisWeek").onclick = function () {
 
@@ -12346,15 +12960,9 @@
 
     if (!b) return;
 
-    if (b.classList.contains("playing")) {
+    if (b.classList.contains("paused")) { resumeBar(b); return; }
 
-      stopSpeak(b);
-
-      setSyncNote("停下了。");
-
-      return;
-
-    }
+    if (b.classList.contains("playing")) { pauseBar(b); return; }
 
     var cid = curConv();
 
