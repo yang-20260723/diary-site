@@ -2116,6 +2116,9 @@
   }
 
   
+  .msg.hlFlash .bubble { box-shadow: 0 0 0 2px var(--accentLine), 0 6px 16px rgba(32,44,56,.16); }
+
+  
   .weekGrid {
     display: flex !important; gap: 5px !important;
     overflow-x: auto !important; overflow-y: hidden;
@@ -2212,7 +2215,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v148";
+  var PAGE_VER = "v149";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4572,6 +4575,112 @@
 
   }
 
+  // ---------- 会话内搜索 / 收藏夹 ----------
+
+  var SEARCH = { q: "", idx: 0 };
+
+  function searchInConv() {
+
+    var q = SEARCH.q;
+
+    if (!q) {
+
+      q = String(window.prompt("这段对话里搜什么？") || "").trim();
+
+      if (!q) return;
+
+      SEARCH = { q: q, idx: 0 };
+
+    }
+
+    var nodes = document.querySelectorAll("#chatLog .msg");
+
+    var hits = [];
+
+    for (var i = 0; i < nodes.length; i++) {
+
+      if (nodes[i].textContent.indexOf(q) >= 0) hits.push(nodes[i]);
+
+    }
+
+    if (!hits.length) { setSyncNote("这段里没有「" + q + "」。"); SEARCH.q = ""; return; }
+
+    var n = SEARCH.idx % hits.length;
+
+    SEARCH.idx = n + 1;
+
+    var el = hits[n];
+
+    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 老内核忽略 */ }
+
+    el.classList.add("hlFlash");
+
+    setTimeout(function () { el.classList.remove("hlFlash"); }, 1600);
+
+    setSyncNote("「" + q + "」共 " + hits.length + " 条，第 " + (n + 1) + " 条（再点一次看下一条）");
+
+  }
+
+  function openFavSheet() {
+
+    var fav = favMap() || {};
+
+    var keys = Object.keys(fav).filter(function (k) { return fav[k]; });
+
+    if (!keys.length) { setSyncNote("还没有收藏的消息。"); return; }
+
+    var convs = lconvs() || [];
+
+    var rows = keys.slice(-40).reverse().map(function (k) {
+
+      var seg = k.split("|");
+
+      var cid = seg[0], body = seg.slice(3).join("|");
+
+      var c = convs.filter(function (x) { return x.id === cid; })[0];
+
+      return [String(body || "").slice(0, 24) + (c ? "（" + (c.title || "会话") + "）" : ""),
+
+        function () { jumpToText(cid, body); }, { icon: "★" }];
+
+    });
+
+    openSheetWith("收藏的消息", rows);
+
+  }
+
+  function jumpToText(cid, body) {
+
+    if (cid !== curConv()) switchConv(cid);
+
+    setTimeout(function () {
+
+      var nodes = document.querySelectorAll("#chatLog .msg");
+
+      var q = String(body || "").slice(0, 18);
+
+      for (var i = 0; i < nodes.length; i++) {
+
+        if (nodes[i].textContent.indexOf(q) >= 0) {
+
+          try { nodes[i].scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 忽略 */ }
+
+          nodes[i].classList.add("hlFlash");
+
+          setTimeout(function () { nodes[i].classList.remove("hlFlash"); }, 1800);
+
+          return;
+
+        }
+
+      }
+
+      setSyncNote("这条还没加载出来，先往上翻一点。");
+
+    }, 320);
+
+  }
+
   function agendaRowsOf(day) {
 
     var d = dayEntry(day, false);
@@ -4762,31 +4871,93 @@
 
   var calPushed = "";
 
+  function agendaKeyOf(day, at, text) {
+
+    return String(day || "") + "|" + String(at || "") + "|" + String(text || "").slice(0, 30);
+
+  }
+
   function syncAgendaToCalendar() {
 
     try {
 
-      if (!window.OCNative || !OCNative.addCalendar) return;
+      if (!window.OCNative) return;
 
       var today = todayStr();
 
-      var stamp = today + "|" + ((snap && snap.generated_at) || "");
+      // 快照里所有还活着的日程都登记一遍；改了时间/文字、或者被删掉，旧提醒就得撤
 
-      if (stamp === calPushed) return;      // 同一份快照只扫一次
+      var alive = {};
 
-      calPushed = stamp;
+      var pushList = [];
 
       ((snap && snap.days) || []).forEach(function (d) {
 
-        if (!d || !d.day || d.day < today) return;
+        if (!d || !d.day) return;
 
         (Array.isArray(d.agenda) ? d.agenda : []).forEach(function (a) {
 
-          if (!a || a.done) return;
+          if (!a) return;
 
-          pushAgendaToCalendar(d.day, a.at || a.time || "", a.text || "");
+          alive[agendaKeyOf(d.day, a.at || a.time || "", a.text || "")] = 1;
+
+          if (!a.done && d.day >= today && OCNative.addCalendar) {
+
+            pushList.push([d.day, a.at || a.time || "", a.text || ""]);
+
+          }
 
         });
+
+      });
+
+      var done = readJSON(CALDONE, null) || {};
+
+      var dirty = false;
+
+      Object.keys(done).forEach(function (k) {
+
+        if (alive[k]) return;
+
+        var day = String(k.split("|")[0] || "");
+
+        var id = Number(done[k]) || 0;
+
+        if (day < today) {              // 过去的日子不回头删系统日历，只清掉记录
+
+          delete done[k];
+
+          dirty = true;
+
+          return;
+
+        }
+
+        if (id > 0 && OCNative.deleteCalendar) {
+
+          try { OCNative.deleteCalendar(id); } catch (e) { /* 删不掉就留着 */ }
+
+        }
+
+        delete done[k];
+
+        dirty = true;
+
+      });
+
+      if (dirty) localStorage.setItem(CALDONE, JSON.stringify(done));
+
+      if (!OCNative.addCalendar) return;
+
+      var stamp = today + "|" + Object.keys(alive).sort().join("~");
+
+      if (stamp === calPushed) return;      // 日程没变就不再逐条扫
+
+      calPushed = stamp;
+
+      pushList.forEach(function (p) {
+
+        pushAgendaToCalendar(p[0], p[1], p[2]);
 
       });
 
@@ -12086,6 +12257,10 @@
       ["多选消息", function () { startPick(""); }, sec1],
 
       ["导出全部备份（JSON）", exportAll, sec1],
+
+      ["在对话里搜（再点看下一条）", searchInConv, sec1],
+
+      ["收藏的消息", openFavSheet, sec2],
 
       ["设定库", openLoreDlg, sec2],
 
