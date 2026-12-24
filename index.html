@@ -2201,7 +2201,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v137";
+  var PAGE_VER = "v138";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -7897,6 +7897,12 @@
 
   function request(history, cid) {
 
+    try {
+      for (var hi = history.length - 1; hi >= 0; hi--) {
+        if (history[hi].role === "user") { todoScan(history[hi].content); break; }
+      }
+    } catch (e) { /* 记待办失败不影响发消息 */ }
+
     if (busy) return;
 
     var target = cid || curConv();
@@ -11109,6 +11115,106 @@
 
   }
 
+  // 回来时接一句：离开超过两小时才说，一天最多两次，走的是预设短句不耗 token
+
+  var SEEN_KEY = "oc.lastSeen";
+
+  var BACK_KEY = "oc.back.day";
+
+  function welcomeBack() {
+
+    var now = Date.now(), last = Number(localStorage.getItem(SEEN_KEY) || 0);
+
+    localStorage.setItem(SEEN_KEY, String(now));
+
+    if (!last || now - last < 2 * 3600 * 1000) return;
+
+    if (busy) return;
+
+    var rec = readJSON(BACK_KEY, null) || {};
+
+    if (rec.day !== todayStr()) rec = { day: todayStr(), n: 0 };
+
+    if (rec.n >= 2) return;
+
+    rec.n += 1;
+
+    localStorage.setItem(BACK_KEY, JSON.stringify(rec));
+
+    var hh = new Date().getHours();
+
+    var line = hh < 5 ? "这么晚才回来，还醒着？"
+
+      : hh < 9 ? "今天起这么早。"
+
+      : hh < 12 ? "回来了？"
+
+      : hh < 18 ? "刚还想着你会不会来。"
+
+      : "回来了，今天过得怎么样？";
+
+    var cid = curConv();
+
+    addLocal(cid, "assistant", line);
+
+    renderChat();
+
+    renderConvList();
+
+    schedulePush();
+
+  }
+
+  // 他记着的事：你说到「明天/记得/要做」这类话时留一条，隔天主动时会提
+
+  var TODO_KEY = "oc.todo";
+
+  function todoScan(text) {
+
+    var t = String(text || "").trim();
+
+    if (t.length < 4 || t.length > 120) return;
+
+    if (!/(明天|后天|下周|记得|别忘了|要交|要做|得交|得做|答应|打算|准备|想去|要去|回头)/.test(t)) return;
+
+    var list = readJSON(TODO_KEY, null) || [];
+
+    var item = t.slice(0, 60);
+
+    if (list.some(function (x) { return x.text === item; })) return;
+
+    list.push({ id: uid(), text: item, day: todayStr(), done: false });
+
+    localStorage.setItem(TODO_KEY, JSON.stringify(list.slice(-40)));
+
+  }
+
+  function openTodoSheet() {
+
+    var list = (readJSON(TODO_KEY, null) || []).filter(function (x) { return !x.done; });
+
+    if (!list.length) { setSyncNote("他现在没记着什么事。"); return; }
+
+    var rows = list.map(function (x) {
+
+      return [x.text + "（" + String(x.day || "").slice(5) + "）", function () {
+
+        var all = readJSON(TODO_KEY, null) || [];
+
+        all.forEach(function (y) { if (y.id === x.id) y.done = true; });
+
+        localStorage.setItem(TODO_KEY, JSON.stringify(all));
+
+        setSyncNote("这条算做完了。");
+
+      }, { icon: "✓" }];
+
+    });
+
+    openSheetWith("他记着的事", rows);
+
+  }
+
   function maybeProactive() {
 
     var c = proactCfg();
@@ -11160,6 +11266,13 @@
       + "说一句：一句就够，20 字以内，"
 
       + "别连环提问，别提到这段提示。";
+
+    // 有隔天还没做完的事，就顺口问一句（只说一件，别变催收）
+    var due = (readJSON(TODO_KEY, null) || []).filter(function (x) {
+      return !x.done && x.day !== todayStr();
+    })[0];
+
+    if (due) sys += "\n你记着" + (due.text) + " 可以顺口问问现在怎么样了，只说一次。";
 
     var hist = historyForModel(cid).slice(-6);
 
@@ -11720,6 +11833,8 @@
       ["看这段的摘要", openSumDlg, sec2],
 
       ["他什么时候主动找你", openProactPanel, sec2],
+
+      ["他记着的事", openTodoSheet, sec2],
 
           ];
 
@@ -13156,7 +13271,12 @@
 
   // 后台被系统冻住计时器时，回到前台先补一次判断
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) maybeProactive();
+    if (document.hidden) {
+      localStorage.setItem(SEEN_KEY, String(Date.now()));
+      return;
+    }
+    maybeProactive();
+    welcomeBack();
   });
 
   document.addEventListener("visibilitychange", function () {
