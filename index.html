@@ -2803,6 +2803,32 @@
 
 
 
+<dialog id="sumDlg">
+
+  <div class="dlg">
+
+    <h2>这段的摘要</h2>
+
+    <p>历史太长时，银靠这段提要接住前面的内容。觉得记岔了，直接改就行。</p>
+
+    <div class="field"><textarea id="fSumText" maxlength="400" rows="6" placeholder="还没有摘要：聊得够长之后会自动生成。"></textarea></div>
+
+    <div class="msgline" id="sumMsg"></div>
+
+    <div class="actions">
+
+      <button id="btnSumClose">关闭</button>
+
+      <button id="btnSumSave" class="primary">保存</button>
+
+    </div>
+
+  </div>
+
+</dialog>
+
+
+
 <dialog id="confirm">
 
   <div class="dlg">
@@ -2887,7 +2913,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v120";
+  var PAGE_VER = "v121";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -12220,6 +12246,8 @@
 
       ["设定库", openLoreDlg],
 
+      ["看这段的摘要", openSumDlg],
+
       [c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
 
        function () { toggleLocalOnly(cid); }],
@@ -12253,6 +12281,42 @@
   $("btnChatCfg").onclick = function () { closeDrawer(); openChatSetup(""); };
 
   $("btnPersona").onclick = function () { closeDrawer(); openPersona(); };
+
+  // 摘要能看也能改：改错了就当场修，下一句话就按新的接
+
+  function openSumDlg() {
+
+    if ($("fSumText")) $("fSumText").value = sessionSummary(curConv());
+
+    if ($("sumMsg")) $("sumMsg").textContent = "";
+
+    openDlg("sumDlg");
+
+  }
+
+  function saveSumDlg() {
+
+    var cid = curConv();
+
+    var text = String($("fSumText").value || "").trim();
+
+    var map = sumMap();
+
+    var old = map[cid] || {};
+
+    if (!text) delete map[cid];
+
+    else map[cid] = { ts: Number(old.ts) || 0, text: text.slice(0, 400) };
+
+    saveSumMap(map);
+
+    $("sumMsg").textContent = text ? "摘要已存。" : "摘要已清空。";
+
+  }
+
+  $("btnSumClose").onclick = function () { $("sumDlg").close(); };
+
+  $("btnSumSave").onclick = saveSumDlg;
 
   $("btnLoreClose").onclick = function () { $("loreDlg").close(); };
 
