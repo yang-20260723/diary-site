@@ -1680,6 +1680,46 @@
     margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2);
   }
   .onePage { border-top: 1px solid var(--line2); }
+
+  /* ---- 银记卡片内部（参考 Day One / Apple 日记的正文阅读版式）---- */
+  /* 标题：一行小标题 + 右侧说明，靠字重和字距分层，不靠颜色 */
+  #cardPet .cardHead { margin-bottom: 12px; }
+  #cardPet .cardHead b { font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+  #cardPet .cardHead span { font-size: 11px; letter-spacing: .06em; color: var(--ink3); }
+  /* 摘要当导语：比正文略小、颜色收一点，和正文之间用一条发丝线分开 */
+  #cardPet .summary {
+    margin: 0 0 12px; font-size: 14px; line-height: 1.85; letter-spacing: .01em;
+    color: var(--ink2); padding-bottom: 12px; border-bottom: 1px solid var(--line2);
+  }
+  #cardPet .summary:empty { display: none; }
+  /* 正文：中文加一点行距和字距，段间留白靠 pre-wrap 的空行 */
+  #cardPet .body {
+    font-size: 15.5px; line-height: 2.0; letter-spacing: .015em;
+    color: var(--ink0);
+  }
+  /* 这天的小事：标签小、内容清楚，时间和内容分开两级 */
+  #cardPet .life {
+    margin-top: 16px; padding: 12px 14px; border-radius: 10px;
+    background: var(--noteBg); border: 1px solid var(--noteLine);
+  }
+  #cardPet .lifeHead {
+    margin-bottom: 8px; font-size: 11px; letter-spacing: .18em; color: var(--noteInk);
+  }
+  #cardPet .lifeRow {
+    display: flex; gap: 10px; align-items: baseline;
+    padding: 4px 0; font-size: 13.5px; line-height: 1.7; color: var(--ink);
+  }
+  #cardPet .lifeRow + .lifeRow { border-top: 1px dashed var(--noteLine); }
+  #cardPet .lifeRow i {
+    flex: 0 0 auto; width: 42px; margin: 0; font-style: normal;
+    font-size: 11px; letter-spacing: .02em; color: var(--ink3);
+    font-variant-numeric: tabular-nums;
+  }
+  /* 标签：小、密、不要抢正文 */
+  #cardPet .tags { margin-top: 14px; gap: 6px; }
+  #cardPet .tag { font-size: 11px; line-height: 1.6; padding: 2px 9px; letter-spacing: .04em; }
+  /* 页脚 */
+  #cardPet .foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line2); }
 </style>
 
 </head>
@@ -2370,7 +2410,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v106";
+  var PAGE_VER = "v107";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
