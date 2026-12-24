@@ -2119,6 +2119,10 @@
   body #viewChat .msg.pet .bubble {
     background: var(--paper) !important; border-color: var(--line) !important; color: var(--ink0) !important;
   }
+
+  /* 页签统一成下划线式：未选中的不要白盒子 */
+  .tabs .tab { background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; }
+  .tabs .tab.on { background: transparent !important; border-bottom-color: var(--accent) !important; }
 </style>
 
 </head>
@@ -2809,7 +2813,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v114";
+  var PAGE_VER = "v115";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
