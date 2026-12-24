@@ -5346,7 +5346,7 @@
       ["立即同步一次", function () { closeDrawer(); sync(true); }],
       ["连接仓库（第一次填一次就行）", function () { openSetup(""); }],
       ["版本信息", function () {
-        banner("页面 " + PAGE_VER + " · 手账来自电脑桌宠");
+        banner("页面 " + PAGE_VER + " · 内容来自电脑");
       }],
     ]);
   };
@@ -5634,7 +5634,7 @@
       ["立即同步一次", function () { sync(true); }, { icon: "⟳", section: "同步" }],
       ["版本信息", function () {
         banner("页面 " + PAGE_VER + (at ? " · 上次同步 " + fmtAt(at) : "") +
-          " · 手账来自电脑桌宠");
+          " · 内容来自电脑");
       }, { icon: "ⓘ" }],
       ["给这天加一条日程", function () { openAgendaAdd(); }, { icon: "＋", section: "今天" }],
       [noticeOn() ? "到点提醒：已开启（点一下重设）" : "开启到点提醒（本机通知）",
@@ -6170,7 +6170,7 @@
     fetch("index.html?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
       return r.ok ? r.text() : "";
     }).then(function (html2) {
-      var m = String(html2).match(/PAGE_VER = "(v\d+)"/);
+      var m = String(html2).match(/PAGE_VER\s*=\s*"(v\d+)"/);
       if (!m || m[1] === PAGE_VER) return;
       versionNotice = true;
       var done = "";
