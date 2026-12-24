@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 
-<title>银的手账</title>
+<title>记事</title>
 
 <meta name="theme-color" content="#F4F6F9">
 
@@ -502,7 +502,7 @@
 
   .vbar.paused .vwave i { animation-play-state: paused; }
 
-  /* 手账卡片：银提到某天时，气泡下面挂一张，点一下翻到那天 */
+  /* 手账卡片：他提到某天时，气泡下面挂一张，点一下翻到那天 */
 
   .cardMsg {
 
@@ -1124,7 +1124,7 @@
 
 
 
-  /* ---- 手账：一页纸（日期 / 银说的一句 / 心情 / 就地写）+ 三个页签 ---- */
+  /* ---- 手账：一页纸（日期 / 他说的一句 / 心情 / 就地写）+ 三个页签 ---- */
 
   .hero { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
 
@@ -1628,7 +1628,7 @@
 
   }
 
-  /* 银对日记的回应（电脑端写好随快照带过来） */
+  /* 他对日记的回应（电脑端写好随快照带过来） */
 
   .mineReply {
 
@@ -1803,7 +1803,7 @@
 
 
 
-  /* 长按输入框说话：按住时输入框换一层银底，提示正在听 */
+  /* 长按输入框说话：按住时输入框换一层他底，提示正在听 */
 
   #chatInput.talking, #fDiaryNote.talking {
 
@@ -1863,7 +1863,7 @@
 
   .wTip { letter-spacing: .04em; }
 
-  /* 引文：衬线 + 细银线，像手账里贴着的一张小纸条 */
+  /* 引文：衬线 + 细他线，像手账里贴着的一张小纸条 */
 
   .oneQuote { font-size: 15.5px; line-height: 1.9; letter-spacing: .02em; color: var(--ink0); }
 
@@ -2199,7 +2199,7 @@
 
   <button id="btnDrawer" class="ico" aria-label="会话列表">☰</button>
 
-  <div class="who"><b id="petName">银</b><span id="syncAt">还没同步</span></div>
+  <div class="who"><b id="petName">他</b><span id="syncAt">还没同步</span></div>
 
   <button id="btnRefresh" class="ico" aria-label="刷新">⟳</button>
 
@@ -2269,7 +2269,7 @@
 
 
 
-  <!-- 一页纸：银说的一句 + 心情 + 就地写一句（不弹窗） -->
+  <!-- 一页纸：他说的一句 + 心情 + 就地写一句（不弹窗） -->
 
   <section id="onePage" class="onePage" hidden>
 
@@ -2305,13 +2305,13 @@
 
 
 
-  <!-- 其余的交给自己挑：速览 / 银记 / 聊天 -->
+  <!-- 其余的交给自己挑：速览 / 他记 / 聊天 -->
 
   <div id="seg" class="seg" hidden>
 
     <button data-p="quick">速览</button>
 
-    <button data-p="pet">银记</button>
+    <button data-p="pet">他记</button>
 
     <button data-p="chat">聊天</button>
 
@@ -2357,13 +2357,13 @@
 
   <div id="panelPet" class="panel" hidden>
 
-    <!-- 银的记录 -->
+    <!-- 他的记录 -->
 
     <article id="cardPet" class="paper" hidden>
 
       <div class="tape"></div>
 
-      <div class="cardHead"><b>银的记录</b><span>他写下的这天</span></div>
+      <div class="cardHead"><b>他的记录</b><span>他写下的这天</span></div>
 
       <div id="summary" class="summary"></div>
 
@@ -2461,7 +2461,7 @@
 
   </div>
 
-  <div class="foot mood" id="pageMood">🌙 银现在有点犯困</div>
+  <div class="foot mood" id="pageMood">🌙 他现在有点犯困</div>
 
   <button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button>
 
@@ -2501,7 +2501,7 @@
 
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
 
-    <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
+    <button class="ico emo" id="btnPhoto" title="拍张照给他看" hidden>📷</button>
 
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…（长按说话）"></textarea>
 
@@ -2835,7 +2835,7 @@
 
     <h2>这段的摘要</h2>
 
-    <p>历史太长时，银靠这段提要接住前面的内容。觉得记岔了，直接改就行。</p>
+    <p>历史太长时，他靠这段提要接住前面的内容。觉得记岔了，直接改就行。</p>
 
     <div class="field"><textarea id="fSumText" maxlength="400" rows="6" placeholder="还没有摘要：聊得够长之后会自动生成。"></textarea></div>
 
@@ -2843,7 +2843,7 @@
 
     <div class="actions">
 
-      <button id="btnSumRewrite">让银重写</button>
+      <button id="btnSumRewrite">让他重写</button>
 
       <button id="btnSumClose">关闭</button>
 
@@ -2941,7 +2941,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v130";
+  var PAGE_VER = "v131";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4019,7 +4019,7 @@
 
         "<i>" + esc(shortDay(h.day)) + " " + esc(hhmm(h.ts)) + "</i><span>" +
 
-        (h.role === "user" ? "你：" : "银：") + esc(h.text.slice(0, 80)) +
+        (h.role === "user" ? "你：" : "他：") + esc(h.text.slice(0, 80)) +
 
         "</span></button>";
 
@@ -4157,7 +4157,7 @@
 
 
 
-    // —— 银写的：只把第一句放到一页纸上，剩下的收进「银记」页签 ——
+    // —— 他写的：只把第一句放到一页纸上，剩下的收进「他记」页签 ——
 
     var summary = String(d.summary || "").trim();
 
@@ -4255,7 +4255,7 @@
 
     $("qvQuote").innerHTML = pick
 
-      ? "<b>" + (pick.role === "user" ? "你说" : "银说") + "</b> " +
+      ? "<b>" + (pick.role === "user" ? "你说" : "他说") + "</b> " +
 
         esc(hhmm(pick.ts)) + "　" + esc(String(pick.text || "").slice(0, 60))
 
@@ -4263,7 +4263,7 @@
 
 
 
-    // 银还没写这天：说人话 + 给个按钮，别留白
+    // 他还没写这天：说人话 + 给个按钮，别留白
 
     var askAt = askedAt(day);
 
@@ -4279,11 +4279,11 @@
 
         ? (justAsked ? "已经请电脑写了，等它写完就同步过来。"
 
-                     : "银今天还没写。聊够几句他晚上会自己补，也可以现在请他写。")
+                     : "他今天还没写。聊够几句他晚上会自己补，也可以现在请他写。")
 
         : (justAsked ? "已经请电脑写了，等它写完就同步过来。"
 
-                     : "这天银还没写下来。");
+                     : "这天他还没写下来。");
 
       $("qvGen").hidden = justAsked;
 
@@ -4319,7 +4319,7 @@
 
     }).join("");
 
-    // 银对这篇日记的回应（电脑端写好、随快照带过来）
+    // 他对这篇日记的回应（电脑端写好、随快照带过来）
 
     $("mineReply").hidden = !reply;
 
@@ -4373,7 +4373,7 @@
 
     var hasAny = hasPetAny || hasMine || !!reply || msgs.length > 0 || rows.length > 0 || facts.length > 0;
 
-    // 只要这天有东西（银写的、自己写的、聊过、有日程），就把「我的记录」露出来，
+    // 只要这天有东西（他写的、自己写的、聊过、有日程），就把「我的记录」露出来，
 
     // 否则只有日程/聊天的日子找不到「写这天」
 
@@ -4411,7 +4411,7 @@
 
     hideEmpty();
 
-    // 这天的内容里还没有银的一句：纸头上留一句说明，别让卡片空着头
+    // 这天的内容里还没有他的一句：纸头上留一句说明，别让卡片空着头
 
     if (!lead) {
 
@@ -4419,7 +4419,7 @@
 
       $("oneQuote").className = "oneQuote empty";
 
-      $("oneQuote").textContent = "银还没给这天写一句。";
+      $("oneQuote").textContent = "他还没给这天写一句。";
 
     }
 
@@ -4447,7 +4447,7 @@
 
       snap = { version: 5, generated_at: "",
 
-               char: { name: "银", owner: "主人", persona: {} },
+               char: { name: "他", owner: "主人", persona: {} },
 
                chat: {}, memory: "", memory_items: [], thread: [], thread_meta: {},
 
@@ -4527,7 +4527,7 @@
 
 
 
-  // 手账页签：速览 / 银记 / 聊天，切一天就自动跳到有内容的那一页
+  // 手账页签：速览 / 他记 / 聊天，切一天就自动跳到有内容的那一页
 
   var diaPanel = "quick";
 
@@ -4605,7 +4605,7 @@
 
     if (!snap) { $("syncAt").textContent = "还没同步"; return; }
 
-    $("petName").textContent = (snap.char && snap.char.name) || "银";
+    $("petName").textContent = (snap.char && snap.char.name) || "他";
 
     var at = localStorage.getItem(AT_KEY) || "";
 
@@ -5086,7 +5086,7 @@
 
     var m = MOODS[moodNow()] || MOODS[0];
 
-    var who = (snap && snap.char && snap.char.name) || "银";
+    var who = (snap && snap.char && snap.char.name) || "他";
 
     $("pageMood").textContent = m.icon + " " + who + "现在" + m.text;
 
@@ -6978,7 +6978,7 @@
 
     var p = c.persona || {};
 
-    var name = c.name || "银";
+    var name = c.name || "他";
 
     var owner = p.owner_name || c.owner || "主人";
 
@@ -7073,7 +7073,7 @@
     out.push("表情：正文里不要写 emoji 或颜文字，结尾也不要自己配表情符号；"
       + "主人没让你表达情绪时，就平平常常地说话。");
 
-    // 让银能"翻开某一页"：末尾带个标记，页面会渲染成一张点得开的手账卡片
+    // 让他能"翻开某一页"：末尾带个标记，页面会渲染成一张点得开的手账卡片
 
     var cardDays = diaryDays().sort().slice(-7);
 
@@ -7663,7 +7663,7 @@
 
       prev = m;
 
-      // 银的话带一条语音：点一下就念，不用长按翻菜单
+      // 他的话带一条语音：点一下就念，不用长按翻菜单
 
       // 语音条平时不铺：开了自动朗读，或者点过「朗读」才出现
 
@@ -7695,7 +7695,7 @@
 
       }
 
-      // 银的消息存的是纯正文，表情在这一步按当前设置临时挂上去
+      // 他的消息存的是纯正文，表情在这一步按当前设置临时挂上去
 
       var shown = m.role === "user" ? m.text : decorateReply(m.text);
 
@@ -8103,7 +8103,7 @@
 
     var conv = older.map(function (m) {
 
-      return (m.role === "user" ? "主人：" : "银：") + m.text;
+      return (m.role === "user" ? "主人：" : "他：") + m.text;
 
     }).join("\n");
 
@@ -8673,7 +8673,7 @@
 
     }
 
-    // 历史被预算裁掉的部分，用摘要接上，银不会忘了前半段
+    // 历史被预算裁掉的部分，用摘要接上，他不会忘了前半段
 
     var sysText = systemPrompt(lastUser);
 
@@ -8825,7 +8825,7 @@
 
 
 
-  // ---------- 拍张照给银看（用电脑推上来的识图配置和同一把密钥）----------
+  // ---------- 拍张照给他看（用电脑推上来的识图配置和同一把密钥）----------
 
   function visionCfg() {
 
@@ -9075,7 +9075,7 @@
 
 
 
-  // 继续写：让银顺着这条往下说，不复述也不重新打招呼
+  // 继续写：让他顺着这条往下说，不复述也不重新打招呼
 
   function continueReply(key) {
 
@@ -10165,7 +10165,7 @@
 
     var line = POKE_LINES[Math.floor(Math.random() * POKE_LINES.length)];
 
-    setSyncNote("你戳了戳银。");
+    setSyncNote("你戳了戳他。");
 
     setTimeout(function () {
 
@@ -10471,7 +10471,7 @@
 
         pad(t.getHours()) + ":" + pad(t.getMinutes());
 
-      return "**" + (m.role === "user" ? "我" : "银") + "**（" + stamp + "）：\n\n" + m.text;
+      return "**" + (m.role === "user" ? "我" : "他") + "**（" + stamp + "）：\n\n" + m.text;
 
     });
 
@@ -10557,7 +10557,7 @@
 
       bits.push(msgs.slice(-3).map(function (m) {
 
-        return (m.role === "user" ? "我：" : "银：") + String(m.text || "");
+        return (m.role === "user" ? "我：" : "他：") + String(m.text || "");
 
       }).join(" "));
 
@@ -10617,7 +10617,7 @@
 
     var chat = chatTextOf(d);
 
-    if (chat) out.push("## 银的记录", "", chat, "");
+    if (chat) out.push("## 他的记录", "", chat, "");
 
     var life = (Array.isArray(d.life) ? d.life : []).filter(function (x) {
 
@@ -10643,7 +10643,7 @@
 
     if (reply) {
 
-      out.push("## 银的回应", "", (String(d.reply_emoji || "").trim() || "💬") + " " + reply, "");
+      out.push("## 他的回应", "", (String(d.reply_emoji || "").trim() || "💬") + " " + reply, "");
 
     }
 
@@ -11809,7 +11809,7 @@
 
     if (window.OCNative && window.OCNative.notify) {
 
-      try { window.OCNative.notify("银来找你了", String(text)); return; }
+      try { window.OCNative.notify("他来找你了", String(text)); return; }
 
       catch (e) { /* 落回下面的横幅 */ }
 
@@ -11821,7 +11821,7 @@
 
       try {
 
-        var n = new Notification("银来找你了", { body: String(text), tag: "proactive" });
+        var n = new Notification("他来找你了", { body: String(text), tag: "proactive" });
 
         n.onclick = function () {
 
@@ -12531,13 +12531,13 @@
 
   $("btnSumSave").onclick = saveSumDlg;
 
-  // 让银把这段对话重新压一遍提要（取最近 40 条，写完不自动存，先给你看）
+  // 让他把这段对话重新压一遍提要（取最近 40 条，写完不自动存，先给你看）
 
   function rewriteSummary() {
 
     var cid = curConv(), key = chatKey();
 
-    if (!key) { $("sumMsg").textContent = "先配好接口，才能让银写。"; return; }
+    if (!key) { $("sumMsg").textContent = "先配好接口，才能让他写。"; return; }
 
     var all = msgsOf(cid);
 
@@ -12545,7 +12545,7 @@
 
     var conv = all.slice(-40).map(function (m) {
 
-      return (m.role === "user" ? "主人：" : "银：") + m.text;
+      return (m.role === "user" ? "主人：" : "他：") + m.text;
 
     }).join("\n");
 
@@ -13312,7 +13312,7 @@
 
   $("chatLog").addEventListener("scroll", updateJumpNew);
 
-  // 点银的语音条：念这一条；正在念就停
+  // 点他的语音条：念这一条；正在念就停
 
   $("chatLog").addEventListener("click", function (e) {
 
