@@ -2125,11 +2125,18 @@
   .msgMenu .mmRow .mmDanger { color: #BC5B55; }
   .msgMenu .mmArrow { background: var(--paper); border: 1px solid var(--line); }
 
-  /* 悬浮卡片：新加的两个弹窗居中浮起来，别再贴着顶上 */
+  /* 悬浮卡片：新加的弹窗居中浮起来，别再贴着顶上 */
   dialog.floatDlg {
     top: 50%; transform: translateY(-50%);
     width: min(92vw, 400px); border-radius: 22px;
     box-shadow: 0 24px 54px rgba(28,36,46,.3);
+  }
+  /* 键盘弹起来时先回到顶部，免得输入框被顶到看不见的地方 */
+  body.kbfix dialog.floatDlg { top: calc(12px + env(safe-area-inset-top)); transform: none; }
+
+  /* 长按浮条最后那颗 ⋯：跟其他按钮同一套字号重量，别显得最小 */
+  .msgMenu .mmRow button.mmMore {
+    font-size: 15px; font-weight: 600; letter-spacing: 1px; padding: 4px 13px;
   }
 
   /* 给右下角那颗写日记按钮留出落脚的地方 */
@@ -2588,7 +2595,7 @@
 
 
 
-<dialog id="setup">
+<dialog id="setup" class="floatDlg">
 
   <div class="dlg">
 
@@ -2620,7 +2627,7 @@
 
 
 
-<dialog id="chatSetup">
+<dialog id="chatSetup" class="floatDlg">
 
   <div class="dlg">
 
@@ -2656,7 +2663,7 @@
 
 
 
-<dialog id="rename">
+<dialog id="rename" class="floatDlg">
 
   <div class="dlg">
 
@@ -2678,7 +2685,7 @@
 
 
 
-<dialog id="diaryEdit">
+<dialog id="diaryEdit" class="floatDlg">
 
   <div class="dlg">
 
@@ -2712,7 +2719,7 @@
 
 
 
-<dialog id="agendaAdd">
+<dialog id="agendaAdd" class="floatDlg">
 
   <div class="dlg">
 
@@ -2738,7 +2745,7 @@
 
 
 
-<dialog id="personaDlg">
+<dialog id="personaDlg" class="floatDlg">
 
   <div class="dlg">
 
@@ -2808,6 +2815,8 @@
 
     <div class="actions">
 
+      <button id="btnLorePush">同步到电脑</button>
+
       <button id="btnLoreClose">关闭</button>
 
       <button id="btnLoreAdd" class="primary">加一条</button>
@@ -2848,7 +2857,7 @@
 
 
 
-<dialog id="confirm">
+<dialog id="confirm" class="floatDlg">
 
   <div class="dlg">
 
@@ -2870,7 +2879,7 @@
 
 
 
-<dialog id="selectDlg">
+<dialog id="selectDlg" class="floatDlg">
 
   <div class="dlg">
 
@@ -2932,7 +2941,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v124";
+  var PAGE_VER = "v125";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -10234,7 +10243,7 @@
 
       openSheetWith(isMine ? "这条消息" : "这条回复", low);
 
-    }]);
+    }, "mmMore"]);
 
 
 
@@ -12442,6 +12451,23 @@
     $("loreMsg").textContent = "已加进设定库。";
 
     renderLoreList();
+
+  };
+
+  // 手机上加的条目也能直接上传：电脑按 关键词+内容 去重合并进 character.json
+  $("btnLorePush").onclick = function () {
+
+    var list = loreLocal();
+
+    if (!list.length) { $("loreMsg").textContent = "先在手机上写一条，再同步。"; return; }
+
+    queueOp("lore", { items: list.map(function (x) {
+
+      return { keys: x.keys || "", text: x.text || "" };
+
+    }) });
+
+    $("loreMsg").textContent = "已排队上传，电脑收到后会并进设定库（重复的不会重复加）。";
 
   };
 
