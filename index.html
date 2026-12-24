@@ -12,17 +12,22 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    /* 主题色：只改这一组就能整体换皮肤（默认「雾蓝」） */
-    --bg0: #F4F6F9; --bg1: #EDF1F7;
-    --paper: #FCFDFE; --paper2: #EDF2F8;
-    --ink0: #3B4451; --ink: #4E5968; --ink2: #6C7888; --ink3: #A6AEB9;
-    --line: #E3E8EF; --line2: #EAEFF5;
-    --accent: #7C93B8; --accentSoft: #E9F0F8; --accentLine: #CBD9EA; --accentInk: #3D5474;
-    --noteBg: #F2F6FB; --noteLine: #DCE6F2; --noteInk: #5A6E8A;
-    --sh1: 0 2px 6px rgba(90,80,60,.07);
-    --sh2: 0 6px 18px rgba(90,80,60,.09);
-    --sh3: 0 8px 20px rgba(120,90,50,.26);
-    --blue: #C3D2E6; --blueSoft: #F2F6FB; --pink: #F2C4CD; --pinkSoft: #FBE9EC;
+    /* 主题色：只改这一组就能整体换皮肤（默认「雾银」：银器冷光） */
+    --bg0: #EDEFF0; --bg1: #E8EBED;
+    --paper: #FAFBFB; --paper2: #F3F5F6;
+    --ink0: #1C252D; --ink: #3A4650; --ink2: #66727C; --ink3: #98A4AD;
+    --line: #D4DADD; --line2: #E3E8EA;
+    --accent: #46535E; --accentSoft: #EEF1F3; --accentLine: #CFD8DD; --accentInk: #2C3843;
+    --noteBg: #F4F7F8; --noteLine: #DDE4E7; --noteInk: #55636E;
+    --sh1: 0 2px 6px rgba(32,44,56,.07);
+    --sh2: 0 6px 18px rgba(32,44,56,.09);
+    --sh3: 0 8px 20px rgba(32,44,56,.26);
+    --blue: #CFD8DD; --blueSoft: #F4F7F8; --pink: var(--accentLine); --pinkSoft: var(--accentSoft);
+    /* 排版：全站只用这两套字，字号只走下面这几档 */
+    --f-sans: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+    --f-serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+    --t-hero: 27px; --t-h1: 16px; --t-h2: 13.5px; --t-body: 15.5px; --t-sub: 12.5px; --t-mini: 11px;
+    --r-s: 10px; --r-m: 14px; --r-l: 18px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   /* flex 布局的元素会盖掉浏览器默认的 [hidden]，这里统一压回去 */
@@ -30,14 +35,15 @@
   html, body { margin: 0; }
   body {
     min-height: 100vh; color: var(--ink);
-    background: linear-gradient(135deg, var(--bg0), var(--bg1));
-    font: 15px/1.7 "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    background: linear-gradient(160deg, var(--bg0), var(--bg1) 70%, var(--bg0));
+    font: 15px/1.75 var(--f-sans);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
     padding: env(safe-area-inset-top) 12px calc(18px + env(safe-area-inset-bottom));
   }
   header {
     position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px;
     padding: 8px 0 6px; margin-bottom: 4px;
-    background: linear-gradient(180deg, rgba(248,244,236,.96), rgba(248,244,236,.72) 70%, transparent);
+    background: linear-gradient(180deg, rgba(237,239,240,.96), rgba(237,239,240,.72) 70%, transparent);
     backdrop-filter: blur(6px);
   }
   header .ico {
@@ -45,21 +51,21 @@
     font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
   }
   .who { flex: 1; min-width: 0; text-align: center; }
-  .who b { display: block; font-size: 16px; letter-spacing: .3px; color: #4A4238; }
+  .who b { display: block; font-size: 16px; letter-spacing: .3px; color: var(--ink0); }
   .who span { display: block; font-size: 10.5px; color: var(--ink3); }
   .who span.warn { color: #B07A45; text-decoration: underline dotted; }
   button {
-    font: inherit; font-size: 13px; color: #4A4238; background: #FFFFFF;
+    font: inherit; font-size: 13px; color: var(--ink0); background: var(--paper);
     border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
   }
-  button:active { background: #F3ECDD; }
+  button:active { background: var(--paper2); }
   button:disabled { opacity: .55; }
   .tabs { display: flex; gap: 8px; margin: 0 2px 10px; }
   .tab {
     flex: 1; text-align: center; padding: 7px 0; border-radius: 12px; font-size: 13.5px;
-    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink2);
+    background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
   }
-  .tab.on { background: #F3E7D6; border-color: #DFC9AC; color: #6B4A2F; font-weight: 600; }
+  .tab.on { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); font-weight: 600; }
   body[data-tab="chat"] #viewDiary, body[data-tab="diary"] #viewChat { display: none; }
   .banner {
     margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
@@ -70,13 +76,13 @@
   .hiddenDate { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .paper {
     position: relative; margin: 0 0 14px; padding: 16px 16px 18px;
-    background: linear-gradient(160deg, #FFFEFB, #FFFDF8 55%, #FBF5E9);
+    background: linear-gradient(160deg, var(--paper), var(--paper) 55%, var(--paper2));
     border: 1px solid var(--line); border-radius: 16px;
     box-shadow: 0 6px 18px rgba(120, 105, 80, .07);
   }
   .tape { position: absolute; left: 16px; right: 16px; top: 0; height: 4px; border-radius: 2px; background: var(--blue); }
   .tape.pink { background: var(--pink); }
-  .date { font-size: 22px; letter-spacing: .5px; color: #4A4238; font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
+  .date { font-size: 22px; letter-spacing: .5px; color: var(--ink0); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
   /* 日期下面一行细字：星期 + 第几周；再压一条短横线把排头和正文分开 */
   .dateSub { margin-top: 2px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink2); }
@@ -101,31 +107,31 @@
   }
   /* 消息之间超过 10 分钟才插一条居中时间，比每条都挂小字清爽 */
   .timeSep { text-align: center; font-size: 10.5px; color: var(--ink3); margin: 2px 0 8px; letter-spacing: .04em; }
-  .summary { margin: 10px 0 0; font-size: 13px; color: #6B6252; }
+  .summary { margin: 10px 0 0; font-size: 13px; color: var(--ink); }
   .life {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-    background: #F7F0E2; border: 1px dashed #DCCDAF;
+    background: var(--noteBg); border: 1px dashed var(--noteLine);
   }
   .lifeHead { font-size: 11px; letter-spacing: 1px; color: var(--ink2); margin-bottom: 4px; }
-  .lifeRow { font-size: 13px; color: #6B6252; }
-  .lifeRow i { font-style: normal; color: #A99879; margin-right: 6px; }
+  .lifeRow { font-size: 13px; color: var(--ink); }
+  .lifeRow i { font-style: normal; color: var(--ink3); margin-right: 6px; }
   h3 {
     margin: 16px 0 6px; font-size: 13px; font-weight: 600;
-    letter-spacing: 1px; color: #8A7A62;
+    letter-spacing: 1px; color: var(--ink2);
   }
   .body { font-size: 15.5px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; }
-  .hl { color: #7A6A50; font-size: 15px; margin-bottom: 6px; }
+  .hl { color: var(--ink2); font-size: 15px; margin-bottom: 6px; }
   .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { font-size: 11px; color: #9A5A63; background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
+  .tag { font-size: 11px; color: var(--accentInk); background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
   .foot { text-align: center; font-size: 11px; color: #B6AC99; padding: 6px 0 2px; }
 
   /* ---- 日程 ---- */
   .agenda {
     margin: 0 0 12px; padding: 11px 13px; border-radius: 14px;
-    background: #FFFDF8; border: 1px solid var(--line);
-    box-shadow: 0 4px 14px rgba(120,105,80,.06);
+    background: var(--paper); border: 1px solid var(--line);
+    box-shadow: 0 4px 14px rgba(32,44,56,.06);
   }
-  .agendaHead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8A7A62; }
+  .agendaHead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
   .agendaHead b { flex: 1; min-width: 0; font-weight: 600; letter-spacing: 1px; }
   .agendaHead span { font-size: 10.5px; color: var(--ink3); }
   .agendaHead button { padding: 3px 10px; font-size: 12px; }
@@ -133,19 +139,19 @@
   .aRow:last-child { border-bottom: none; }
   .aBox {
     flex: 0 0 auto; width: 22px; height: 22px; padding: 0; border-radius: 7px;
-    border: 1px solid #DCC6A6; background: #fff; color: #B98A5A;
+    border: 1px solid var(--line); background: #fff; color: var(--accent);
     font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center;
   }
-  .aRow.done .aBox { background: #F3E7D6; border-color: #DFC9AC; }
-  .aAt { flex: 0 0 auto; width: 42px; font-size: 11px; color: #A99879; }
-  .aText { flex: 1; min-width: 0; font-size: 13.5px; color: #5E5648; word-break: break-word; }
-  .aRow.done .aText { color: #B3A489; text-decoration: line-through; }
-  .aDel { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; font-size: 14px; color: #C3B7A2; background: transparent; border: none; }
-  .aEmpty { padding: 5px 0 2px; font-size: 12px; color: #B3A489; }
+  .aRow.done .aBox { background: var(--accentSoft); border-color: var(--accentLine); }
+  .aAt { flex: 0 0 auto; width: 42px; font-size: 11px; color: var(--ink3); }
+  .aText { flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink); word-break: break-word; }
+  .aRow.done .aText { color: var(--ink3); text-decoration: line-through; }
+  .aDel { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; font-size: 14px; color: var(--ink3); background: transparent; border: none; }
+  .aEmpty { padding: 5px 0 2px; font-size: 12px; color: var(--ink3); }
   .mini { padding: 3px 10px; font-size: 12px; }
-  .memRow { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; font-size: 13px; color: #6B6252; border-bottom: 1px dashed var(--line2); }
+  .memRow { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; font-size: 13px; color: var(--ink); border-bottom: 1px dashed var(--line2); }
   .memRow span { flex: 1; min-width: 0; }
-  .memRow button { padding: 0 6px; font-size: 13px; color: #C3B7A2; background: transparent; border: none; }
+  .memRow button { padding: 0 6px; font-size: 13px; color: var(--ink3); background: transparent; border: none; }
 
   /* ---- 聊天：占满可见高度，输入框永远在屏幕内 ---- */
   body[data-tab="chat"] {
@@ -167,7 +173,7 @@
   .chatTop { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; flex: 0 0 auto; }
   .chatTop .ctitle { flex: 1; min-width: 0; }
   .chatTop b {
-    display: block; font-size: 14.5px; color: #4A4238;
+    display: block; font-size: 14.5px; color: var(--ink0);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .chatTop span { display: block; font-size: 10.5px; color: var(--ink3); }
@@ -179,19 +185,19 @@
   .msg .bubble {
     max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 15.5px;
     line-height: 1.62; white-space: pre-wrap; word-break: break-word;
-    box-shadow: 0 2px 6px rgba(120,105,80,.06);
+    box-shadow: 0 2px 6px rgba(32,44,56,.06);
   }
   .msg.pet { justify-content: flex-start; }
-  .msg.pet .bubble { background: #FFFFFF; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .msg.pet .bubble { background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
   .msg.pet .bubble::before {
     content: ""; position: absolute; left: -5px; bottom: 7px;
-    border: 5px solid transparent; border-right-color: #FFFFFF; border-left: 0;
+    border: 5px solid transparent; border-right-color: var(--paper); border-left: 0;
   }
   .msg.me { justify-content: flex-end; }
-  .msg.me .bubble { background: #F3E7D6; border: 1px solid #DFC9AC; border-bottom-right-radius: 6px; color: #5A4028; }
+  .msg.me .bubble { background: var(--accentSoft); border: 1px solid var(--accentLine); border-bottom-right-radius: 6px; color: var(--accentInk); }
   .msg.me .bubble::before {
     content: ""; position: absolute; right: -5px; bottom: 7px;
-    border: 5px solid transparent; border-left-color: #F3E7D6; border-right: 0;
+    border: 5px solid transparent; border-left-color: var(--accentSoft); border-right: 0;
   }
   /* 连续同一人说的话收紧间距，像一段而不是一堆 */
   .msg.cont { margin-bottom: 4px; }
@@ -205,7 +211,7 @@
   .daySep::before, .daySep::after {
     content: ""; flex: 0 0 18px; height: 1px; background: var(--line2);
   }
-  .msg.sel .bubble { outline: 2px solid #B98A5A; outline-offset: 1px; }
+  .msg.sel .bubble { outline: 2px solid var(--accent); outline-offset: 1px; }
   .bubble.fav::after { content: "★"; font-size: 10px; color: #D9A648; margin-left: 6px; vertical-align: top; }
   /* 语音条：小三角 + 波形 + 时长，念的时候波形起伏、底部进度条按估算时长走完 */
   .vbar {
@@ -290,17 +296,17 @@
   body[data-tab="chat"] .pickBar,
   body[data-tab="chat"] .quoteBar { flex: 0 0 auto; }
   .composer textarea {
-    flex: 1; font: inherit; font-size: 15.5px; color: var(--ink); background: #FFFFFF;
+    flex: 1; font: inherit; font-size: 15.5px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 16px; padding: 10px 13px;
     resize: none; min-height: 46px; max-height: 120px; line-height: 1.5;
-    box-shadow: 0 3px 10px rgba(120,105,80,.06);
+    box-shadow: 0 3px 10px rgba(32,44,56,.06);
   }
   .composer textarea:focus { outline: none; border-color: var(--blue); }
-  .send { padding: 12px 17px; border-radius: 16px; background: #B98A5A; border-color: #B98A5A; color: #fff; }
-  .send:disabled { background: #DFC9AC; border-color: #DFC9AC; }
+  .send { padding: 12px 17px; border-radius: 16px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .send:disabled { background: var(--accentLine); border-color: var(--accentLine); }
   .composer .emo {
     flex: 0 0 auto; width: 42px; height: 46px; padding: 0; border-radius: 16px;
-    font-size: 19px; line-height: 1; background: #FFFDF8;
+    font-size: 19px; line-height: 1; background: var(--paper);
   }
   .syncNote { font-size: 11px; color: var(--ink3); text-align: center; padding: 4px 0; }
 
@@ -323,7 +329,7 @@
   .quoteBar {
     display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
     padding: 6px 8px 6px 11px; border-radius: 11px;
-    background: #FFFFFF; border: 1px dashed #DCC6A6;
+    background: var(--paper); border: 1px dashed var(--line);
     font-size: 12px; color: var(--ink2);
   }
   .quoteBar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -335,7 +341,7 @@
   /* ---- 会话抽屉 ---- */
   .drawer { position: fixed; inset: 0; z-index: 25; }
   .drawer[hidden] { display: none; }
-  .drawerMask { position: absolute; inset: 0; background: rgba(50,45,38,.32); opacity: 0; transition: opacity .22s ease; }
+  .drawerMask { position: absolute; inset: 0; background: rgba(20,28,36,.32); opacity: 0; transition: opacity .22s ease; }
   .drawerPanel {
     position: absolute; left: 0; top: 0; bottom: 0; width: min(85vw, 336px);
     display: flex; flex-direction: column;
@@ -351,18 +357,18 @@
   .drawer.dragging .drawerMask,
   .drawer.dragging .drawerPanel { transition: none; }
   .drawerTop { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 8px; }
-  .drawerTop b { font-size: 15px; color: #4A4238; }
+  .drawerTop b { font-size: 15px; color: var(--ink0); }
   .drawerTop button { padding: 5px 11px; font-size: 12px; }
   .convSearch {
     flex: 0 0 auto; width: 100%; font: inherit; font-size: 13px; color: var(--ink);
     padding: 8px 11px; margin-bottom: 8px;
-    background: #FFFFFF; border: 1px solid var(--line2); border-radius: 11px;
+    background: var(--paper); border: 1px solid var(--line2); border-radius: 11px;
   }
   .convSearch:focus { outline: none; border-color: var(--blue); }
   .convList { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .convItem {
     position: relative; padding: 10px 11px 10px 13px; margin-bottom: 6px; border-radius: 12px;
-    background: #FFFFFF; border: 1px solid var(--line2);
+    background: var(--paper); border: 1px solid var(--line2);
   }
   /* 当前会话在左侧加一条竖条，比整块变色更容易扫 */
   .convItem::before {
@@ -370,10 +376,10 @@
     width: 3px; border-radius: 2px; background: transparent;
   }
   .convItem.on::before { background: var(--accent); }
-  .convItem.on { background: #F3E7D6; border-color: #DFC9AC; }
+  .convItem.on { background: var(--accentSoft); border-color: var(--accentLine); }
   .ciTop { display: flex; align-items: baseline; gap: 6px; }
   .ciTop b {
-    flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #4A4238;
+    flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink0);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; word-break: break-word;
   }
@@ -447,7 +453,7 @@
   .sRow.on .sTxt b { color: var(--accentInk); }
   .sRow.on .sIco { background: var(--paper); }
   .sRow.danger .sTxt b { color: #8C3B48; }
-  .sRow.danger .sIco { background: #FBE9EC; color: #8C3B48; }
+  .sRow.danger .sIco { background: var(--accentSoft); color: #8C3B48; }
   .sRow.danger .sGo { color: #C98E97; }
   .sheetCard .cancel {
     display: block; width: 100%; margin: 2px 0 0; padding: 12px; text-align: center;
@@ -467,7 +473,7 @@
   .mmRow { display: flex; align-items: stretch; }
   .mmRow button {
     flex: 0 0 auto; padding: 9px 10px; border: none; border-radius: 0;
-    background: transparent; color: #FBF8F2; font-size: 13px; line-height: 1.2;
+    background: transparent; color: var(--paper); font-size: 13px; line-height: 1.2;
     white-space: nowrap;
   }
   .mmRow button:first-child { border-radius: 10px 0 0 10px; }
@@ -519,7 +525,7 @@
   .field { margin-bottom: 10px; }
   .field label { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 4px; }
   .field input {
-    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFFFF;
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
   }
   .field input:focus { outline: none; border-color: var(--blue); }
@@ -530,10 +536,10 @@
     padding: 8px 0 2px; background: var(--paper);
   }
   .actions button { flex: 1; padding: 10px; }
-  .actions .primary { background: #B98A5A; border-color: #B98A5A; color: #fff; }
-  .msgline { font-size: 12px; color: #9A5A63; margin-top: 8px; min-height: 16px; }
+  .actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .msgline { font-size: 12px; color: var(--accentInk); margin-top: 8px; min-height: 16px; }
   .dlg .field textarea {
-    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #FFFFFF;
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
     resize: none; line-height: 1.6; min-height: 96px;
   }
@@ -544,9 +550,9 @@
     position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom));
     z-index: 6; width: 54px; height: 54px; padding: 0; border-radius: 50%;
     font-size: 21px; line-height: 1; color: #fff;
-    background: #B98A5A; border-color: #B98A5A;
+    background: var(--accent); border-color: var(--accent);
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 8px 20px rgba(120,90,50,.26);
+    box-shadow: 0 8px 20px rgba(32,44,56,.26);
   }
   /* 别让右下角的写日记按钮压住最后一段字 */
   body[data-tab="diary"] #viewDiary { padding-bottom: 78px; }
@@ -645,7 +651,7 @@
   /* 那天的聊天：竖排时间轴，行首是时刻 */
   .dayChat { margin: 0 0 12px; }
   .dcHead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 4px; }
-  .dcHead b { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #8A7A62; }
+  .dcHead b { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--ink2); }
   .dcHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
   .dcRow { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line2); }
   .dcRow:last-child { border-bottom: none; }
@@ -670,7 +676,7 @@
   .wcell {
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 6px 0 5px; border-radius: 11px; line-height: 1.2;
-    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink2);
+    background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
   }
   .wcell i { font-style: normal; font-size: 10px; color: var(--ink3); }
   .wcell b { font-size: 14px; font-weight: 600; color: var(--ink); }
@@ -679,7 +685,7 @@
   .wcell .dr { background: var(--accent); }
   .wcell .dc { background: #D9A96E; }
   .wcell .da { background: #C9A9B4; }
-  .wcell.today i { color: #B98A5A; }
+  .wcell.today i { color: var(--accent); }
   .wcell.future b, .wcell.future i { color: var(--ink3); }
   .wcell.on { background: var(--accentSoft); border-color: var(--accentLine); }
   .wcell.on b { color: var(--accentInk); }
@@ -688,7 +694,7 @@
   .dSearch { margin: 0 2px 8px; }
   .dSearch input {
     width: 100%; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--ink);
-    background: #FFFFFF; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 11px;
   }
   .dSearch input:focus { outline: none; border-color: var(--accentLine); }
   .dSearchList {
@@ -712,7 +718,7 @@
   .moodPick { flex: 1; min-width: 0; display: flex; gap: 5px; }
   .moodPick button {
     flex: 1; padding: 5px 0 4px; font-size: 16px; line-height: 1.15;
-    background: #FFFFFF; border: 1px solid var(--line); color: var(--ink3);
+    background: var(--paper); border: 1px solid var(--line); color: var(--ink3);
   }
   .moodPick button i { display: none; }
   .moodPick button.on { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); }
@@ -823,19 +829,111 @@
     touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   #btnVoice.holding, #btnDiaryVoice.holding {
-    background: #FBE9EC; border-color: #F2C4CD; color: #9A5A63;
+    background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk);
   }
   /* 选字弹窗：只读文本区允许拖动选择，长按不弹系统菜单 */
   #selectDlg { width: min(94vw, 460px); }
   #selectArea {
     width: 100%; min-height: 170px; max-height: 44vh; overflow-y: auto;
     font: inherit; font-size: 15px; line-height: 1.8; color: var(--ink0);
-    background: #FFFFFF; border: 1px solid var(--line2); border-radius: 10px;
+    background: var(--paper); border: 1px solid var(--line2); border-radius: 10px;
     padding: 10px 12px; resize: none; white-space: pre-wrap;
     -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
   }
   #selectArea:focus { outline: none; border-color: var(--accentLine); }
   #selectHint { color: var(--ink2); margin-top: 6px; }
+
+  /* ---- 排版统一：标题衬线、正文黑体、字阶只走 6 档 ---- */
+  .heroPick b {
+    font-family: var(--f-serif); font-size: var(--t-hero); font-weight: 600;
+    letter-spacing: .08em; line-height: 1.25; color: var(--ink0);
+  }
+  .heroPick span {
+    margin-top: 3px; font-size: var(--t-mini); letter-spacing: .18em; color: var(--ink2);
+  }
+  .who b { font-size: var(--t-h1); letter-spacing: .06em; }
+  .who span, .chatTop span, .cardHead span, .dcHead span, .qvHead span {
+    letter-spacing: .04em; font-variant-numeric: tabular-nums;
+  }
+  .chatTop b { font-size: var(--t-h1); letter-spacing: .04em; }
+  h3 {
+    display: flex; align-items: center; gap: 10px;
+    margin: 18px 0 8px; font-size: var(--t-mini); font-weight: 600;
+    letter-spacing: .22em; color: var(--ink2);
+  }
+  h3::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
+  .body { font-size: var(--t-body); line-height: 1.95; letter-spacing: .01em; }
+  .hl { font-family: var(--f-serif); font-size: 16px; letter-spacing: .04em; line-height: 1.7; }
+  .summary { font-size: var(--t-sub); line-height: 1.9; color: var(--ink2); }
+  .tag {
+    padding: 2px 10px; border-radius: 999px; font-size: var(--t-mini);
+    color: var(--ink2); background: var(--paper); border: 1px solid var(--line);
+    letter-spacing: .04em;
+  }
+  .foot { font-size: var(--t-mini); letter-spacing: .06em; color: var(--ink3); }
+
+  /* 一页纸：银器纸面 + 极淡刻纹，只留一条镜面高光 */
+  .onePage {
+    position: relative; overflow: hidden;
+    background:
+      repeating-linear-gradient(115deg, rgba(28,37,45,.028) 0 1px, transparent 1px 7px),
+      linear-gradient(160deg, var(--paper), var(--paper2));
+    border: 1px solid var(--line); border-radius: var(--r-l);
+  }
+  .onePage::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accentLine) 22%, var(--paper) 50%, var(--accentLine) 78%, transparent);
+    opacity: .9;
+  }
+  .oneQuote { border-left: 3px solid var(--accentLine); font-family: var(--f-serif); font-size: 15px; }
+  .oneQuote.empty { font-family: var(--f-sans); }
+  .qvFact em { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .aAt, .dcRow i, .wTip { font-variant-numeric: tabular-nums; }
+
+  /* 聊天气泡：同一套圆角与边框，自己的话用深钢 */
+  .msg .bubble { border-radius: var(--r-m); line-height: 1.7; }
+  .msg.me .bubble { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .msg.me .bubble::before { border-left-color: var(--accent); }
+  .msg.pet .bubble::before { border-right-color: var(--paper); }
+  .composer textarea { border-radius: var(--r-m); background: var(--paper); border-color: var(--line); }
+  .composer .emo { border-radius: var(--r-m); background: var(--paper); }
+  .send { border-radius: var(--r-m); }
+
+  /* 长按输入框说话：按住时输入框换一层银底，提示正在听 */
+  #chatInput.talking, #fDiaryNote.talking {
+    border-color: var(--accent) !important; background: var(--accentSoft) !important;
+  }
+  #chatInput.talking::placeholder, #fDiaryNote.talking::placeholder { color: var(--accentInk); }
+
+  /* ---- 第二轮：把卡片感压下去，让它更像一页手账 ---- */
+  /* 页签改成下划线，不再两块白卡片 */
+  .tabs { gap: 0; margin: 0 2px 12px; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 9px 0 8px; border: none; border-radius: 0; background: transparent;
+    font-size: 13.5px; letter-spacing: .12em; color: var(--ink2);
+  }
+  .tab.on {
+    background: transparent; border: none; border-bottom: 2px solid var(--accent);
+    color: var(--ink0); font-weight: 600;
+  }
+  /* 心情：没选的表情压成灰，选中的才亮，一页只留一个彩色点 */
+  .moodPick button { font-size: 16px; opacity: .5; filter: grayscale(1); transition: opacity .15s ease, transform .15s ease; }
+  .moodPick button.on, .moodPick button:active { opacity: 1; filter: none; transform: translateY(-1px); }
+  .moodNote { letter-spacing: .14em; color: var(--ink2); }
+  /* 就地写：两条手账横线，不要输入框的方盒子 */
+  .writeBox input {
+    background: transparent; border: none; border-bottom: 1px dashed var(--line);
+    border-radius: 0; padding: 7px 2px; font-size: 14.5px; color: var(--ink0);
+  }
+  .writeBox input:focus { border-bottom-color: var(--accentLine); }
+  .writeBox input::placeholder { color: var(--ink3); }
+  .wRow { margin-top: 10px; }
+  .wTip { letter-spacing: .04em; }
+  /* 引文：衬线 + 细银线，像手账里贴着的一张小纸条 */
+  .oneQuote { font-size: 15.5px; line-height: 1.9; letter-spacing: .02em; color: var(--ink0); }
+  .heroHint { letter-spacing: .16em; font-size: 10px; color: var(--ink3); margin: 2px 0 10px; }
+  .weekNav { margin-bottom: 6px; }
+  .weekNav span { letter-spacing: .1em; font-size: 11px; color: var(--ink3); }
 </style>
 </head>
 <body data-tab="chat">
@@ -992,8 +1090,7 @@
   <div class="composer">
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
     <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
-    <button class="ico emo" id="btnVoice" title="按住说话（松开发送）" hidden>🎙</button>
-    <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
+    <textarea id="chatInput" rows="1" placeholder="想对他说点什么…（长按说话）"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
   <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
@@ -1089,8 +1186,7 @@
     <h2 id="diaryDate">写今天的日记</h2>
     <p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p>
     <div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div>
-    <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…"></textarea></div>
-    <div class="diaryToolRow"><button id="btnDiaryVoice" class="mini" hidden>🎙 按住说话写日记</button></div>
+    <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…（长按说话）"></textarea></div>
     <div id="diaryEmoji" class="diaryEmoji"></div>
     <div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div>
     <button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button>
@@ -1183,7 +1279,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v94";
+  var PAGE_VER = "v95";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2015,13 +2111,13 @@
   // ---------- 主题：预设几套，自定义只给一个主色，浅底深字自动算 ----------
   var THEME_KEY = "oc.theme";
   var THEMES = {
-    mist: { name: "雾蓝", vars: {
-      "--bg0": "#F4F6F9", "--bg1": "#EDF1F7", "--paper": "#FCFDFE", "--paper2": "#EDF2F8",
-      "--ink0": "#3B4451", "--ink": "#4E5968", "--ink2": "#6C7888", "--ink3": "#A6AEB9",
-      "--line": "#E3E8EF", "--line2": "#EAEFF5",
-      "--accent": "#7C93B8", "--accentSoft": "#E9F0F8", "--accentLine": "#CBD9EA", "--accentInk": "#3D5474",
-      "--noteBg": "#F2F6FB", "--noteLine": "#DCE6F2", "--noteInk": "#5A6E8A",
-      "--blue": "#C3D2E6", "--blueSoft": "#F2F6FB" } },
+    mist: { name: "雾银", vars: {
+      "--bg0": "#EDEFF0", "--bg1": "#E8EBED", "--paper": "#FAFBFB", "--paper2": "#F3F5F6",
+      "--ink0": "#1C252D", "--ink": "#3A4650", "--ink2": "#66727C", "--ink3": "#98A4AD",
+      "--line": "#D4DADD", "--line2": "#E3E8EA",
+      "--accent": "#46535E", "--accentSoft": "#EEF1F3", "--accentLine": "#CFD8DD", "--accentInk": "#2C3843",
+      "--noteBg": "#F4F7F8", "--noteLine": "#DDE4E7", "--noteInk": "#55636E",
+      "--blue": "#CFD8DD", "--blueSoft": "#F4F7F8" } },
     paper: { name: "暖纸", vars: {
       "--bg0": "#FBF7F0", "--bg1": "#F4EFE6", "--paper": "#FFFDF8", "--paper2": "#FAF3E8",
       "--ink0": "#4A4238", "--ink": "#5E5648", "--ink2": "#8D7C60", "--ink3": "#B3A489",
@@ -2886,6 +2982,37 @@
     $("chatInput").focus();
   }
 
+  // 新会话的第一两句话自动变成标题，省得抽屉里一排「新的会话」
+  function makeTitle(text) {
+    var s = String(text || "")
+      .replace(/^「[^」]{0,160}」\s*/, "")       // 引用的那段不要
+      .replace(/\[[^\]\n]{1,14}\]/g, "")        // 动作标签
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/[*_`#>~]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!s) return "";
+    var m = s.match(/^[^。！？!?；;\n]{1,20}/);  // 先取第一句
+    s = (m ? m[0] : s).trim();
+    if (s.length > 16) s = s.slice(0, 16) + "…";
+    return s;
+  }
+  // 只在手机自建的会话上自动起名；手动改过一次就不再覆盖
+  function maybeAutoTitle(cid) {
+    if (!cid || cid === MAIN || cid.indexOf("local-") !== 0) return;
+    var list = lconvs(), conv = null;
+    list.forEach(function (c) { if (c && c.id === cid) conv = c; });
+    if (!conv || conv.titleManual) return;
+    var users = msgsOf(cid).filter(function (m) { return m.role === "user"; }).slice(0, 3);
+    if (!users.length) return;
+    var title = makeTitle(users.map(function (m) { return m.text; }).join(" "));
+    if (!title || title === conv.title) return;
+    // 头一句太短（「在吗」「嗯」）先等等，等第二句再起名
+    if (title.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, "").length < 4 && users.length < 2) return;
+    conv.title = title;
+    saveLconvs(list);
+  }
+
   function openRename(cid, current) {
     renameTarget = cid;
     $("fConvTitle").value = current || "";
@@ -2903,7 +3030,9 @@
         queueOp("rename", { conv: MAIN, title: title });
       } else {
         var list = lconvs();
-        list.forEach(function (c) { if (c.id === cid) c.title = title; });
+        list.forEach(function (c) {
+          if (c.id === cid) { c.title = title; c.titleManual = true; }
+        });
         saveLconvs(list);
         queueOp("rename", { conv: cid, title: title });
       }
@@ -3985,6 +4114,7 @@
     }
     addLocal(cid, "user", text);
     moodFor(text);
+    maybeAutoTitle(cid);          // 第一句就顺手给新会话起个名
     renderChat();
     renderConvList();
     renderMeta();
@@ -4295,16 +4425,34 @@
     if (d && d.open) updateSelHint();
   });
 
-  // ---------- 语音输入：按住说话、松开结束（微信式），上滑可取消 ----------
+  // ---------- 语音输入：长按输入框说话、松开结束（微信式），上滑取消 ----------
   function speechCtor() {
     try { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
     catch (e) { return null; }
   }
   var VOICE = { active: null };
-  function restoreVoiceBtn(btn, label) {
-    try { btn.textContent = label; btn.classList.remove("holding"); } catch (e) { /* 忽略 */ }
+  // 目标可能是按钮，也可能是输入框；输入框不动 textContent，只加一层「正在听」的样式
+  function voiceTargetOn(el) {
+    if (!el) return;
+    try {
+      if (isField(el)) el.classList.add("talking");
+      else { el.dataset.voiceLabel = el.textContent; el.textContent = "● 松开结束"; el.classList.add("holding"); }
+    } catch (e) { /* 忽略 */ }
   }
-  function startVoiceInput(btn, opts) {
+  function voiceTargetOff(el) {
+    if (!el) return;
+    try {
+      if (isField(el)) el.classList.remove("talking");
+      else {
+        el.textContent = el.dataset.voiceLabel || el.textContent;
+        el.classList.remove("holding");
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+  function isField(el) {
+    return !!el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || typeof el.value === "string");
+  }
+  function startVoiceInput(target, opts) {
     var Ctor = speechCtor();
     opts = opts || {};
     if (!Ctor) {
@@ -4319,11 +4467,10 @@
     rec.continuous = false;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    var state = { rec: rec, btn: btn, label: btn.textContent, got: "",
+    var state = { rec: rec, target: target, got: "",
                   cancelled: false, released: false, startY: 0 };
     VOICE.active = state;
-    btn.textContent = "● 松开结束";
-    try { btn.classList.add("holding"); } catch (e) { /* 忽略 */ }
+    voiceTargetOn(target);
     rec.onresult = function (e) {
       try {
         var res = e.results && e.results[0];
@@ -4335,16 +4482,16 @@
       if (!opts.onHint) return;
       var code = e && e.error ? String(e.error) : "";
       if (code === "not-allowed" || code === "service-not-allowed") {
-        opts.onHint("没拿到麦克风权限，允许后再按住说一次。");
+        opts.onHint("没拿到麦克风权限，允许后再长按说一次。");
       } else if (code && code !== "aborted" && code !== "no-speech") {
-        opts.onHint("语音没听清，再按住说一次。");
+        opts.onHint("语音没听清，再长按说一次。");
       }
     };
     rec.onend = function () {
       var isCurrent = VOICE.active === state;
       if (isCurrent) {
         VOICE.active = null;
-        restoreVoiceBtn(btn, state.label);
+        voiceTargetOff(target);
       }
       if (state.cancelled) {
         if (isCurrent && opts.onCancel) opts.onCancel();
@@ -4360,7 +4507,7 @@
     try { rec.start(); }
     catch (e) {
       if (VOICE.active === state) VOICE.active = null;
-      restoreVoiceBtn(btn, state.label);
+      voiceTargetOff(target);
       if (opts.onHint) opts.onHint("语音输入启动失败。");
       return null;
     }
@@ -4371,34 +4518,52 @@
     if (!st || st.released) return;
     if (cancel) st.cancelled = true;
     st.released = true;
-    restoreVoiceBtn(st.btn, st.label);
+    voiceTargetOff(st.target);
     try { st.rec.stop(); } catch (e) { /* 忽略 */ }
   }
-  function bindHoldVoice(btn, opts) {
-    if (!btn) return;
-    btn.addEventListener("pointerdown", function (e) {
-      if (e && e.preventDefault) e.preventDefault();
-      try {
-        if (btn.setPointerCapture && e && e.pointerId != null) btn.setPointerCapture(e.pointerId);
-      } catch (err) { /* 忽略 */ }
-      var st = startVoiceInput(btn, opts);
-      if (st) st.startY = Number(e && e.clientY) || 0;
+  // 长按输入框说话：点一下还是正常放光标，按住 0.42 秒才开始听
+  function bindLongPressVoice(el, opts) {
+    if (!el) return;
+    var timer = null, startY = 0, armed = false;
+    function stopTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    el.addEventListener("pointerdown", function (e) {
+      if (e && e.pointerType === "mouse" && e.button !== 0) return;
+      if (!speechCtor()) return;                  // 不支持就完全不动输入框
+      stopTimer();
+      armed = false;
+      startY = Number(e && e.clientY) || 0;
+      timer = setTimeout(function () {
+        timer = null;
+        armed = true;
+        try { el.blur(); } catch (err) { /* 忽略 */ }
+        var st = startVoiceInput(el, opts);
+        if (st) st.startY = startY;
+        else armed = false;
+      }, 420);
     });
-    btn.addEventListener("pointermove", function (e) {
+    el.addEventListener("pointermove", function (e) {
+      var y = Number(e && e.clientY) || 0;
+      if (timer && Math.abs(y - startY) > 10) { stopTimer(); return; }
       var st = VOICE.active;
-      if (!st || st.btn !== btn || !st.startY) return;
-      var up = st.startY - (Number(e && e.clientY) || 0);
-      var want = up > 56;                    // 上滑超过 ~56px = 松手取消
+      if (!st || st.target !== el || !st.startY) return;
+      var want = (st.startY - y) > 56;             // 上滑超过 ~56px = 松手取消
       if (want !== st.cancelled) {
         st.cancelled = want;
         if (opts.onSlide) opts.onSlide(want);
       }
     });
-    btn.addEventListener("pointerup", function () {
-      if (VOICE.active && VOICE.active.btn === btn) releaseVoice(VOICE.active.cancelled);
-    });
-    btn.addEventListener("pointercancel", function () {
-      if (VOICE.active && VOICE.active.btn === btn) releaseVoice(true);
+    function done(cancel) {
+      stopTimer();
+      var st = VOICE.active;
+      if (st && st.target === el) { releaseVoice(cancel || st.cancelled); return; }
+      if (armed) { armed = false; return; }
+    }
+    el.addEventListener("pointerup", function () { done(false); });
+    el.addEventListener("pointercancel", function () { done(true); });
+    el.addEventListener("pointerleave", function () {
+      var st = VOICE.active;
+      if (st && st.target === el) return;          // 听着的时候滑出去不算离开，靠上滑取消
+      stopTimer();
     });
   }
   function appendChatSpeech(txt) {
@@ -5841,39 +6006,35 @@
     row.hidden = !row.hidden;
   };
   // 拍照键：配了识图才露出来（快照是异步到的，所以每次渲染都跟着刷一下）
-  // 语音输入：支持 Web Speech 的浏览器（Chrome / 部分 Safari）才露麦克风
-  // 按住说话、松开结束，上滑取消（照着微信的语音键手感）
-  var speechOk = !!speechCtor();
-  $("btnVoice").hidden = !speechOk;
-  $("btnDiaryVoice").hidden = !speechOk;
-  bindHoldVoice($("btnVoice"), {
+  // 语音输入：长按输入框说话（不再单占一个麦克风按钮），松开结束、上滑取消
+  bindLongPressVoice($("chatInput"), {
     onStart: function () { setSyncNote("正在听…松开结束，上滑取消。"); },
     onSlide: function (cancel) { setSyncNote(cancel ? "松开会取消这段语音。" : "正在听…松开结束，上滑取消。"); },
     onText: appendChatSpeech,
     onDone: function () { setSyncNote("听好了，已填进输入框，检查一下再发。"); },
-    onEmpty: function () { setSyncNote("没听清，再按住说一次。"); },
+    onEmpty: function () { setSyncNote("没听清，再长按说一次。"); },
     onCancel: function () { setSyncNote("已取消这段语音。"); },
     onHint: setSyncNote
   });
-  bindHoldVoice($("btnDiaryVoice"), {
+  bindLongPressVoice($("fDiaryNote"), {
     onStart: function () { $("diaryMsg").textContent = "正在听…松开结束，上滑取消。"; },
     onSlide: function (cancel) {
       $("diaryMsg").textContent = cancel ? "松开会取消这段语音。" : "正在听…松开结束，上滑取消。";
     },
     onText: appendDiarySpeech,
     onDone: function () { $("diaryMsg").textContent = "听好了，已写进正文。"; },
-    onEmpty: function () { $("diaryMsg").textContent = "没听清，再按住说一次。"; },
+    onEmpty: function () { $("diaryMsg").textContent = "没听清，再长按说一次。"; },
     onCancel: function () { $("diaryMsg").textContent = "已取消这段语音。"; },
     onHint: function (msg) { $("diaryMsg").textContent = msg; }
   });
-  // 手指滑出按钮再松开也能收尾（按钮自己 pointerup 没接到时兜底）
+  // 手指滑出输入框再松开也能收尾（元素自己 pointerup 没接到时兜底）
   document.addEventListener("pointerup", function () {
     var st = VOICE.active;
-    if (st && st.btn) releaseVoice(st.cancelled);
+    if (st) releaseVoice(st.cancelled);
   });
   document.addEventListener("pointercancel", function () {
     var st = VOICE.active;
-    if (st && st.btn) releaseVoice(true);
+    if (st) releaseVoice(true);
   });
   $("btnPhoto").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("btnPhoto").onclick = function () { $("photoInput").click(); };
@@ -6247,7 +6408,8 @@
     dayMarkdown: dayMarkdown, monthMarkdown: monthMarkdown,
     talkAboutDay: talkAboutDay, openDaySheet: openDaySheet,
     openSelectDlg: openSelectDlg, selectedText: selectedText, ensureSnap: ensureSnap,
-    dayEntry: dayEntry
+    dayEntry: dayEntry, openRename: openRename, makeTitle: makeTitle,
+    maybeAutoTitle: maybeAutoTitle, lconvs: lconvs
   };
 })();
 </script>
