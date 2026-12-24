@@ -817,6 +817,7 @@
   /* 写日记弹窗里的快捷表情行 */
   .diaryEmoji { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
   .diaryEmoji button { padding: 4px 9px; font-size: 16px; line-height: 1.2; border-radius: 10px; }
+  .diaryToolRow { display: flex; gap: 8px; margin: -2px 0 8px; }
   /* 选字弹窗：只读文本区允许拖动选择，长按不弹系统菜单 */
   #selectDlg { width: min(94vw, 460px); }
   #selectArea {
@@ -984,6 +985,7 @@
   <div class="composer">
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
     <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
+    <button class="ico emo" id="btnVoice" title="语音输入" hidden>🎙</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -1081,6 +1083,7 @@
     <p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p>
     <div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div>
     <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…"></textarea></div>
+    <div class="diaryToolRow"><button id="btnDiaryVoice" class="mini" hidden>🎙 语音写日记</button></div>
     <div id="diaryEmoji" class="diaryEmoji"></div>
     <div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div>
     <button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button>
@@ -1145,12 +1148,12 @@
 <dialog id="selectDlg">
   <div class="dlg">
     <h2>选一部分</h2>
-    <p>在下面的文字里按住拖动，选中要复制或引用的那一段。</p>
+    <p>在下面的文字里按住拖动，选中要复制、或引用回聊天接着追问的那一段。</p>
     <textarea id="selectArea" readonly spellcheck="false"></textarea>
     <div class="msgline" id="selectHint">还没有选中文字。</div>
     <div class="actions">
       <button id="btnSelCancel">取消</button>
-      <button id="btnSelQuote" class="primary">引用选中</button>
+      <button id="btnSelQuote" class="primary">引用并追问</button>
       <button id="btnSelCopy" class="primary">复制选中</button>
     </div>
   </div>
@@ -1173,7 +1176,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v92";
+  var PAGE_VER = "v93";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4275,7 +4278,7 @@
     if (!s) { $("selectHint").textContent = "先在文字里选中一段。"; return; }
     closeSelectDlg();          // 先关弹窗再回聊天框，不然焦点会被弹窗抢回去
     setQuote(s);
-    setSyncNote("已引用选中的 " + s.length + " 字。");
+    setSyncNote("已引用选中的 " + s.length + " 字，接着问吧。");
   };
   ["select", "keyup", "mouseup", "touchend"].forEach(function (ev) {
     $("selectArea").addEventListener(ev, updateSelHint);
@@ -4284,6 +4287,93 @@
     var d = $("selectDlg");
     if (d && d.open) updateSelHint();
   });
+
+  // ---------- 语音输入：浏览器带语音识别就露麦克风，不带就藏起来 ----------
+  function speechCtor() {
+    try { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+    catch (e) { return null; }
+  }
+  var VOICE = { rec: null, btn: null, label: "" };
+  function stopVoiceInput() {
+    if (!VOICE.rec) return;
+    var rec = VOICE.rec;
+    VOICE.rec = null;
+    if (VOICE.btn) { try { VOICE.btn.textContent = VOICE.label; } catch (e) { /* 忽略 */ } }
+    VOICE.btn = null;
+    try { rec.stop(); } catch (e) { /* 忽略 */ }
+  }
+  function toggleVoiceInput(btn, opts) {
+    var Ctor = speechCtor();
+    opts = opts || {};
+    if (!Ctor) { if (opts.onHint) opts.onHint("这个浏览器不支持语音输入。"); return; }
+    if (VOICE.rec && VOICE.btn === btn) { stopVoiceInput(); return; }
+    stopVoiceInput();
+    var rec;
+    try { rec = new Ctor(); }
+    catch (e) { if (opts.onHint) opts.onHint("语音输入启动失败。"); return; }
+    rec.lang = "zh-CN";
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    VOICE.rec = rec;
+    VOICE.btn = btn;
+    VOICE.label = btn.textContent;
+    btn.textContent = "● 听着…";
+    var got = "";
+    rec.onresult = function (e) {
+      try {
+        var res = e.results && e.results[0];
+        var txt = res && res[0] ? String(res[0].transcript || "") : "";
+        if (txt) got += txt;
+      } catch (err) { /* 忽略 */ }
+    };
+    rec.onerror = function (e) {
+      if (!opts.onHint) return;
+      var code = e && e.error ? String(e.error) : "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        opts.onHint("没拿到麦克风权限，允许后再试一次。");
+      } else if (code && code !== "aborted" && code !== "no-speech") {
+        opts.onHint("语音没听清，再说一次试试。");
+      }
+    };
+    rec.onend = function () {
+      if (VOICE.rec === rec) {
+        VOICE.rec = null;
+        if (VOICE.btn) { try { VOICE.btn.textContent = VOICE.label; } catch (err) { /* 忽略 */ } }
+        VOICE.btn = null;
+      }
+      var txt = String(got || "").trim();
+      if (txt) { if (opts.onText) opts.onText(txt); }
+      else if (opts.onEmpty) opts.onEmpty();
+    };
+    if (opts.onStart) opts.onStart();
+    try { rec.start(); }
+    catch (e) {
+      VOICE.rec = null;
+      try { btn.textContent = VOICE.label; } catch (err) { /* 忽略 */ }
+      VOICE.btn = null;
+      if (opts.onHint) opts.onHint("语音输入启动失败。");
+    }
+  }
+  function appendChatSpeech(txt) {
+    var el = $("chatInput");
+    var cur = String(el.value || "");
+    var add = String(txt || "").trim();
+    if (!add) return;
+    el.value = cur ? (cur + add) : add;
+    el.style.height = "auto";
+    if (el.scrollHeight) el.style.height = Math.min(96, el.scrollHeight) + "px";
+    saveDraft();
+    try { el.focus(); } catch (e) { /* 忽略 */ }
+  }
+  function appendDiarySpeech(txt) {
+    var ta = $("fDiaryNote");
+    var add = String(txt || "").trim();
+    if (!add) return;
+    ta.value = String(ta.value || "") + add;
+    $("diaryMsg").textContent = "语音已写进正文。";
+    try { ta.focus(); } catch (e) { /* 忽略 */ }
+  }
 
   // ---------- 底部单子：一行 = 图标 + 标题 + 副标题 + 右侧箭头 ----------
   // plan 里每项 [文案, 回调, 可选的样式]；文案里的「（…）」自动降为副标题，
@@ -5705,6 +5795,26 @@
     row.hidden = !row.hidden;
   };
   // 拍照键：配了识图才露出来（快照是异步到的，所以每次渲染都跟着刷一下）
+  // 语音输入：支持 Web Speech 的浏览器（Chrome / 部分 Safari）才露麦克风
+  var speechOk = !!speechCtor();
+  $("btnVoice").hidden = !speechOk;
+  $("btnDiaryVoice").hidden = !speechOk;
+  $("btnVoice").onclick = function () {
+    toggleVoiceInput($("btnVoice"), {
+      onText: appendChatSpeech,
+      onStart: function () { setSyncNote("正在听…说完自动写进输入框。"); },
+      onEmpty: function () { setSyncNote("没听清，再说一次试试。"); },
+      onHint: setSyncNote
+    });
+  };
+  $("btnDiaryVoice").onclick = function () {
+    toggleVoiceInput($("btnDiaryVoice"), {
+      onText: appendDiarySpeech,
+      onStart: function () { $("diaryMsg").textContent = "正在听…说完自动写进正文。"; },
+      onEmpty: function () { $("diaryMsg").textContent = "没听清，再说一次试试。"; },
+      onHint: function (msg) { $("diaryMsg").textContent = msg; }
+    });
+  };
   $("btnPhoto").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("btnPhoto").onclick = function () { $("photoInput").click(); };
   $("photoInput").onchange = function () {
