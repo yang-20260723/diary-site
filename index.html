@@ -1294,7 +1294,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v96";
+  var PAGE_VER = "v97";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -1850,7 +1850,6 @@
       }
     } catch (e) { /* 日期异常就不写这截 */ }
     if (streak > 1) subs.push("连续 " + streak + " 天");
-    if (total > 1) subs.push("共 " + total + " 天");
     $("dateSub").textContent = subs.join(" · ");
     $("dateSub").hidden = !subs.length;
     // 原来的第二行小字并进上面那行了，这行不再重复占位
@@ -2095,7 +2094,7 @@
     try { wait = inflightOps().length; } catch (e) { wait = 0; }
     if (pend) text.push("待回传 " + pend);
     if (wait) text.push("等电脑确认 " + wait);
-    text.push("页面 " + PAGE_VER);
+    // 版本号只放在抽屉里，顶栏保持一行，不再把标题挤成两行
     $("syncAt").textContent = text.join(" · ");
     $("syncAt").className = (pend || wait) ? "warn" : "";   // 有待回传/待确认时标出来，点一下能看是哪几条
     $("drawerVer").textContent = "页面 " + PAGE_VER + " · " +
