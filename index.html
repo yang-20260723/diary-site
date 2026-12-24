@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v143";
+  var PAGE_VER = "v144";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -11463,6 +11463,35 @@
     })[0];
 
     if (due) sys += "\n你记着" + (due.text) + " 可以顺口问问现在怎么样了，只说一次。";
+
+    // 他知道你今天和明天有什么安排，能顺口提醒一句
+    var td = todayStr(), tm = shiftDayStr(td, 1), plans = [];
+
+    [td, tm].forEach(function (d) {
+      var e = dayEntry(d, false) || {};
+      (Array.isArray(e.agenda) ? e.agenda : []).forEach(function (a) {
+        if (!a || a.done) return;
+        plans.push((d === td ? "今天" : "明天") + (a.at ? " " + a.at : "")
+          + " " + String(a.text || ""));
+      });
+    });
+
+    if (plans.length) {
+      sys += "\n他的安排：" + plans.slice(0, 4).join("；")
+        + "（可以顺口提一句，别像管家催人）";
+    }
+
+    // 好几天没出现，他会提一句，而不是装作没事
+    var lastSay = 0;
+
+    (msgsOf(curConv()) || []).forEach(function (m) {
+      if (m && m.ts) lastSay = Math.max(lastSay, m.ts);
+    });
+
+    if (lastSay && now / 1000 - lastSay > 3 * 86400) {
+      sys += "\n主人已经好几天没来了，可以说一句类似「这几天你都没来」的话，"
+        + "语气平一点，别抱怨、别追问原因。";
+    }
 
     var hist = historyForModel(cid).slice(-6);
 
