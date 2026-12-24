@@ -2813,7 +2813,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v115";
+  var PAGE_VER = "v116";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -8551,17 +8551,113 @@
 
 
 
-  // 重新生成：把这条回复在本机隐藏，然后拿它之前的历史再问一次
+  // 重新生成：这条和它后面的一起藏起来，再从这条之前重问
 
-  function regenerate(key) {
+  function regenerateFrom(key) {
 
     var cid = curConv();
 
-    hideKey(key);
+    var hide = hiddenMap(), msgs = msgsOf(cid), at = -1;
 
-    if (!msgsOf(cid).length) return;
+    msgs.forEach(function (m, i) { if (itemKey(cid, m) === key) at = i; });
+
+    if (at <= 0) return;                     // 这条前面没有内容可问，就不动
+
+    msgs.slice(at).forEach(function (m) {
+
+      var k = itemKey(cid, m);
+
+      hide[k] = 1;
+
+      dropCard(k);
+
+    });
+
+    localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+
+    renderChat();
+
+    renderConvList();
 
     request(historyForModel(cid), cid);
+
+  }
+
+
+
+  // 继续写：让银顺着这条往下说，不复述也不重新打招呼
+
+  function continueReply(key) {
+
+    var cid = curConv();
+
+    var hist = historyForModel(cid);
+
+    if (!hist.length) return;
+
+    hist.push({ role: "user",
+
+                content: "（接着上面继续说下去，不要重复已经说过的话，也不要重新打招呼）" });
+
+    request(hist, cid);
+
+  }
+
+
+
+  // 从此分叉：把这条为止的消息复制成一个新会话，原来那段不动
+
+  function branchFrom(key) {
+
+    var cid = curConv();
+
+    var msgs = msgsOf(cid), copy = [], hit = false;
+
+    msgs.forEach(function (m) {
+
+      if (hit) return;
+
+      copy.push(m);
+
+      if (itemKey(cid, m) === key) hit = true;
+
+    });
+
+    if (!hit || !copy.length) return;
+
+    var id = "local-" + Math.random().toString(36).slice(2, 8);
+
+    var src = null;
+
+    lconvs().forEach(function (c) { if (c && c.id === cid) src = c; });
+
+    var title = String((src && src.title) || mainTitle() || "对话").slice(0, 16);
+
+    var list = lconvs();
+
+    list.push({ id: id, title: title + " · 分支", at: Math.floor(Date.now() / 1000) });
+
+    saveLconvs(list);
+
+    var store = msgStore();
+
+    store[id] = copy.map(function (m) {
+
+      return { id: uid(), role: m.role, text: m.text, ts: m.ts || Math.floor(Date.now() / 1000), conv: id };
+
+    });
+
+    saveMsgStore(store);
+
+    Array.prototype.forEach.call(document.querySelectorAll("dialog[open]"), function (d) {
+
+      try { d.close(); } catch (e) {}
+
+    });
+
+    switchConv(id);
+
+    setSyncNote("已从这个位置分出一条新对话。");
 
   }
 
@@ -9493,19 +9589,21 @@
 
     var isMine = m.role === "user";
 
-    var msgs = msgsOf(cid);
-
-    var last = msgs.length ? msgs[msgs.length - 1] : null;
-
-    var isLast = !!last && itemKey(cid, last) === key;
-
-    // 低频操作收进「⋯」，主行只留常用的几个：复制 / 选字 / 引用 / 换一种说法 / 撤回|删除
+    // 低频操作收进「⋯」，主行只留常用的几个：复制 / 选字 / 引用 / 重新生成 / 撤回|删除
 
     var low = [];
 
     if (isMine) low.push(["编辑重发", function () { editResend(m, key); }]);
 
-    else low.push(["戳一下", function () { pokePet(); }]);
+    else {
+
+      low.push(["继续写", function () { continueReply(key); }]);
+
+      low.push(["戳一下", function () { pokePet(); }]);
+
+    }
+
+    low.push(["从此分叉", function () { branchFrom(key); }]);
 
     low.push([isFav(cid, m) ? "取消收藏" : "收藏", function () { toggleFav(cid, m); }]);
 
@@ -9525,9 +9623,19 @@
 
     plan.push(["引用", function () { setQuote(m.text); }]);
 
-    // 对最后一条回复不满意时，最想点的就是它，别藏在「⋯」里
+    // 回复不满意时最想点的就是它，别藏在「⋯」里
 
-    if (!isMine && isLast) plan.push(["换一种说法", function () { regenerate(key); }]);
+    if (!isMine) plan.push(["重新生成", function () {
+
+      var msgs = msgsOf(cid);
+
+      if (msgs.length && itemKey(cid, msgs[msgs.length - 1]) === key) { regenerateFrom(key); return; }
+
+      askConfirm("重新生成这条？", "这条之后的消息会一起在手机上收起来，电脑上的还在。",
+
+        function () { regenerateFrom(key); });
+
+    }]);
 
     plan.push([isMine ? "撤回" : "删除", function () { removeMsg(m, key); }, "mmDanger"]);
 
