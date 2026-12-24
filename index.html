@@ -13,10 +13,10 @@
 <style>
   :root {
     /* 主题色：只改这一组就能整体换皮肤（默认「松绿纸屏」：燕麦纸 + 墨绿黑 + 深松绿） */
-    --bg0: #ECE7DA; --bg1: #E4DFD1;
-    --paper: #F8F5EC; --paper2: #F1ECE0;
-    --ink0: #1E241F; --ink: #2F3A33; --ink2: #6F7B6C; --ink3: #9AA393;
-    --line: #D8D2C2; --line2: #E5E0D2;
+    --bg0: #E9E4D6; --bg1: #E1DCCC;
+    --paper: #FBF8F0; --paper2: #F3EEE1;
+    --ink0: #171C17; --ink: #2A332C; --ink2: #5F6B5C; --ink3: #949D8C;
+    --line: #D5CFBE; --line2: #E3DECF;
     --accent: #1F4A3F; --accentSoft: #E6EBE4; --accentLine: #C3CFC4; --accentInk: #173A31;
     --noteBg: #F2EFE3; --noteLine: #E0DAC9; --noteInk: #5B6656;
     --sh1: 0 1px 3px rgba(30,36,31,.06);
@@ -52,23 +52,23 @@
   }
   .who { flex: 1; min-width: 0; text-align: center; }
   .who b { display: block; font-size: 16px; letter-spacing: .3px; color: var(--ink0); }
-  .who span { display: block; font-size: 10.5px; color: var(--ink3); }
+  .who span { display: block; font-size: 11px; color: var(--ink3); }
   .who span.warn { color: #B07A45; text-decoration: underline dotted; }
   button {
-    font: inherit; font-size: 13px; color: var(--ink0); background: var(--paper);
+    font: inherit; font-size: 12px; color: var(--ink0); background: var(--paper);
     border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
   }
   button:active { background: var(--paper2); }
   button:disabled { opacity: .55; }
   .tabs { display: flex; gap: 8px; margin: 0 2px 10px; }
   .tab {
-    flex: 1; text-align: center; padding: 7px 0; border-radius: 12px; font-size: 13.5px;
+    flex: 1; text-align: center; padding: 7px 0; border-radius: 12px; font-size: 15px;
     background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
   }
   .tab.on { background: var(--accentSoft); border-color: var(--accentLine); color: var(--accentInk); font-weight: 600; }
   body[data-tab="chat"] #viewDiary, body[data-tab="diary"] #viewChat { display: none; }
   .banner {
-    margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 12px;
+    margin: 0 0 11px; padding: 8px 12px; border-radius: 11px; font-size: 12px;
     background: #FFF4E6; border: 1px solid #F0DCC0; color: #8A6A42;
   }
   .dateQuick { display: flex; gap: 8px; margin: 10px 2px 8px; }
@@ -85,7 +85,7 @@
   .date { font-size: 22px; letter-spacing: .5px; color: var(--ink0); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
   /* 日期下面一行细字：星期 + 第几周；再压一条短横线把排头和正文分开 */
-  .dateSub { margin-top: 3px; font-size: 11.5px; letter-spacing: .1em; color: var(--ink2); }
+  .dateSub { margin-top: 3px; font-size: 12px; letter-spacing: .1em; color: var(--ink2); }
   .dateRule { width: 26px; height: 2px; margin: 10px 0 2px; border-radius: 2px; background: var(--accentLine); }
   /* 空状态：一句主文案 + 一句副文案 + 一个主按钮 */
   .emptyCard {
@@ -103,23 +103,23 @@
   .emptyCard span { display: block; margin-top: 5px; font-size: 12px; color: var(--ink3); }
   .emptyCard .eBtn {
     margin-top: 14px; padding: 9px 22px; border-radius: 12px;
-    background: var(--accent); border-color: var(--accent); color: #fff; font-size: 13.5px;
+    background: var(--accent); border-color: var(--accent); color: #fff; font-size: 15px;
   }
   /* 消息之间超过 10 分钟才插一条居中时间，比每条都挂小字清爽 */
-  .timeSep { text-align: center; font-size: 10.5px; color: var(--ink3); margin: 2px 0 8px; letter-spacing: .04em; }
-  .summary { margin: 10px 0 0; font-size: 13px; color: var(--ink); }
+  .timeSep { text-align: center; font-size: 11px; color: var(--ink3); margin: 2px 0 8px; letter-spacing: .04em; }
+  .summary { margin: 10px 0 0; font-size: 12px; color: var(--ink); }
   .life {
     margin-top: 12px; padding: 10px 12px; border-radius: 10px;
     background: var(--noteBg); border: 1px dashed var(--noteLine);
   }
   .lifeHead { font-size: 11px; letter-spacing: 1px; color: var(--ink2); margin-bottom: 4px; }
-  .lifeRow { font-size: 13px; color: var(--ink); }
+  .lifeRow { font-size: 12px; color: var(--ink); }
   .lifeRow i { font-style: normal; color: var(--ink3); margin-right: 6px; }
   h3 {
-    margin: 16px 0 6px; font-size: 13px; font-weight: 600;
+    margin: 16px 0 6px; font-size: 12px; font-weight: 600;
     letter-spacing: 1px; color: var(--ink2);
   }
-  .body { font-size: 15.5px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; }
+  .body { font-size: 15px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; }
   .hl { color: var(--ink2); font-size: 15px; margin-bottom: 6px; }
   .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .tag { font-size: 11px; color: var(--accentInk); background: var(--pinkSoft); border-radius: 8px; padding: 2px 8px; }
@@ -133,8 +133,8 @@
   }
   .agendaHead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
   .agendaHead b { flex: 1; min-width: 0; font-weight: 600; letter-spacing: 1px; }
-  .agendaHead span { font-size: 10.5px; color: var(--ink3); }
-  .agendaHead button { padding: 3px 10px; font-size: 12px; }
+  .agendaHead span { font-size: 11px; color: var(--ink3); }
+  .agendaHead button { padding: 3px 11px; font-size: 12px; }
   .aRow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line2); }
   .aRow:last-child { border-bottom: none; }
   .aBox {
@@ -144,14 +144,14 @@
   }
   .aRow.done .aBox { background: var(--accentSoft); border-color: var(--accentLine); }
   .aAt { flex: 0 0 auto; width: 42px; font-size: 11px; color: var(--ink3); }
-  .aText { flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink); word-break: break-word; }
+  .aText { flex: 1; min-width: 0; font-size: 15px; color: var(--ink); word-break: break-word; }
   .aRow.done .aText { color: var(--ink3); text-decoration: line-through; }
   .aDel { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; font-size: 14px; color: var(--ink3); background: transparent; border: none; }
   .aEmpty { padding: 5px 0 2px; font-size: 12px; color: var(--ink3); }
-  .mini { padding: 3px 10px; font-size: 12px; }
-  .memRow { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; font-size: 13px; color: var(--ink); border-bottom: 1px dashed var(--line2); }
+  .mini { padding: 3px 11px; font-size: 12px; }
+  .memRow { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; font-size: 12px; color: var(--ink); border-bottom: 1px dashed var(--line2); }
   .memRow span { flex: 1; min-width: 0; }
-  .memRow button { padding: 0 6px; font-size: 13px; color: var(--ink3); background: transparent; border: none; }
+  .memRow button { padding: 0 6px; font-size: 12px; color: var(--ink3); background: transparent; border: none; }
 
   /* ---- 聊天：占满可见高度，输入框永远在屏幕内 ---- */
   body[data-tab="chat"] {
@@ -173,17 +173,17 @@
   .chatTop { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; flex: 0 0 auto; }
   .chatTop .ctitle { flex: 1; min-width: 0; }
   .chatTop b {
-    display: block; font-size: 14.5px; color: var(--ink0);
+    display: block; font-size: 15px; color: var(--ink0);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .chatTop span { display: block; font-size: 10.5px; color: var(--ink3); }
+  .chatTop span { display: block; font-size: 11px; color: var(--ink3); }
   .chatLog {
     flex: 1 1 auto; min-height: 0; overflow-y: auto;
     padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
   .msg { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 10px; }
   .msg .bubble {
-    max-width: 78%; padding: 9px 13px; border-radius: 16px; font-size: 15.5px;
+    max-width: 78%; padding: 9px 12px; border-radius: 16px; font-size: 15px;
     line-height: 1.62; white-space: pre-wrap; word-break: break-word;
     box-shadow: 0 2px 6px rgba(32,44,56,.06);
   }
@@ -206,7 +206,7 @@
   /* 日期分隔：只留中间一行小字 + 两侧短线，别抢视线 */
   .daySep {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    margin: 14px 0 10px; font-size: 10.5px; letter-spacing: .5px; color: var(--ink3);
+    margin: 14px 0 11px; font-size: 11px; letter-spacing: .5px; color: var(--ink3);
   }
   .daySep::before, .daySep::after {
     content: ""; flex: 0 0 18px; height: 1px; background: var(--line2);
@@ -217,7 +217,7 @@
   .vbar {
     position: relative; display: inline-flex; align-items: center; gap: 6px;
     margin-left: 8px; padding: 3px 9px 5px; border-radius: 11px; overflow: hidden;
-    vertical-align: -1px; font-size: 10.5px; letter-spacing: .04em;
+    vertical-align: -1px; font-size: 11px; letter-spacing: .04em;
     color: var(--accentInk); background: var(--accentSoft); border: 1px solid var(--accentLine);
   }
   .vbar .vico {
@@ -251,7 +251,7 @@
     display: flex; align-items: center; gap: 8px; max-width: 78%;
     margin: -4px 0 12px 2px; padding: 9px 12px; border-radius: 14px;
     background: var(--paper); border: 1px solid var(--accentLine);
-    box-shadow: var(--sh1); font-size: 13px; color: var(--accentInk);
+    box-shadow: var(--sh1); font-size: 12px; color: var(--accentInk);
   }
   .cardMsg i { font-style: normal; font-size: 15px; }
   .cardMsg b {
@@ -273,7 +273,7 @@
     border: 1px dashed var(--line2); border-radius: 10px;
   }
   .msg.fail .bubble { background: #FDF3F4; border-color: #EFC9CF; color: #8C3B48; }
-  .msg.fail button { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
+  .msg.fail button { margin-left: 8px; padding: 2px 11px; font-size: 12px; }
   /* 打字指示器：三个点在跳，比一行“正在想…”更像有人在打字 */
   .msg.pending .bubble { display: flex; align-items: center; gap: 4px; min-height: 24px; }
   .msg.pending .bubble i {
@@ -296,7 +296,7 @@
   body[data-tab="chat"] .pickBar,
   body[data-tab="chat"] .quoteBar { flex: 0 0 auto; }
   .composer textarea {
-    flex: 1; font: inherit; font-size: 15.5px; color: var(--ink); background: var(--paper);
+    flex: 1; font: inherit; font-size: 15px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 16px; padding: 10px 13px;
     resize: none; min-height: 46px; max-height: 120px; line-height: 1.5;
     box-shadow: 0 3px 10px rgba(32,44,56,.06);
@@ -333,7 +333,7 @@
     font-size: 12px; color: var(--ink2);
   }
   .quoteBar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .quoteBar button { padding: 2px 9px; font-size: 13px; }
+  .quoteBar button { padding: 2px 9px; font-size: 12px; }
   .pickBar { display: flex; align-items: center; gap: 8px; padding: 8px 4px 2px; }
   .pickBar span { flex: 1; text-align: center; font-size: 12px; color: var(--ink2); }
   .pickBar .danger { background: #F7D7DC; border-color: #EFB9C2; color: #8C3B48; }
@@ -360,7 +360,7 @@
   .drawerTop b { font-size: 15px; color: var(--ink0); }
   .drawerTop button { padding: 5px 11px; font-size: 12px; }
   .convSearch {
-    flex: 0 0 auto; width: 100%; font: inherit; font-size: 13px; color: var(--ink);
+    flex: 0 0 auto; width: 100%; font: inherit; font-size: 12px; color: var(--ink);
     padding: 8px 11px; margin-bottom: 8px;
     background: var(--paper); border: 1px solid var(--line2); border-radius: 11px;
   }
@@ -379,13 +379,13 @@
   .convItem.on { background: var(--accentSoft); border-color: var(--accentLine); }
   .ciTop { display: flex; align-items: baseline; gap: 6px; }
   .ciTop b {
-    flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ink0);
+    flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--ink0);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; word-break: break-word;
   }
-  .ciTop span { flex: 0 0 auto; font-size: 10px; color: var(--ink3); }
+  .ciTop span { flex: 0 0 auto; font-size: 11px; color: var(--ink3); }
   .ciSub {
-    margin-top: 2px; font-size: 11.5px; color: var(--ink3);
+    margin-top: 2px; font-size: 12px; color: var(--ink3);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ciEmpty { padding: 18px 0; text-align: center; font-size: 12px; color: var(--ink3); }
@@ -397,7 +397,7 @@
     background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh1);
   }
   .memCard.pinned { border-color: var(--accentLine); background: var(--accentSoft); }
-  .memCard .mcText { flex: 1; min-width: 0; font-size: 14px; line-height: 1.55; color: var(--ink0); word-break: break-word; }
+  .memCard .mcText { flex: 1; min-width: 0; font-size: 15px; line-height: 1.55; color: var(--ink0); word-break: break-word; }
   .memCard button { flex: 0 0 auto; padding: 0; background: transparent; border: none; }
   .memCard .mcPin { width: 28px; height: 28px; font-size: 14px; color: var(--ink3); }
   .memCard.pinned .mcPin { color: var(--accent); }
@@ -405,7 +405,7 @@
   .memCard .mcDel:active { color: #8C3B48; }
   .drawerFoot { flex: 0 0 auto; display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2); }
   .drawerFoot button { flex: 1; padding: 7px 0; font-size: 12px; }
-  .drawerVer { flex: 0 0 auto; padding-top: 6px; text-align: center; font-size: 10px; color: var(--ink3); }
+  .drawerVer { flex: 0 0 auto; padding-top: 6px; text-align: center; font-size: 11px; color: var(--ink3); }
 
   .sheet {
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end;
@@ -426,7 +426,7 @@
     content: ""; display: block; width: 36px; height: 4px; margin: 8px auto 4px;
     border-radius: 3px; background: var(--line);
   }
-  .sheetCard h5 { margin: 6px 6px 10px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; color: var(--ink2); }
+  .sheetCard h5 { margin: 6px 6px 11px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--ink2); }
   .sheetGroup { margin-bottom: 8px; }
   .sheetGroup h6 {
     margin: 10px 6px 6px; font-size: 11px; font-weight: 500;
@@ -447,7 +447,7 @@
   }
   .sRow .sTxt { flex: 1; min-width: 0; }
   .sRow .sTxt b { display: block; font-size: 15px; font-weight: 500; color: var(--ink0); line-height: 1.35; }
-  .sRow .sTxt i { display: block; font-style: normal; font-size: 11.5px; color: var(--ink3); margin-top: 2px; line-height: 1.4; }
+  .sRow .sTxt i { display: block; font-style: normal; font-size: 12px; color: var(--ink3); margin-top: 2px; line-height: 1.4; }
   .sRow .sGo { flex: 0 0 auto; font-size: 14px; color: var(--ink3); }
   .sRow.on { background: var(--accentSoft); border-color: var(--accentLine); box-shadow: none; }
   .sRow.on .sTxt b { color: var(--accentInk); }
@@ -457,7 +457,7 @@
   .sRow.danger .sGo { color: #C98E97; }
   .sheetCard .cancel {
     display: block; width: 100%; margin: 2px 0 0; padding: 12px; text-align: center;
-    font-size: 14.5px; color: var(--ink2);
+    font-size: 15px; color: var(--ink2);
     background: transparent; border: none; border-radius: 14px;
   }
 
@@ -473,7 +473,7 @@
   .mmRow { display: flex; align-items: stretch; }
   .mmRow button {
     flex: 0 0 auto; padding: 9px 10px; border: none; border-radius: 0;
-    background: transparent; color: var(--paper); font-size: 13px; line-height: 1.2;
+    background: transparent; color: var(--paper); font-size: 12px; line-height: 1.2;
     white-space: nowrap;
   }
   .mmRow button:first-child { border-radius: 10px 0 0 10px; }
@@ -525,7 +525,7 @@
   .field { margin-bottom: 10px; }
   .field label { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 4px; }
   .field input {
-    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
+    width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
   }
   .field input:focus { outline: none; border-color: var(--blue); }
@@ -539,7 +539,7 @@
   .actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .msgline { font-size: 12px; color: var(--accentInk); margin-top: 8px; min-height: 16px; }
   .dlg .field textarea {
-    width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--paper);
+    width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--paper);
     border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px;
     resize: none; line-height: 1.6; min-height: 96px;
   }
@@ -569,8 +569,8 @@
     display: block; font-size: 21px; font-weight: 600; letter-spacing: .04em; line-height: 1.3;
     font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; color: var(--ink0);
   }
-  .heroPick span { display: block; font-size: 10.5px; color: var(--ink2); letter-spacing: .03em; }
-  .heroHint { margin: -2px 0 8px; text-align: center; font-size: 10px; color: var(--ink3); letter-spacing: .05em; }
+  .heroPick span { display: block; font-size: 11px; color: var(--ink2); letter-spacing: .03em; }
+  .heroHint { margin: -2px 0 8px; text-align: center; font-size: 11px; color: var(--ink3); letter-spacing: .05em; }
 
   /* 一页纸：只放一句最要紧的话，其余收进页签 */
   .onePage {
@@ -580,21 +580,21 @@
   }
   .oneQuote {
     padding-left: 10px; border-left: 3px solid var(--accentLine);
-    font-size: 14.5px; line-height: 1.85; color: var(--ink0);
+    font-size: 15px; line-height: 1.85; color: var(--ink0);
     white-space: pre-wrap; word-break: break-word;
   }
-  .oneQuote.empty { color: var(--ink3); border-left-color: var(--line); font-size: 13px; }
+  .oneQuote.empty { color: var(--ink3); border-left-color: var(--line); font-size: 12px; }
   .oneChat {
     margin-top: 10px; padding-left: 10px; border-left: 1px dashed var(--line);
-    font-size: 12.5px; line-height: 1.75; color: var(--ink2);
+    font-size: 12px; line-height: 1.75; color: var(--ink2);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .oneChat b { font-weight: 600; color: var(--ink); }
   .moodRow { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-  .moodNote { flex: 0 0 auto; font-size: 10.5px; color: var(--ink3); letter-spacing: .04em; }
+  .moodNote { flex: 0 0 auto; font-size: 11px; color: var(--ink3); letter-spacing: .04em; }
   .writeBox { margin-top: 11px; padding-top: 11px; border-top: 1px dashed var(--line2); }
   .writeBox input {
-    display: block; width: 100%; padding: 8px 11px; font: inherit; font-size: 13.5px;
+    display: block; width: 100%; padding: 8px 11px; font: inherit; font-size: 15px;
     color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 11px;
   }
   /* 手账里打字：底部留出键盘的位置，输入框才挪得到键盘上方（不然浏览器会整页扫一下） */
@@ -602,18 +602,18 @@
   .writeBox input + input { margin-top: 7px; }
   .wRow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .wTip {
-    flex: 1; min-width: 0; font-size: 10.5px; color: var(--ink3);
+    flex: 1; min-width: 0; font-size: 11px; color: var(--ink3);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .wRow button {
-    flex: 0 0 auto; padding: 7px 16px; border-radius: 11px; font-size: 12.5px;
+    flex: 0 0 auto; padding: 7px 16px; border-radius: 11px; font-size: 12px;
     background: var(--accent); border-color: var(--accent); color: #fff;
   }
 
   /* 三个页签：只有真的有东西的页签才出现 */
   .seg { display: flex; gap: 6px; margin: 0 2px 10px; }
   .seg button {
-    flex: 1; padding: 7px 0; border-radius: 11px; font-size: 12.5px;
+    flex: 1; padding: 7px 0; border-radius: 11px; font-size: 12px;
     background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
   }
   .seg button.on {
@@ -629,7 +629,7 @@
   }
   .qvHead { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--noteInk); }
   .qvHead b { flex: 0 0 auto; font-weight: 600; letter-spacing: .08em; }
-  .qvHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .qvHead span { flex: 1; min-width: 0; text-align: right; font-size: 11px; color: var(--ink3); }
   .qvFacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
   .qvFact {
     /* 按内容宽度排：一条不会拉成整条横幅，「2 时 41 分」也不会被挤断行 */
@@ -638,14 +638,14 @@
     text-align: center;
   }
   .qvFact em { display: block; font-style: normal; font-size: 15px; font-weight: 600; color: var(--accentInk); }
-  .qvFact i { display: block; margin-top: 1px; font-style: normal; font-size: 10.5px; color: var(--ink3); }
-  .qvNote { margin-top: 8px; font-size: 11.5px; line-height: 1.7; color: var(--ink3); }
-  .qvNote button { margin-left: 4px; padding: 5px 10px; font-size: 11.5px; border-radius: 9px; }
+  .qvFact i { display: block; margin-top: 1px; font-style: normal; font-size: 11px; color: var(--ink3); }
+  .qvNote { margin-top: 8px; font-size: 12px; line-height: 1.7; color: var(--ink3); }
+  .qvNote button { margin-left: 4px; padding: 5px 11px; font-size: 12px; border-radius: 9px; }
 
   .cardHead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-  .cardHead b { font-size: 13.5px; font-weight: 600; letter-spacing: .08em; color: var(--ink0); }
-  .cardHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
-  .cardEmpty { font-size: 12.5px; line-height: 1.7; color: var(--ink3); }
+  .cardHead b { font-size: 15px; font-weight: 600; letter-spacing: .08em; color: var(--ink0); }
+  .cardHead span { flex: 1; min-width: 0; text-align: right; font-size: 11px; color: var(--ink3); }
+  .cardEmpty { font-size: 12px; line-height: 1.7; color: var(--ink3); }
   .mineBtns { display: flex; gap: 8px; margin-top: 10px; }
   .mineBtns button { flex: 0 0 auto; padding: 6px 12px; font-size: 12px; }
 
@@ -653,14 +653,14 @@
   .dayChat { margin: 0 0 12px; }
   .dcHead { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 4px; }
   .dcHead b { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--ink2); }
-  .dcHead span { flex: 1; min-width: 0; text-align: right; font-size: 10.5px; color: var(--ink3); }
+  .dcHead span { flex: 1; min-width: 0; text-align: right; font-size: 11px; color: var(--ink3); }
   .dcRow { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line2); }
   .dcRow:last-child { border-bottom: none; }
   .dcRow i {
     flex: 0 0 auto; width: 38px; padding-top: 2px;
-    font-style: normal; font-size: 10.5px; color: var(--ink3);
+    font-style: normal; font-size: 11px; color: var(--ink3);
   }
-  .dcRow div { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink); word-break: break-word; }
+  .dcRow div { flex: 1; min-width: 0; font-size: 12px; line-height: 1.65; color: var(--ink); word-break: break-word; }
   .dcRow.pet div { color: var(--ink2); }
   .dcMore { width: 100%; margin-top: 8px; padding: 8px 0; color: var(--ink2); border-style: dashed; }
 
@@ -672,15 +672,15 @@
   /* ---- 周视图：一周 7 格，格子里三个小点分别代表电脑记录 / 聊天 / 日程 ---- */
   .weekNav { display: flex; align-items: center; gap: 8px; margin: 0 2px 6px; }
   .weekNav .ico { width: 30px; height: 30px; padding: 0; border-radius: 10px; font-size: 15px; }
-  .weekNav span { flex: 1; min-width: 0; text-align: center; font-size: 11.5px; color: var(--ink2); }
+  .weekNav span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--ink2); }
   .weekGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 0 2px 8px; }
   .wcell {
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 6px 0 5px; border-radius: 11px; line-height: 1.2;
     background: var(--paper); border: 1px solid var(--line); color: var(--ink2);
   }
-  .wcell i { font-style: normal; font-size: 10px; color: var(--ink3); }
-  .wcell b { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .wcell i { font-style: normal; font-size: 11px; color: var(--ink3); }
+  .wcell b { font-size: 15px; font-weight: 600; color: var(--ink); }
   .wcell .wdots { display: flex; gap: 2px; height: 5px; align-items: center; }
   .wcell .wdots em { width: 4px; height: 4px; border-radius: 50%; font-style: normal; }
   .wcell .dr { background: var(--accent); }
@@ -694,7 +694,7 @@
   /* ---- 跨天搜聊天 ---- */
   .dSearch { margin: 0 2px 8px; }
   .dSearch input {
-    width: 100%; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--ink);
+    width: 100%; padding: 8px 12px; font: inherit; font-size: 12px; color: var(--ink);
     background: var(--paper); border: 1px solid var(--line); border-radius: 11px;
   }
   .dSearch input:focus { outline: none; border-color: var(--accentLine); }
@@ -704,7 +704,7 @@
   }
   .sRow {
     display: flex; gap: 8px; width: 100%; padding: 7px 10px; text-align: left;
-    font-size: 12.5px; background: transparent; border: none;
+    font-size: 12px; background: transparent; border: none;
     border-bottom: 1px dashed var(--line2);
   }
   .sRow:last-child { border-bottom: none; }
@@ -713,7 +713,7 @@
     flex: 1; min-width: 0; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .sEmpty { padding: 10px; text-align: center; font-size: 12px; color: var(--ink3); }
+  .sEmpty { padding: 11px; text-align: center; font-size: 12px; color: var(--ink3); }
 
   /* ---- 这天的心情：一排小表情（点一个就记下）+ 最近 7 天 ---- */
   .moodPick { flex: 1; min-width: 0; display: flex; gap: 5px; }
@@ -786,7 +786,7 @@
   .hero .ico { width: 40px; height: 40px; }
   .dateQuick button { padding: 9px 0; }
   .agendaHead button { padding: 7px 12px; }
-  .loadMore { padding: 11px 0; font-size: 12.5px; }
+  .loadMore { padding: 11px 0; font-size: 12px; }
   .drawerFoot button { min-height: 38px; }
   .aDel { width: 34px; height: 34px; }
   .msgMenu button { padding: 7px 11px; }
@@ -796,7 +796,7 @@
     z-index: 40; display: flex; align-items: center; gap: 10px;
     padding: 10px 12px; border-radius: 14px;
     background: var(--paper); border: 1px solid var(--line);
-    box-shadow: var(--sh2); font-size: 13px; color: var(--ink);
+    box-shadow: var(--sh2); font-size: 12px; color: var(--ink);
   }
   .undoBar span { flex: 1; min-width: 0; }
   .undoBar button {
@@ -807,7 +807,7 @@
 
   /* ---- 回今天：只要不在今天才露面 ---- */
   .weekNav #btnToday {
-    flex: 0 0 auto; padding: 4px 10px; border-radius: 9px; font-size: 11.5px;
+    flex: 0 0 auto; padding: 4px 11px; border-radius: 9px; font-size: 12px;
     color: var(--accentInk); background: var(--accentSoft); border-color: var(--accentLine);
   }
   /* 银对日记的回应（电脑端写好随快照带过来） */
@@ -815,13 +815,13 @@
     display: flex; align-items: flex-start; gap: 7px; margin-top: 10px;
     padding: 9px 11px; border-radius: 10px;
     background: var(--noteBg); border: 1px solid var(--noteLine);
-    font-size: 13px; line-height: 1.65; color: var(--noteInk);
+    font-size: 12px; line-height: 1.65; color: var(--noteInk);
   }
-  .mineReply em { flex: 0 0 auto; font-style: normal; font-size: 14px; line-height: 1.5; }
+  .mineReply em { flex: 0 0 auto; font-style: normal; font-size: 15px; line-height: 1.5; }
   .mineReply span { flex: 1; min-width: 0; word-break: break-word; }
   /* 手账页底部的两个小工具（聊聊这天 / 导出） */
   .dayTools { display: flex; gap: 8px; margin: 4px 2px 12px; }
-  .dayTools button { flex: 1; padding: 8px 0; font-size: 12.5px; color: var(--ink2); }
+  .dayTools button { flex: 1; padding: 8px 0; font-size: 12px; color: var(--ink2); }
   /* 写日记弹窗里的快捷表情行 */
   .diaryEmoji { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
   .diaryEmoji button { padding: 4px 9px; font-size: 16px; line-height: 1.2; border-radius: 10px; }
@@ -863,7 +863,7 @@
   .hero .ico {
     width: 36px; height: 36px; padding: 0; border-radius: 50%;
     background: transparent; border: 1px solid var(--line);
-    color: var(--ink2); font-size: 14px;
+    color: var(--ink2); font-size: 15px;
   }
   .heroHint { display: none; }             /* 抬头小字已经并成一行，这里不再占位 */
   .who b { font-size: var(--t-h1); letter-spacing: .14em; font-weight: 600; }
@@ -886,7 +886,7 @@
   .hl { font-family: var(--f-serif); font-size: 16px; letter-spacing: .03em; line-height: 1.7; color: var(--ink0); }
   .summary { font-size: var(--t-sub); line-height: 1.85; color: var(--ink2); }
   .tag {
-    padding: 2px 10px; border-radius: 999px; font-size: var(--t-mini);
+    padding: 2px 11px; border-radius: 999px; font-size: var(--t-mini);
     color: var(--ink2); background: transparent; border: 1px solid var(--line);
     letter-spacing: .06em;
   }
@@ -907,7 +907,7 @@
     font-family: var(--f-serif); font-size: 16px; line-height: 1.85;
     letter-spacing: .02em; color: var(--ink0);
   }
-  .oneQuote.empty { font-family: var(--f-sans); font-size: 13px; border-left-color: var(--line); color: var(--ink3); }
+  .oneQuote.empty { font-family: var(--f-sans); font-size: 12px; border-left-color: var(--line); color: var(--ink3); }
   .oneChat {
     margin-top: 10px; padding-left: 12px; border-left: 1px dashed var(--line);
     font-size: var(--t-sub); line-height: 1.7; color: var(--ink2);
@@ -976,7 +976,7 @@
   .wcell, .weekGrid button {
     background: transparent; border: none; border-radius: 0; padding: 7px 0 6px;
   }
-  .wcell i { font-size: 10px; letter-spacing: .1em; color: var(--ink3); }
+  .wcell i { font-size: 11px; letter-spacing: .1em; color: var(--ink3); }
   .wcell b { font-size: var(--t-body); font-weight: 500; color: var(--ink2); font-variant-numeric: tabular-nums; }
   .wcell.on { background: transparent; }
   .wcell.on b { font-weight: 700; color: var(--ink0); }
@@ -1014,6 +1014,35 @@
   .qvFact { border: none; border-left: 1px solid var(--line2); border-radius: 0; }
   .cardMsg { border-radius: var(--r-m); background: var(--paper); }
   .loadMore, .dcMore { border-radius: var(--r-s); }
+  /* ============ 场景分工：纸给手账，暗屏给聊天 ============
+     手账是白天翻的纸；聊天是夜里长时间盯着的屏。
+     聊天固定用 03 蓝宝石夜航：墨蓝底 + 蓝宝石主色，冰蓝只点数字和当前页签。 */
+  body[data-tab="chat"] {
+    --bg0: #070D16; --bg1: #0A1220;
+    --paper: #0C1624; --paper2: #101C2C;
+    --ink0: #E8EEF5; --ink: #CFD9E6; --ink2: #8E9FB5; --ink3: #5F7288;
+    --line: #1E3149; --line2: #16263A;
+    --accent: #0F52BA; --accentSoft: #12233A; --accentLine: #24456E; --accentInk: #B9D4F4;
+    --noteBg: #0F1A28; --noteLine: #1E3149; --noteInk: #9CC4F0;
+    --blue: #9CC4F0; --blueSoft: #0F1A28;
+    --sh1: 0 1px 3px rgba(0,0,0,.5); --sh2: 0 6px 18px rgba(0,0,0,.55);
+    --sh3: 0 8px 24px rgba(0,0,0,.65);
+    background: var(--bg0);
+  }
+  body[data-tab="chat"] header { background: var(--bg0); box-shadow: none; }
+  body[data-tab="chat"] .tabs { border-bottom-color: var(--line); }
+  body[data-tab="chat"] .tab.on { border-bottom-color: var(--blue); color: var(--ink0); }
+  body[data-tab="chat"] .msg.pet .bubble { background: var(--paper); border-color: var(--line); }
+  body[data-tab="chat"] .msg.pet .bubble::before { border-right-color: var(--paper); }
+  body[data-tab="chat"] .msg.me .bubble {
+    background: var(--accent); border-color: var(--accent); color: #E8EEF5; box-shadow: none;
+  }
+  body[data-tab="chat"] .msg.me .bubble::before { border-left-color: var(--accent); }
+  body[data-tab="chat"] .composer textarea { background: var(--paper2); }
+  body[data-tab="chat"] .send { background: var(--accent); border-color: var(--accent); color: #E8EEF5; }
+  body[data-tab="chat"] .timeSep { color: var(--ink3); }
+  /* 冰蓝只做"定点"：当前会话的条数、语音时长这类数字 */
+  body[data-tab="chat"] .chatTop span, body[data-tab="chat"] .vchip b { color: var(--blue); }
 </style>
 </head>
 <body data-tab="chat">
@@ -1359,7 +1388,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v100";
+  var PAGE_VER = "v101";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -2195,9 +2224,9 @@
   var THEMES = {
     // 全部按 design-aesthetic 的现役分支取色，一个分支只有一个主色家族
     paper01: { name: "松绿纸屏", vars: {
-      "--bg0": "#ECE7DA", "--bg1": "#E4DFD1", "--paper": "#F8F5EC", "--paper2": "#F1ECE0",
-      "--ink0": "#1E241F", "--ink": "#2F3A33", "--ink2": "#6F7B6C", "--ink3": "#9AA393",
-      "--line": "#D8D2C2", "--line2": "#E5E0D2",
+      "--bg0": "#E9E4D6", "--bg1": "#E1DCCC", "--paper": "#FBF8F0", "--paper2": "#F3EEE1",
+      "--ink0": "#171C17", "--ink": "#2A332C", "--ink2": "#5F6B5C", "--ink3": "#949D8C",
+      "--line": "#D5CFBE", "--line2": "#E3DECF",
       "--accent": "#1F4A3F", "--accentSoft": "#E6EBE4", "--accentLine": "#C3CFC4", "--accentInk": "#173A31",
       "--noteBg": "#F2EFE3", "--noteLine": "#E0DAC9", "--noteInk": "#5B6656",
       "--blue": "#C3CFC4", "--blueSoft": "#F2EFE3" } },
