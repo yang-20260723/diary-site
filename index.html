@@ -2201,7 +2201,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v138";
+  var PAGE_VER = "v139";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4348,13 +4348,51 @@
 
 
 
+  // 他此刻在做什么：按时间给一个状态，再挂上今天生活线里的一件小事
+
+  function hisNow() {
+
+    var h = new Date().getHours();
+
+    var life = ((snap && snap.days && snap.days[0] && snap.days[0].life) || []);
+
+    var pick = "";
+
+    if (life.length) {
+
+      var it = life[(h + new Date().getDate()) % life.length];
+
+      pick = String((it && it.text) || "").trim();
+
+      if (pick.length > 16) pick = pick.slice(0, 16) + "…";
+
+    }
+
+    var base = h < 6 ? "还在睡"
+
+      : h < 9 ? "刚醒，声音还有点哑"
+
+      : h < 12 ? "在写点东西"
+
+      : h < 14 ? "刚吃过饭，有点犯困"
+
+      : h < 18 ? "在翻书，或者发呆"
+
+      : h < 22 ? "在等你说话"
+
+      : "还没睡，躺着";
+
+    return pick ? base + "，" + pick : base;
+
+  }
+
   function renderMood() {
 
     var m = MOODS[moodNow()] || MOODS[0];
 
     var who = (snap && snap.char && snap.char.name) || "他";
 
-    $("pageMood").textContent = m.icon + " " + who + "现在" + m.text;
+    $("pageMood").textContent = m.icon + " " + who + "现在" + hisNow() + " · " + m.text;
 
   }
 
@@ -11175,7 +11213,15 @@
 
     if (t.length < 4 || t.length > 120) return;
 
-    if (!/(明天|后天|下周|记得|别忘了|要交|要做|得交|得做|答应|打算|准备|想去|要去|回头)/.test(t)) return;
+    if (/^(明天见|明天聊|晚安|回聊|拜拜|明天再说)/.test(t)) return;
+
+    var hasTime = /(明天|后天|下周|周末|回头|晚点|下个月)/.test(t);
+
+    var hasDo = /(记得|别忘了|要交|要做|得交|得做|答应|打算|准备|想去|要去)/.test(t);
+
+    if (!hasTime && !hasDo) return;
+
+    if (!hasTime && t.length < 10) return;   // 没时间词的短句容易误记
 
     var list = readJSON(TODO_KEY, null) || [];
 
