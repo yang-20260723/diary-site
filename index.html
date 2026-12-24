@@ -1922,7 +1922,9 @@
 
   .monthGrid .mHead { font-size: 10px; color: var(--ink3); text-align: center; padding: 1px 0 3px; }
 
-  .monthGrid .mcell { padding: 4px 0 3px; border-radius: 9px; }
+  .monthGrid .mcell { padding: 4px 0 3px; border-radius: 9px; background: transparent; border: 0; }
+
+  .monthGrid .mcell.on { background: var(--accentSoft); }
 
   .monthGrid .mcell b { font-size: 12.5px; }
 
@@ -2885,7 +2887,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v118";
+  var PAGE_VER = "v119";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
