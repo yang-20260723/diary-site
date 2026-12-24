@@ -2215,7 +2215,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v154";
+  var PAGE_VER = "v155";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4893,7 +4893,7 @@
 
       }
 
-    } catch (e) { window.__calErr = "push:" + e; /* 写日历失败不影响页面 */ }
+    } catch (e) { /* 写日历失败不影响页面 */ }
 
   }
 
@@ -4923,7 +4923,7 @@
 
         if (!d) return;
 
-        var day = d.date || d.day;      // 快照里这一天叫 date，别写成 day
+        var day = d.date;               // 快照里这一天叫 date
 
         if (!day) return;
 
@@ -4993,25 +4993,9 @@
 
       });
 
-    } catch (e) { window.__calErr = "sync:" + e; }
+    } catch (e) { /* 忽略 */ }
 
   }
-
-  window.__ocCalSync = function (probe) {
-    var info = { ver: PAGE_VER, bridge: !!(window.OCNative && OCNative.addCalendar),
-                 today: todayStr(), done: localStorage.getItem(CALDONE),
-                 err: window.__calErr || "", days: [] };
-    ((snap && snap.days) || []).forEach(function (d) {
-      if (d && d.agenda && d.agenda.length) info.days.push((d.date || d.day) + ":" + d.agenda.length);
-    });
-    if (probe) {
-      calPushed = "";
-      syncAgendaToCalendar();
-      info.done2 = localStorage.getItem(CALDONE);
-      info.err2 = window.__calErr || "";
-    }
-    return JSON.stringify(info);
-  };
 
   function saveAgenda() {
 
