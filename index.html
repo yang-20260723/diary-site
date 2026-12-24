@@ -85,7 +85,7 @@
   .date { font-size: 22px; letter-spacing: .5px; color: var(--ink0); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
   .hint { font-size: 11px; color: var(--ink3); margin-left: 8px; }
   /* 日期下面一行细字：星期 + 第几周；再压一条短横线把排头和正文分开 */
-  .dateSub { margin-top: 2px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink2); }
+  .dateSub { margin-top: 3px; font-size: 11.5px; letter-spacing: .1em; color: var(--ink2); }
   .dateRule { width: 26px; height: 2px; margin: 10px 0 2px; border-radius: 2px; background: var(--accentLine); }
   /* 空状态：一句主文案 + 一句副文案 + 一个主按钮 */
   .emptyCard {
@@ -585,10 +585,11 @@
   }
   .oneQuote.empty { color: var(--ink3); border-left-color: var(--line); font-size: 13px; }
   .oneChat {
-    margin-top: 8px; padding-left: 10px; font-size: 11.5px; color: var(--ink3);
+    margin-top: 10px; padding-left: 10px; border-left: 1px dashed var(--line);
+    font-size: 12.5px; line-height: 1.75; color: var(--ink2);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .oneChat b { font-weight: 600; color: var(--ink2); }
+  .oneChat b { font-weight: 600; color: var(--ink); }
   .moodRow { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
   .moodNote { flex: 0 0 auto; font-size: 10.5px; color: var(--ink3); letter-spacing: .04em; }
   .writeBox { margin-top: 11px; padding-top: 11px; border-top: 1px dashed var(--line2); }
@@ -934,6 +935,20 @@
   .heroHint { letter-spacing: .16em; font-size: 10px; color: var(--ink3); margin: 2px 0 10px; }
   .weekNav { margin-bottom: 6px; }
   .weekNav span { letter-spacing: .1em; font-size: 11px; color: var(--ink3); }
+  /* 翻周的箭头和日期范围收起来：日期箭头 + 下面七格已经够用，不再和它们抢地方 */
+  #weekNav #btnPrevWeek, #weekNav #btnNextWeek, #weekNav #weekLabel { display: none; }
+  #weekNav { justify-content: center; min-height: 0; }
+  #weekNav #btnToday { margin: 0 auto; }
+  /* 日格：去掉七个白盒子，只留数字和一行副标题 */
+  .weekGrid { gap: 2px; background: transparent; border: none; box-shadow: none; padding: 0; }
+  .weekGrid button, .wcell {
+    background: transparent; border: none; border-radius: 10px; padding: 8px 0 7px;
+  }
+  .wcell b { font-size: 14.5px; font-weight: 500; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .wcell i { font-size: 10px; color: var(--ink3); }
+  .wcell.on { background: var(--accentSoft); }
+  .wcell.on b { font-weight: 600; color: var(--ink0); }
+  .wcell.today b { color: var(--accentInk); }
 </style>
 </head>
 <body data-tab="chat">
@@ -963,7 +978,7 @@
     <button id="btnNextDay" class="ico" aria-label="后一天">›</button>
   </div>
   <div id="hint" class="heroHint"></div>
-  <div class="weekNav">
+  <div class="weekNav" id="weekNav">
     <button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button>
     <span id="weekLabel"></span>
     <button id="btnToday" hidden>回今天</button>
@@ -1279,7 +1294,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v95";
+  var PAGE_VER = "v96";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -1561,6 +1576,9 @@
     $("btnThisMonth").title = mn.from + " ~ " + mn.to + " 有 " + mn.hit + " 天记录";
     var todayBtn = $("btnToday");
     if (todayBtn) todayBtn.hidden = day === todayStr();
+    // 「回今天」也没有时，整行周导航就不占地方了
+    var nav = $("weekNav");
+    if (nav) nav.hidden = !todayBtn || todayBtn.hidden;
   }
 
   // 这周的周一（周一算一周的第一天，和电脑上的周记一致）
@@ -1816,28 +1834,28 @@
     var streak = streakOf(day);
     renderMoodBar();
 
-    // —— 抬头：大日期 + 星期/第几周；年代与连续记录压成一行小字 ——
+    // —— 抬头：大日期 + 一行小字（星期 / 第几周 / 连续 / 总天数）——
     $("dateLabel").textContent = (parts[1] || "") + "月" + (parts[2] || "") + "日";
-    var hints = [];
-    if (parts[0]) hints.push(parts[0]);
-    if (isToday) hints.push("今天");
     var total = dayKeys().length;
-    if (total > 1) hints.push("共 " + total + " 天");
-    $("hint").textContent = hints.join(" · ");
-    // 日期下面那行：星期 · 第几周 · 连续记录
     var weekDays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-    var sub = "";
+    var subs = [];
+    if (isToday) subs.push("今天");
     try {
       var dt = new Date(day + "T00:00:00");
       if (!isNaN(dt.getTime())) {
         var jan1 = new Date(dt.getFullYear() + "-01-01T00:00:00");
         var wk = Math.ceil((((dt - jan1) / 86400000) + jan1.getDay() + 1) / 7);
-        sub = weekDays[dt.getDay()] + " · 第 " + wk + " 周";
+        subs.push(weekDays[dt.getDay()]);
+        subs.push("第 " + wk + " 周");
       }
-    } catch (e) { sub = ""; }
-    if (streak > 1) sub += " · 连续 " + streak + " 天";
-    $("dateSub").textContent = sub;
-    $("dateSub").hidden = !sub;
+    } catch (e) { /* 日期异常就不写这截 */ }
+    if (streak > 1) subs.push("连续 " + streak + " 天");
+    if (total > 1) subs.push("共 " + total + " 天");
+    $("dateSub").textContent = subs.join(" · ");
+    $("dateSub").hidden = !subs.length;
+    // 原来的第二行小字并进上面那行了，这行不再重复占位
+    $("hint").textContent = "";
+    $("hint").hidden = true;
 
     // —— 银写的：只把第一句放到一页纸上，剩下的收进「银记」页签 ——
     var summary = String(d.summary || "").trim();
