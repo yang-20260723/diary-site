@@ -2885,7 +2885,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v117";
+  var PAGE_VER = "v118";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -12231,6 +12231,8 @@
         cfg.tts = !cfg.tts;
 
         saveCfg();
+
+        renderChat();                     // 开了就立刻长出语音条，关了就收起来
 
         setSyncNote(cfg.tts ? "会自动朗读回复。" : "已关闭朗读。");
 
