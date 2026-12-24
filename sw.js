@@ -1,6 +1,6 @@
 ﻿/* 手账 PWA：页面本身走「先联网」，才不会一直卡在旧版；静态资源仍缓存优先。
    改页面后把 VERSION 改一下，旧缓存才会被替换。 */
-const VERSION = "oc-handbook-v154";
+const VERSION = "oc-handbook-v155";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
