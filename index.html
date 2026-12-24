@@ -818,6 +818,13 @@
   .diaryEmoji { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
   .diaryEmoji button { padding: 4px 9px; font-size: 16px; line-height: 1.2; border-radius: 10px; }
   .diaryToolRow { display: flex; gap: 8px; margin: -2px 0 8px; }
+  /* 语音输入：按住说话，别让长按选中文字/弹系统菜单/滚页面 */
+  #btnVoice, #btnDiaryVoice {
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  #btnVoice.holding, #btnDiaryVoice.holding {
+    background: #FBE9EC; border-color: #F2C4CD; color: #9A5A63;
+  }
   /* 选字弹窗：只读文本区允许拖动选择，长按不弹系统菜单 */
   #selectDlg { width: min(94vw, 460px); }
   #selectArea {
@@ -985,7 +992,7 @@
   <div class="composer">
     <button class="ico emo" id="btnEmoji" title="表情">🙂</button>
     <button class="ico emo" id="btnPhoto" title="拍张照给银看" hidden>📷</button>
-    <button class="ico emo" id="btnVoice" title="语音输入" hidden>🎙</button>
+    <button class="ico emo" id="btnVoice" title="按住说话（松开发送）" hidden>🎙</button>
     <textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea>
     <button class="send" id="btnSend">发送</button>
   </div>
@@ -1083,7 +1090,7 @@
     <p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p>
     <div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div>
     <div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…"></textarea></div>
-    <div class="diaryToolRow"><button id="btnDiaryVoice" class="mini" hidden>🎙 语音写日记</button></div>
+    <div class="diaryToolRow"><button id="btnDiaryVoice" class="mini" hidden>🎙 按住说话写日记</button></div>
     <div id="diaryEmoji" class="diaryEmoji"></div>
     <div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div>
     <button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button>
@@ -1176,7 +1183,7 @@
   var FAV_KEY = "oc.handbook.fav";       // 本机收藏
   var LOCALONLY_KEY = "oc.handbook.localonly";  // 仅本机、不上传的会话
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
-  var PAGE_VER = "v93";
+  var PAGE_VER = "v94";
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
   // 同时这也是「装成独立 App」的唯一标记（浏览器里永远是 false）。
   var NATIVE = (function () {
@@ -4288,72 +4295,111 @@
     if (d && d.open) updateSelHint();
   });
 
-  // ---------- 语音输入：浏览器带语音识别就露麦克风，不带就藏起来 ----------
+  // ---------- 语音输入：按住说话、松开结束（微信式），上滑可取消 ----------
   function speechCtor() {
     try { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
     catch (e) { return null; }
   }
-  var VOICE = { rec: null, btn: null, label: "" };
-  function stopVoiceInput() {
-    if (!VOICE.rec) return;
-    var rec = VOICE.rec;
-    VOICE.rec = null;
-    if (VOICE.btn) { try { VOICE.btn.textContent = VOICE.label; } catch (e) { /* 忽略 */ } }
-    VOICE.btn = null;
-    try { rec.stop(); } catch (e) { /* 忽略 */ }
+  var VOICE = { active: null };
+  function restoreVoiceBtn(btn, label) {
+    try { btn.textContent = label; btn.classList.remove("holding"); } catch (e) { /* 忽略 */ }
   }
-  function toggleVoiceInput(btn, opts) {
+  function startVoiceInput(btn, opts) {
     var Ctor = speechCtor();
     opts = opts || {};
-    if (!Ctor) { if (opts.onHint) opts.onHint("这个浏览器不支持语音输入。"); return; }
-    if (VOICE.rec && VOICE.btn === btn) { stopVoiceInput(); return; }
-    stopVoiceInput();
+    if (!Ctor) {
+      if (opts.onHint) opts.onHint("这个浏览器不支持语音输入，可以用输入法自带的语音键。");
+      return null;
+    }
+    if (VOICE.active) releaseVoice(true);        // 上一段还没收尾：取消掉
     var rec;
     try { rec = new Ctor(); }
-    catch (e) { if (opts.onHint) opts.onHint("语音输入启动失败。"); return; }
+    catch (e) { if (opts.onHint) opts.onHint("语音输入启动失败。"); return null; }
     rec.lang = "zh-CN";
     rec.continuous = false;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    VOICE.rec = rec;
-    VOICE.btn = btn;
-    VOICE.label = btn.textContent;
-    btn.textContent = "● 听着…";
-    var got = "";
+    var state = { rec: rec, btn: btn, label: btn.textContent, got: "",
+                  cancelled: false, released: false, startY: 0 };
+    VOICE.active = state;
+    btn.textContent = "● 松开结束";
+    try { btn.classList.add("holding"); } catch (e) { /* 忽略 */ }
     rec.onresult = function (e) {
       try {
         var res = e.results && e.results[0];
         var txt = res && res[0] ? String(res[0].transcript || "") : "";
-        if (txt) got += txt;
+        if (txt) state.got += txt;
       } catch (err) { /* 忽略 */ }
     };
     rec.onerror = function (e) {
       if (!opts.onHint) return;
       var code = e && e.error ? String(e.error) : "";
       if (code === "not-allowed" || code === "service-not-allowed") {
-        opts.onHint("没拿到麦克风权限，允许后再试一次。");
+        opts.onHint("没拿到麦克风权限，允许后再按住说一次。");
       } else if (code && code !== "aborted" && code !== "no-speech") {
-        opts.onHint("语音没听清，再说一次试试。");
+        opts.onHint("语音没听清，再按住说一次。");
       }
     };
     rec.onend = function () {
-      if (VOICE.rec === rec) {
-        VOICE.rec = null;
-        if (VOICE.btn) { try { VOICE.btn.textContent = VOICE.label; } catch (err) { /* 忽略 */ } }
-        VOICE.btn = null;
+      var isCurrent = VOICE.active === state;
+      if (isCurrent) {
+        VOICE.active = null;
+        restoreVoiceBtn(btn, state.label);
       }
-      var txt = String(got || "").trim();
-      if (txt) { if (opts.onText) opts.onText(txt); }
-      else if (opts.onEmpty) opts.onEmpty();
+      if (state.cancelled) {
+        if (isCurrent && opts.onCancel) opts.onCancel();
+        return;
+      }
+      var txt = String(state.got || "").trim();
+      if (txt) {
+        if (opts.onText) opts.onText(txt);
+        if (isCurrent && opts.onDone) opts.onDone(txt);
+      } else if (isCurrent && opts.onEmpty) opts.onEmpty();
     };
     if (opts.onStart) opts.onStart();
     try { rec.start(); }
     catch (e) {
-      VOICE.rec = null;
-      try { btn.textContent = VOICE.label; } catch (err) { /* 忽略 */ }
-      VOICE.btn = null;
+      if (VOICE.active === state) VOICE.active = null;
+      restoreVoiceBtn(btn, state.label);
       if (opts.onHint) opts.onHint("语音输入启动失败。");
+      return null;
     }
+    return state;
+  }
+  function releaseVoice(cancel) {
+    var st = VOICE.active;
+    if (!st || st.released) return;
+    if (cancel) st.cancelled = true;
+    st.released = true;
+    restoreVoiceBtn(st.btn, st.label);
+    try { st.rec.stop(); } catch (e) { /* 忽略 */ }
+  }
+  function bindHoldVoice(btn, opts) {
+    if (!btn) return;
+    btn.addEventListener("pointerdown", function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      try {
+        if (btn.setPointerCapture && e && e.pointerId != null) btn.setPointerCapture(e.pointerId);
+      } catch (err) { /* 忽略 */ }
+      var st = startVoiceInput(btn, opts);
+      if (st) st.startY = Number(e && e.clientY) || 0;
+    });
+    btn.addEventListener("pointermove", function (e) {
+      var st = VOICE.active;
+      if (!st || st.btn !== btn || !st.startY) return;
+      var up = st.startY - (Number(e && e.clientY) || 0);
+      var want = up > 56;                    // 上滑超过 ~56px = 松手取消
+      if (want !== st.cancelled) {
+        st.cancelled = want;
+        if (opts.onSlide) opts.onSlide(want);
+      }
+    });
+    btn.addEventListener("pointerup", function () {
+      if (VOICE.active && VOICE.active.btn === btn) releaseVoice(VOICE.active.cancelled);
+    });
+    btn.addEventListener("pointercancel", function () {
+      if (VOICE.active && VOICE.active.btn === btn) releaseVoice(true);
+    });
   }
   function appendChatSpeech(txt) {
     var el = $("chatInput");
@@ -5796,25 +5842,39 @@
   };
   // 拍照键：配了识图才露出来（快照是异步到的，所以每次渲染都跟着刷一下）
   // 语音输入：支持 Web Speech 的浏览器（Chrome / 部分 Safari）才露麦克风
+  // 按住说话、松开结束，上滑取消（照着微信的语音键手感）
   var speechOk = !!speechCtor();
   $("btnVoice").hidden = !speechOk;
   $("btnDiaryVoice").hidden = !speechOk;
-  $("btnVoice").onclick = function () {
-    toggleVoiceInput($("btnVoice"), {
-      onText: appendChatSpeech,
-      onStart: function () { setSyncNote("正在听…说完自动写进输入框。"); },
-      onEmpty: function () { setSyncNote("没听清，再说一次试试。"); },
-      onHint: setSyncNote
-    });
-  };
-  $("btnDiaryVoice").onclick = function () {
-    toggleVoiceInput($("btnDiaryVoice"), {
-      onText: appendDiarySpeech,
-      onStart: function () { $("diaryMsg").textContent = "正在听…说完自动写进正文。"; },
-      onEmpty: function () { $("diaryMsg").textContent = "没听清，再说一次试试。"; },
-      onHint: function (msg) { $("diaryMsg").textContent = msg; }
-    });
-  };
+  bindHoldVoice($("btnVoice"), {
+    onStart: function () { setSyncNote("正在听…松开结束，上滑取消。"); },
+    onSlide: function (cancel) { setSyncNote(cancel ? "松开会取消这段语音。" : "正在听…松开结束，上滑取消。"); },
+    onText: appendChatSpeech,
+    onDone: function () { setSyncNote("听好了，已填进输入框，检查一下再发。"); },
+    onEmpty: function () { setSyncNote("没听清，再按住说一次。"); },
+    onCancel: function () { setSyncNote("已取消这段语音。"); },
+    onHint: setSyncNote
+  });
+  bindHoldVoice($("btnDiaryVoice"), {
+    onStart: function () { $("diaryMsg").textContent = "正在听…松开结束，上滑取消。"; },
+    onSlide: function (cancel) {
+      $("diaryMsg").textContent = cancel ? "松开会取消这段语音。" : "正在听…松开结束，上滑取消。";
+    },
+    onText: appendDiarySpeech,
+    onDone: function () { $("diaryMsg").textContent = "听好了，已写进正文。"; },
+    onEmpty: function () { $("diaryMsg").textContent = "没听清，再按住说一次。"; },
+    onCancel: function () { $("diaryMsg").textContent = "已取消这段语音。"; },
+    onHint: function (msg) { $("diaryMsg").textContent = msg; }
+  });
+  // 手指滑出按钮再松开也能收尾（按钮自己 pointerup 没接到时兜底）
+  document.addEventListener("pointerup", function () {
+    var st = VOICE.active;
+    if (st && st.btn) releaseVoice(st.cancelled);
+  });
+  document.addEventListener("pointercancel", function () {
+    var st = VOICE.active;
+    if (st && st.btn) releaseVoice(true);
+  });
   $("btnPhoto").addEventListener("pointerdown", function (e) { e.preventDefault(); });
   $("btnPhoto").onclick = function () { $("photoInput").click(); };
   $("photoInput").onchange = function () {
