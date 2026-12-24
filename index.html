@@ -2212,7 +2212,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v142";
+  var PAGE_VER = "v143";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -4502,6 +4502,8 @@
 
 
   function renderAll() {
+
+    syncAgendaToCalendar();
 
     bumpDayMsgs();            // 每次整页重画先作废索引，画的过程中只建一次
 
