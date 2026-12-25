@@ -485,6 +485,9 @@
 
   .vbar.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+  
+  .msg.me .vbar.mine.playing { background: var(--accent); border-color: var(--accent); color: #fff; }
+
   .vbar.playing .vprog { animation: vProg var(--dur, 6s) linear forwards; }
 
   .vbar.playing .vwave i { animation: vBars .8s ease-in-out infinite; }
@@ -2316,7 +2319,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v171";
+  var PAGE_VER = "v173";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9533,6 +9536,8 @@
 
   function voiceNativeOk() { return !!(window.OCNative && OCNative.voiceStart && OCNative.voiceStop); }
 
+  function voiceAsrOk() { return !!(window.OCNative && OCNative.voiceAsr); }
+
   function myVoiceBar(m) {
 
     var v = voiceMap()[m.id];
@@ -9551,7 +9556,8 @@
 
     var sec = Math.max(1, Math.round(Number(v.d) || 1));
 
-    return '<span class="vbar mine" data-myvoice="' + esc(m.id) + '" onclick="ocPlayVoice(this)"><b class="vico"></b>' +
+    return '<span class="vbar mine" data-myvoice="' + esc(m.id) + '" style="--dur:' + sec +
+      's" onclick="ocPlayVoice(this)"><b class="vico"></b>' +
 
       '<span class="vwave">' + bars + '</span><span class="vdur">' + sec + '″</span>' +
 
@@ -9617,6 +9623,31 @@
 
   }
 
+  // 语音转文字：用电脑推下来的那把阿里云密钥在云端识别，不外放、不占麦克风
+  var ASR_CACHE = "oc.asr";
+  var ASR_MODEL = "qwen3-asr-flash";
+  var ASR_BASE = "https://dashscope.aliyuncs.com/compatible-mode/v1";
+
+  function asrCfg() {
+
+    var v = (snap && snap.vision) || {};
+
+    var saved = readJSON(ASR_CACHE, {}) || {};
+
+    var base = String(v.base_url || saved.base || ASR_BASE).replace(/\/+$/, "");
+
+    var key = String(v.api_key || saved.key || "").trim();
+
+    if (key && (key !== saved.key || base !== saved.base)) {
+
+      localStorage.setItem(ASR_CACHE, JSON.stringify({ base: base, key: key }));
+
+    }
+
+    return { url: base + "/chat/completions", model: ASR_MODEL, key: key };
+
+  }
+
   function sendVoiceMsg(path, ms) {
 
     if (!chatKey()) { openChatSetup("先填一个 API Key（或者让电脑把密钥推上来），才能聊。"); return; }
@@ -9639,7 +9670,13 @@
 
     renderConvList();
 
-    try { OCNative.voiceHear(path); } catch (e) { onVoiceText("", -1); }
+    var a = asrCfg();
+
+    if (!voiceAsrOk()) { onVoiceText("", -3); return; }
+
+    if (!a.key) { onVoiceText("", -1); return; }
+
+    try { OCNative.voiceAsr(path, a.url, a.model, a.key); } catch (e) { onVoiceText("", -1); }
 
   }
 
@@ -9683,7 +9720,10 @@
 
       schedulePush();
 
-      setSyncNote(code === -1 ? "这台手机的语音识别用不了，先按语音消息发给他了。" : "这段没听清，先按语音消息发给他了。");
+      setSyncNote(code === -3 ? "App 还是旧版本，装一下新的安装包，语音才能转文字。"
+        : code === -2 ? "这条录音文件找不到了，重新按住说一次。"
+        : code === -1 ? "还没有云端识别密钥：让电脑开着（或点一次同步）再试。"
+        : "这段没听清，再按住说一次试试。");
 
       if (found) request(historyForModel(w.cid), w.cid);
 
@@ -9770,11 +9810,46 @@
 
       if (!v || !v.f) { setSyncNote("这条语音已经找不到了。"); return; }
 
-      try { OCNative.voicePlay(v.f); } catch (err) { setSyncNote("这条语音播不了。"); }
+      // 正在放的这条再点一下就是停，和微信一致
+      if (el.classList.contains("playing")) {
+        try { OCNative.voiceStopPlay(); } catch (err) { /* 忽略 */ }
+        voicePlayingEnd();
+        return;
+      }
+
+      voicePlayingEnd();
+
+      el.classList.add("playing");
+
+      try { OCNative.voicePlay(v.f); } catch (err) { voicePlayingEnd(); setSyncNote("这条语音播不了。"); return; }
+
+      // 媒体音量太低时人是听不到的，而且点下去看着像没反应，这里把原因说出来
+      var vol = "";
+      try { vol = String(OCNative.audioVol ? OCNative.audioVol() : ""); } catch (err) { vol = ""; }
+
+      var p = vol.split("/");
+
+      if (p.length === 2 && Number(p[1]) > 0 && Number(p[0]) / Number(p[1]) < 0.2) {
+
+        setSyncNote("手机媒体音量只有 " + Math.round(Number(p[0]) * 100 / Number(p[1])) +
+          "%，按侧面音量键调大才听得到。");
+
+      }
 
     };
 
   }
+
+  function voicePlayingEnd() {
+
+    var on = document.querySelectorAll("#chatLog .vbar.playing");
+
+    for (var i = 0; i < on.length; i++) on[i].classList.remove("playing");
+
+  }
+
+  // 原生壳播完会叫这个，语音条的高亮才会自己退掉
+  window.__ocVoicePlayEnd = voicePlayingEnd;
 
   // 长按选「朗读」：先在这条回复下面长出一条语音条，再开始念
 
