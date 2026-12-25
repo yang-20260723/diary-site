@@ -2319,7 +2319,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v174";
+  var PAGE_VER = "v175";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9266,6 +9266,21 @@
 
 
 
+  // 撤回自己的话时，默认把紧跟着的那串回复一起撤掉（撤到下一条我的消息为止）
+  function delWithReply() { return cfg.delWithReply !== false; }
+
+  function followReplies(cid, key) {
+    var msgs = msgsOf(cid), out = [], on = false;
+    for (var i = 0; i < msgs.length; i++) {
+      var k = itemKey(cid, msgs[i]);
+      if (k === key) { on = true; continue; }
+      if (!on) continue;
+      if (msgs[i].role === "user") break;
+      out.push({ key: k, mid: String(msgs[i].id || "") });
+    }
+    return out;
+  }
+
   function removeMsg(m, key) {
 
     var cid = curConv();
@@ -9274,25 +9289,61 @@
 
     var canSync = mid.charAt(0) === "p";
 
-    askConfirm("删掉这条？", canSync ? "电脑上也会一起删掉，删了找不回来。" : "这条还没同步到电脑，只删手机上的。",
+    var extra = (m.role === "user" && delWithReply()) ? followReplies(cid, key) : [];
+
+    var tip = canSync ? "电脑上也会一起删掉，删了找不回来。" : "这条还没同步到电脑，只删手机上的。";
+
+    askConfirm(extra.length ? "撤回这条和他的 " + extra.length + " 条回复？" : "删掉这条？",
+      extra.length ? "删的是这一问一答，电脑上也会一起删掉。" : tip,
 
       function () {
 
-        hideKey(key);
+        var hide = hiddenMap();
 
-        var line = canSync ? queueOp("delmsg", { conv: cid, mid: mid }) : null;
+        var keys = [key], lines = [];
 
-        setSyncNote("已删除。");
+        extra.forEach(function (x) { keys.push(x.key); });
 
-        showUndo("已删掉一条消息", function () {
+        keys.forEach(function (k) { hide[k] = 1; });
 
-          var hide = hiddenMap();
+        localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
 
-          delete hide[key];
+        extra.forEach(function (x) { dropCard(x.key); });
 
-          localStorage.setItem(HIDE_KEY, JSON.stringify(hide));
+        if (canSync) { var l0 = queueOp("delmsg", { conv: cid, mid: mid }); if (l0) lines.push(l0); }
 
-          dropOp(line);
+        extra.forEach(function (x) {
+          if (x.mid.charAt(0) !== "p") return;
+          var l = queueOp("delmsg", { conv: cid, mid: x.mid });
+          if (l) lines.push(l);
+        });
+
+        // 语音条对应的录音文件也一起清，别在手机里攒一堆没人再听的 wav
+        var vm = voiceMap(), kept = {};
+        keys.forEach(function (k) { if (vm[k]) { kept[k] = vm[k]; delete vm[k]; } });
+        if (Object.keys(kept).length) saveVoiceMap(vm);
+
+        renderChat();
+
+        renderConvList();
+
+        setSyncNote(extra.length ? "已撤回，连带他这几条回复。" : "已删除。");
+
+        showUndo("已删掉 " + keys.length + " 条消息", function () {
+
+          var back = hiddenMap();
+
+          keys.forEach(function (k) { delete back[k]; });
+
+          localStorage.setItem(HIDE_KEY, JSON.stringify(back));
+
+          lines.forEach(function (l) { dropOp(l); });
+
+          if (Object.keys(kept).length) {
+            var vm2 = voiceMap();
+            Object.keys(kept).forEach(function (k) { vm2[k] = kept[k]; });
+            saveVoiceMap(vm2);
+          }
 
           renderChat();
 
@@ -10695,7 +10746,10 @@
 
       if (!node || pickMode) return;
 
-      if (target.closest && target.closest("button, a, .vbar, .quoteBar")) return;
+      if (target.closest && target.closest("button, a, .quoteBar")) return;
+
+      // 自己的语音条本身就是气泡内容，长按要能出菜单；他的语音条仍交给播放/暂停处理
+      if (target.closest(".vbar") && !target.closest(".vbar.mine")) return;
 
       pressX = cx;
 
@@ -13079,6 +13133,13 @@
       }, sec2]);
 
     }
+
+    plan.push([delWithReply() ? "撤回连他的回复：开（点一下关）" : "撤回连他的回复：关（点一下开）",
+      function () {
+        cfg.delWithReply = !delWithReply();
+        saveCfg();
+        setSyncNote(delWithReply() ? "以后撤回我的话，会连他紧跟着的回复一起撤。" : "以后撤回只删我这一条。");
+      }, sec2]);
 
     plan.push([c.localOnly ? "恢复上传（去掉仅本机）" : "仅本机（不上传 GitHub）",
 
