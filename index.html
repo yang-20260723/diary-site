@@ -2316,7 +2316,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v169";
+  var PAGE_VER = "v170";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9761,7 +9761,8 @@
 
     document.addEventListener("pointercancel", function () { if (REC.on) finishVoice(); });
 
-    $("chatLog").addEventListener("click", function (e) {
+    // 挂在 document 上做委托：聊天区会整块重绘，绑在容器上会失效
+    document.addEventListener("click", function (e) {
 
       var b = e.target && e.target.closest ? e.target.closest(".vbar[data-myvoice]") : null;
 
