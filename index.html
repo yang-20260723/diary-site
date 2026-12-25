@@ -2299,7 +2299,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v165";
+  var PAGE_VER = "v166";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9588,11 +9588,11 @@
 
     renderConvList();
 
-    try { OCNative.voiceText(path); } catch (e) { onVoiceText(""); }
+    try { OCNative.voiceHear(path); } catch (e) { onVoiceText("", -1); }
 
   }
 
-  function onVoiceText(txt) {
+  function onVoiceText(txt, code) {
 
     var w = voiceWait;
 
@@ -9620,7 +9620,15 @@
 
     schedulePush();
 
-    if (!t) { setSyncNote("这段没听清，再录一次试试。"); return; }
+    if (!t) {
+
+      if (code === -1) setSyncNote("这台手机的语音识别用不了，这条语音先留着，我暂时听不懂。");
+
+      else setSyncNote("这段没听清，语音留下了，再录一次试试。");
+
+      return;
+
+    }
 
     setSyncNote("听好了。");
 
