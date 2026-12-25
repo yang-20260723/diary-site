@@ -437,6 +437,23 @@
   
   .msg.me .vbar.mine { background: rgba(255,255,255,.74); border-color: rgba(255,255,255,.92); color: var(--ink0); }
 
+  
+  #btnVoiceMsg { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .recMask {
+    position: fixed; inset: 0; z-index: 60; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(18,24,28,.26);
+  }
+  .recMask .recCard {
+    min-width: 176px; padding: 18px 22px 16px; border-radius: 16px;
+    background: rgba(26,30,34,.9); color: #fff; text-align: center;
+    box-shadow: 0 12px 30px rgba(10,14,18,.28);
+  }
+  .recMask .recCard b { display: block; font-size: 20px; line-height: 1; color: #7FD8C8; }
+  .recMask.cancel .recCard b { color: #FF7A6B; }
+  .recMask .recSec { display: block; margin-top: 8px; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .recMask .recTip { display: block; margin-top: 6px; font-size: 12px; font-style: normal; opacity: .82; }
+
   .vbar .vico {
     width: 0; height: 0; border-style: solid;
 
@@ -650,9 +667,9 @@
 
   .msg .bubble {
 
-    -webkit-user-select: text; user-select: text;
+    -webkit-user-select: none; user-select: none;
 
-    -webkit-touch-callout: default;
+    -webkit-touch-callout: none;
 
   }
 
@@ -2075,9 +2092,9 @@
   .chatLog { touch-action: pan-y; }
   .msg .bubble {
 
-    -webkit-user-select: text; user-select: text;
+    -webkit-user-select: none; user-select: none;
 
-    -webkit-touch-callout: default;
+    -webkit-touch-callout: none;
 
   }
   
@@ -2263,7 +2280,7 @@
   [data-petfont="1"] body #viewChat .msg.pet.tone-sleepy .petText::after { content: "ᶻᶻ"; vertical-align: .18em; }
   [data-petfont="1"] body #viewChat .msg.pet.tone-care .petText::after,
   [data-petfont="1"] body #viewChat .msg.pet.tone-comfort .petText::after { content: "❧"; }
-</style></head><body data-tab="chat"><header><button id="btnDrawer" class="ico" aria-label="会话列表">☰</button><div class="who"><b id="petName">他</b><span id="syncAt">还没同步</span></div><button id="btnRefresh" class="ico" aria-label="刷新">⟳</button><button id="btnGear" class="ico" aria-label="连接设置">⚙</button></header><div class="tabs"><button class="tab" id="tabDiary">手账</button><button class="tab on" id="tabChat">聊天</button></div><div id="banner" class="banner" hidden></div><div id="viewDiary"><div class="hero"><button id="btnPrevDay" class="ico" aria-label="前一天">‹</button><button id="btnPickDate" class="heroPick"><b id="dateLabel"></b><span id="dateSub"></span></button><button id="btnNextDay" class="ico" aria-label="后一天">›</button></div><div id="hint" class="heroHint"></div><div class="weekNav" id="weekNav"><button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button><button id="weekLabel" class="weekTitle"></button><button id="btnToday" hidden>回今天</button><button id="btnNextWeek" class="ico" aria-label="下一周">›</button></div><div id="chips" class="weekGrid"></div><div id="monthGrid" class="monthGrid" hidden></div><input id="fJumpDate" type="date" class="hiddenDate"><input id="themePick" type="color" class="hiddenDate" value="#7C93B8"><section id="onePage" class="onePage" hidden><div id="oneQuote" class="oneQuote" hidden></div><div id="qvQuote" class="oneChat" hidden></div><div class="moodRow"><span id="moodNote" class="moodNote">心情</span><div id="moodPick" class="moodPick"></div></div><div class="writeBox"><input id="fLine" maxlength="80" placeholder="留一句给这天…" autocomplete="off"><input id="fSmall" maxlength="200" placeholder="还想记一件小事（可不填）" autocomplete="off"><div class="wRow"><span id="wTip" class="wTip"></span><button id="btnLineSave">记下</button></div></div></section><div id="agenda" class="agenda" hidden><div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div><div id="agendaRows"></div></div><div id="photos" class="photoBox"><div class="photoHead"><b>照片</b><span id="photoNote"></span><button id="btnPhotoAdd">＋ 加一张</button></div><div id="photoGrid" class="photoGrid"></div></div><input id="diaryPhotoInput" type="file" accept="image/*" class="hiddenDate"><div id="seg" class="seg" hidden><button data-p="quick">速览</button><button data-p="pet">他记</button><button data-p="chat">聊天</button></div><div id="panelQuick" class="panel" hidden><section id="quickView" class="quickView" hidden><div class="qvHead"><b>这天</b><span id="qvSub"></span></div><div id="qvFacts" class="qvFacts"></div><div id="qvNote" class="qvNote" hidden><span id="qvNoteText"></span><button id="qvGen" class="mini">请电脑写</button></div><div id="moodWeek" class="moodWeek"></div></section><div class="dateQuick"><button id="btnThisWeek">本周</button><button id="btnThisMonth">本月</button></div></div><div id="panelPet" class="panel" hidden><article id="cardPet" class="paper" hidden><div class="tape"></div><div class="cardHead"><b>他的记录</b><span>他写下的这天</span></div><div id="summary" class="summary"></div><div id="chat" class="body"></div><div id="life" class="life" hidden><div class="lifeHead">这天的小事</div><div id="lifeRows"></div></div></article><article id="cardMine" class="paper" hidden><div class="tape pink"></div><div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span><button id="minePend" class="pendTag" hidden></button></div><div id="highlight" class="hl"></div><div id="note" class="body"></div><div id="tags" class="tags"></div><div id="mineEmpty" class="cardEmpty" hidden>这天你还没写。留一句话，手机上先存着，下次同步写回电脑。</div><div id="mineReply" class="mineReply" hidden><em id="mineReplyEmoji">💬</em><span id="mineReplyText"></span></div><div class="mineBtns"><button id="btnMineEdit" class="mini">✎ 写这天</button></div></article></div><div id="panelChat" class="panel" hidden><div class="dSearch"><input id="dSearch" type="search" placeholder="搜聊天记录（跨天也能搜）" autocomplete="off"></div><div id="dSearchList" class="dSearchList" hidden></div><section id="dayChat" class="dayChat" hidden><div class="dcHead"><b>那天的聊天</b><span id="dcNote"></span></div><div id="dcRows"></div><div class="mineBtns"><button id="btnDayChat" class="mini">看全部</button><button id="btnDayChatGo" class="mini">去聊天页</button></div></section></div><div id="emptyState" class="emptyCard" hidden><div class="eIcon">✎</div><b id="emptyTitle">这天还没有记录</b><span id="emptySub">写几句，就存在手机里</span><div class="eBtns"><button id="emptyBtn" class="eBtn">写这天</button><button id="emptyGen" class="eBtn ghost">请电脑现在写</button></div></div><div id="dayTools" class="dayTools" hidden><button id="btnTalkDay" class="mini">💬 聊聊这天</button><button id="btnDiaryExport" class="mini">⇩ 导出这天</button></div><div class="foot mood" id="pageMood">🌙 他现在有点犯困</div><div class="foot" id="anniLine" hidden></div><button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button></div><div id="viewChat"><div class="chatTop"><div class="ctitle"><b id="convTitle">手机手账</b><span id="convMeta"></span></div><button id="btnConvMenu" class="ico" style="width:34px;height:34px;padding:0;font-size:16px;">⋯</button></div><div id="chatLog" class="chatLog"></div><button class="jumpNew" id="btnJumpNew" hidden>回到最新</button><div class="syncNote" id="syncNote"></div><div class="quoteBar" id="quoteBar" hidden><span id="quoteText"></span><button id="quoteCancel">×</button></div><div class="quick" id="quickRow" hidden></div><div class="composer"><button class="ico emo" id="btnEmoji" title="表情">🙂</button><button class="ico emo" id="btnPhoto" title="拍张照给他看" hidden>📷</button><textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea><button class="ico emo" id="btnVoiceMsg" title="按住说话" hidden>🎤</button><button class="send" id="btnSend">发送</button></div><input type="file" id="photoInput" accept="image/*" capture="environment" hidden><div class="pickBar" id="pickBar" hidden><button id="btnPickCancel">取消</button><span id="pickCount">已选 0 条</span><button id="btnPickDel" class="danger">删除</button></div></div><div class="drawer" id="drawer" hidden><div class="drawerMask" id="drawerMask"></div><aside class="drawerPanel"><div class="drawerTop"><b>会话</b><button id="btnNewConv">＋ 新建</button></div><input id="convSearch" class="convSearch" placeholder="搜索标题或消息…"><div id="convList" class="convList"></div><div class="drawerFoot"><button id="btnPersona">角色</button><button id="btnChatCfg">聊天</button><button id="btnMore">⋯</button></div><div class="drawerVer" id="drawerVer"></div></aside></div><div class="undoBar" id="undoBar" hidden><span id="undoText">已删除</span><button id="undoBtn">撤销</button></div><input id="filePick" type="file" accept="application/json,.json" class="hiddenDate"><div class="sheet" id="sheet" hidden><div class="sheetCard"><h5 id="sheetTitle">这条消息</h5><div id="sheetBtns"></div><button class="cancel" id="sheetCancel">取消</button></div></div><div class="msgMenu" id="msgMenu" hidden><div class="mmRow" id="msgMenuBtns"></div><i class="mmArrow down" id="mmArrow"></i></div><dialog id="setup" class="floatDlg"><div class="dlg"><h2>连接到你的仓库</h2><p>填一次就会记住。token 只存在这台手机的浏览器里，不会发给别人。</p><div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 yang-20260723" autocapitalize="off" autocorrect="off"></div><div class="field"><label>数据仓库名（私有）</label><input id="fRepo" placeholder="例如 oc-diary-data" autocapitalize="off" autocorrect="off"></div><div class="field"><label>分支</label><input id="fBranch" placeholder="main" autocapitalize="off" autocorrect="off"></div><div class="field"><label>访问 token（该仓库读写权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div><div class="msgline" id="setupMsg"></div><div class="actions"><button id="btnCancel">取消</button><button id="btnSave" class="primary">保存并同步</button></div></div></dialog><dialog id="chatSetup" class="floatDlg"><div class="dlg"><h2>聊天设置</h2><p>默认直接用电脑上的接口和密钥（电脑推上来的）。想单独配就在下面填，留空即用电脑的。</p><div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div><div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div><div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#8D7C60;margin:2px 0 4px;"><input type="checkbox" id="fTts"> 自动朗读回复（用手机自带语音）
+</style></head><body data-tab="chat"><header><button id="btnDrawer" class="ico" aria-label="会话列表">☰</button><div class="who"><b id="petName">他</b><span id="syncAt">还没同步</span></div><button id="btnRefresh" class="ico" aria-label="刷新">⟳</button><button id="btnGear" class="ico" aria-label="连接设置">⚙</button></header><div class="tabs"><button class="tab" id="tabDiary">手账</button><button class="tab on" id="tabChat">聊天</button></div><div id="banner" class="banner" hidden></div><div id="viewDiary"><div class="hero"><button id="btnPrevDay" class="ico" aria-label="前一天">‹</button><button id="btnPickDate" class="heroPick"><b id="dateLabel"></b><span id="dateSub"></span></button><button id="btnNextDay" class="ico" aria-label="后一天">›</button></div><div id="hint" class="heroHint"></div><div class="weekNav" id="weekNav"><button id="btnPrevWeek" class="ico" aria-label="上一周">‹</button><button id="weekLabel" class="weekTitle"></button><button id="btnToday" hidden>回今天</button><button id="btnNextWeek" class="ico" aria-label="下一周">›</button></div><div id="chips" class="weekGrid"></div><div id="monthGrid" class="monthGrid" hidden></div><input id="fJumpDate" type="date" class="hiddenDate"><input id="themePick" type="color" class="hiddenDate" value="#7C93B8"><section id="onePage" class="onePage" hidden><div id="oneQuote" class="oneQuote" hidden></div><div id="qvQuote" class="oneChat" hidden></div><div class="moodRow"><span id="moodNote" class="moodNote">心情</span><div id="moodPick" class="moodPick"></div></div><div class="writeBox"><input id="fLine" maxlength="80" placeholder="留一句给这天…" autocomplete="off"><input id="fSmall" maxlength="200" placeholder="还想记一件小事（可不填）" autocomplete="off"><div class="wRow"><span id="wTip" class="wTip"></span><button id="btnLineSave">记下</button></div></div></section><div id="agenda" class="agenda" hidden><div class="agendaHead"><b>日程</b><span id="agendaNote"></span><button id="btnAgendaAdd">＋ 加一条</button></div><div id="agendaRows"></div></div><div id="photos" class="photoBox"><div class="photoHead"><b>照片</b><span id="photoNote"></span><button id="btnPhotoAdd">＋ 加一张</button></div><div id="photoGrid" class="photoGrid"></div></div><input id="diaryPhotoInput" type="file" accept="image/*" class="hiddenDate"><div id="seg" class="seg" hidden><button data-p="quick">速览</button><button data-p="pet">他记</button><button data-p="chat">聊天</button></div><div id="panelQuick" class="panel" hidden><section id="quickView" class="quickView" hidden><div class="qvHead"><b>这天</b><span id="qvSub"></span></div><div id="qvFacts" class="qvFacts"></div><div id="qvNote" class="qvNote" hidden><span id="qvNoteText"></span><button id="qvGen" class="mini">请电脑写</button></div><div id="moodWeek" class="moodWeek"></div></section><div class="dateQuick"><button id="btnThisWeek">本周</button><button id="btnThisMonth">本月</button></div></div><div id="panelPet" class="panel" hidden><article id="cardPet" class="paper" hidden><div class="tape"></div><div class="cardHead"><b>他的记录</b><span>他写下的这天</span></div><div id="summary" class="summary"></div><div id="chat" class="body"></div><div id="life" class="life" hidden><div class="lifeHead">这天的小事</div><div id="lifeRows"></div></div></article><article id="cardMine" class="paper" hidden><div class="tape pink"></div><div class="cardHead"><b>我的记录</b><span id="mineHead">想补充就点下面</span><button id="minePend" class="pendTag" hidden></button></div><div id="highlight" class="hl"></div><div id="note" class="body"></div><div id="tags" class="tags"></div><div id="mineEmpty" class="cardEmpty" hidden>这天你还没写。留一句话，手机上先存着，下次同步写回电脑。</div><div id="mineReply" class="mineReply" hidden><em id="mineReplyEmoji">💬</em><span id="mineReplyText"></span></div><div class="mineBtns"><button id="btnMineEdit" class="mini">✎ 写这天</button></div></article></div><div id="panelChat" class="panel" hidden><div class="dSearch"><input id="dSearch" type="search" placeholder="搜聊天记录（跨天也能搜）" autocomplete="off"></div><div id="dSearchList" class="dSearchList" hidden></div><section id="dayChat" class="dayChat" hidden><div class="dcHead"><b>那天的聊天</b><span id="dcNote"></span></div><div id="dcRows"></div><div class="mineBtns"><button id="btnDayChat" class="mini">看全部</button><button id="btnDayChatGo" class="mini">去聊天页</button></div></section></div><div id="emptyState" class="emptyCard" hidden><div class="eIcon">✎</div><b id="emptyTitle">这天还没有记录</b><span id="emptySub">写几句，就存在手机里</span><div class="eBtns"><button id="emptyBtn" class="eBtn">写这天</button><button id="emptyGen" class="eBtn ghost">请电脑现在写</button></div></div><div id="dayTools" class="dayTools" hidden><button id="btnTalkDay" class="mini">💬 聊聊这天</button><button id="btnDiaryExport" class="mini">⇩ 导出这天</button></div><div class="foot mood" id="pageMood">🌙 他现在有点犯困</div><div class="foot" id="anniLine" hidden></div><button id="btnDiaryEdit" class="fab" aria-label="写日记">✎</button></div><div id="viewChat"><div class="chatTop"><div class="ctitle"><b id="convTitle">手机手账</b><span id="convMeta"></span></div><button id="btnConvMenu" class="ico" style="width:34px;height:34px;padding:0;font-size:16px;">⋯</button></div><div id="chatLog" class="chatLog"></div><button class="jumpNew" id="btnJumpNew" hidden>回到最新</button><div class="syncNote" id="syncNote"></div><div class="quoteBar" id="quoteBar" hidden><span id="quoteText"></span><button id="quoteCancel">×</button></div><div class="quick" id="quickRow" hidden></div><div class="composer"><button class="ico emo" id="btnEmoji" title="表情">🙂</button><button class="ico emo" id="btnPhoto" title="拍张照给他看" hidden>📷</button><textarea id="chatInput" rows="1" placeholder="想对他说点什么…"></textarea><button class="ico emo" id="btnVoiceMsg" title="按住说话" hidden>🎤</button><button class="send" id="btnSend">发送</button></div><div class="recMask" id="recMask" hidden><div class="recCard"><b>●</b><span class="recSec" id="recSec">0.0″</span><i class="recTip" id="recTip">松开发送 · 上滑取消</i></div></div><input type="file" id="photoInput" accept="image/*" capture="environment" hidden><div class="pickBar" id="pickBar" hidden><button id="btnPickCancel">取消</button><span id="pickCount">已选 0 条</span><button id="btnPickDel" class="danger">删除</button></div></div><div class="drawer" id="drawer" hidden><div class="drawerMask" id="drawerMask"></div><aside class="drawerPanel"><div class="drawerTop"><b>会话</b><button id="btnNewConv">＋ 新建</button></div><input id="convSearch" class="convSearch" placeholder="搜索标题或消息…"><div id="convList" class="convList"></div><div class="drawerFoot"><button id="btnPersona">角色</button><button id="btnChatCfg">聊天</button><button id="btnMore">⋯</button></div><div class="drawerVer" id="drawerVer"></div></aside></div><div class="undoBar" id="undoBar" hidden><span id="undoText">已删除</span><button id="undoBtn">撤销</button></div><input id="filePick" type="file" accept="application/json,.json" class="hiddenDate"><div class="sheet" id="sheet" hidden><div class="sheetCard"><h5 id="sheetTitle">这条消息</h5><div id="sheetBtns"></div><button class="cancel" id="sheetCancel">取消</button></div></div><div class="msgMenu" id="msgMenu" hidden><div class="mmRow" id="msgMenuBtns"></div><i class="mmArrow down" id="mmArrow"></i></div><dialog id="setup" class="floatDlg"><div class="dlg"><h2>连接到你的仓库</h2><p>填一次就会记住。token 只存在这台手机的浏览器里，不会发给别人。</p><div class="field"><label>GitHub 用户名</label><input id="fOwner" placeholder="例如 yang-20260723" autocapitalize="off" autocorrect="off"></div><div class="field"><label>数据仓库名（私有）</label><input id="fRepo" placeholder="例如 oc-diary-data" autocapitalize="off" autocorrect="off"></div><div class="field"><label>分支</label><input id="fBranch" placeholder="main" autocapitalize="off" autocorrect="off"></div><div class="field"><label>访问 token（该仓库读写权限）</label><input id="fToken" type="password" placeholder="github_pat_..." autocapitalize="off" autocorrect="off"></div><div class="msgline" id="setupMsg"></div><div class="actions"><button id="btnCancel">取消</button><button id="btnSave" class="primary">保存并同步</button></div></div></dialog><dialog id="chatSetup" class="floatDlg"><div class="dlg"><h2>聊天设置</h2><p>默认直接用电脑上的接口和密钥（电脑推上来的）。想单独配就在下面填，留空即用电脑的。</p><div class="field"><label>接口地址（OpenAI 兼容）</label><input id="fBase" placeholder="https://api.deepseek.com/v1" autocapitalize="off" autocorrect="off"></div><div class="field"><label>模型名</label><input id="fModel" placeholder="deepseek-chat" autocapitalize="off" autocorrect="off"></div><div class="field"><label>API Key</label><input id="fKey" type="password" placeholder="sk-..." autocapitalize="off" autocorrect="off"></div><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#8D7C60;margin:2px 0 4px;"><input type="checkbox" id="fTts"> 自动朗读回复（用手机自带语音）
 
     </label><div class="msgline" id="chatMsg"></div><div class="actions"><button id="btnChatCancel">取消</button><button id="btnChatSave" class="primary">保存</button></div></div></dialog><dialog id="rename" class="floatDlg"><div class="dlg"><h2>会话名</h2><div class="field"><input id="fConvTitle" maxlength="24" placeholder="给这段会话起个名字"></div><div class="actions"><button id="btnRenameCancel">取消</button><button id="btnRenameOk" class="primary">保存</button></div></div></dialog><dialog id="srch" class="floatDlg"><div class="dlg"><h2>这段对话里搜</h2><div class="field"><input id="fSearch" maxlength="30" placeholder="想找哪个词"></div><div class="actions"><button id="btnSearchCancel">取消</button><button id="btnSearchOk" class="primary">搜下一处</button></div></div></dialog><dialog id="photoView" class="floatDlg"><div class="dlg"><h2>这天的照片</h2><img id="photoViewImg" class="photoBig" alt=""><div class="actions"><button id="btnPhotoDel">删掉这张</button><button id="btnPhotoClose" class="primary">关闭</button></div></div></dialog><dialog id="diaryEdit" class="floatDlg"><div class="dlg"><h2 id="diaryDate">写今天的日记</h2><p>存在手机上也写回电脑，电脑那边打开日记就能看到。</p><div class="field"><label>一句话标题</label><input id="fDiaryTitle" maxlength="30" placeholder="今天最想记下的一件事"></div><div class="field"><label>正文</label><textarea id="fDiaryNote" maxlength="1500" placeholder="随便写点什么都行…（长按说话）"></textarea></div><div id="diaryEmoji" class="diaryEmoji"></div><div class="field"><label>标签（用逗号隔开）</label><input id="fDiaryTags" maxlength="40" placeholder="平静, 加班"></div><button id="btnDiaryAgenda" class="mini" style="align-self:flex-start;">把日程写进正文</button><div class="msgline" id="diaryMsg"></div><div class="actions"><button id="btnDiaryCancel">取消</button><button id="btnDiarySave" class="primary">保存</button></div></div></dialog><dialog id="agendaAdd" class="floatDlg"><div class="dlg"><h2 id="agendaDay">加一条日程</h2><div class="field"><label>时间（可留空）</label><input id="fAgendaAt" type="time"></div><div class="field"><label>做什么</label><input id="fAgendaText" maxlength="60" placeholder="准备明天的稿子"></div><div class="msgline" id="agendaMsg"></div><div class="actions"><button id="btnAgendaCancel">取消</button><button id="btnAgendaSave" class="primary">加进去</button></div></div></dialog><dialog id="personaDlg" class="floatDlg"><div class="dlg"><h2>角色与记忆</h2><p>改完写回电脑，电脑端和手机端共用这一份。</p><div class="field"><label>性格</label><textarea id="fPerPersonality" maxlength="600"></textarea></div><div class="field"><label>说话风格</label><textarea id="fPerSpeech" maxlength="600"></textarea></div><div class="field"><label>相处姿态</label><textarea id="fPerPosture" maxlength="600"></textarea></div><div class="field"><label>世界观</label><textarea id="fPerWorld" maxlength="600"></textarea></div><div class="field"><label>背景</label><textarea id="fPerBg" maxlength="600"></textarea></div><div class="field"><label>口癖（逗号隔开）</label><input id="fPerQuirks" maxlength="120"></div><div class="field"><label>禁忌（逗号隔开）</label><input id="fPerTaboos" maxlength="120"></div><div class="field"><label>长期记忆（点 × 删，写回电脑）</label><div id="memList"></div><div style="display:flex;gap:6px;margin-top:6px;"><input id="fMemAdd" maxlength="80" placeholder="加一条记忆…" style="flex:1;"><button id="btnMemAdd" class="mini">加</button></div></div><div class="msgline" id="personaMsg"></div><div class="actions"><button id="btnPerCancel">取消</button><button id="btnPerSave" class="primary">保存</button></div></div></dialog><dialog id="loreDlg" class="floatDlg"><div class="dlg"><h2>设定库</h2><p>聊天里说到关键词时，这条设定会随提示词一起带上。每条一句话就够，长了会挤掉别的。</p><div id="loreList" class="loreList"></div><div class="field" style="margin-top:10px;"><label>关键词（逗号隔开）</label><input id="fLoreKeys" maxlength="60" placeholder="围巾,冬天"></div><div class="field"><label>设定内容</label><textarea id="fLoreText" maxlength="200" rows="2" placeholder="围巾是主人送的，他一直戴着。"></textarea></div><div class="msgline" id="loreMsg"></div><div class="actions"><button id="btnLorePush">同步到电脑</button><button id="btnLoreClose">关闭</button><button id="btnLoreAdd" class="primary">加一条</button></div></div></dialog><dialog id="sumDlg" class="floatDlg"><div class="dlg"><h2>这段的摘要</h2><p>历史太长时，他靠这段提要接住前面的内容。觉得记岔了，直接改就行。</p><div class="field"><textarea id="fSumText" maxlength="400" rows="6" placeholder="还没有摘要：聊得够长之后会自动生成。"></textarea></div><div class="msgline" id="sumMsg"></div><div class="actions"><button id="btnSumRewrite">让他重写</button><button id="btnSumClose">关闭</button><button id="btnSumSave" class="primary">保存</button></div></div></dialog><dialog id="confirm" class="floatDlg"><div class="dlg"><h2 id="confirmTitle">确定吗？</h2><p id="confirmText"></p><div class="actions"><button id="btnConfirmCancel">取消</button><button id="btnConfirmOk" class="primary">确定</button></div></div></dialog><dialog id="selectDlg" class="floatDlg"><div class="dlg"><h2>选一部分</h2><p>在下面的文字里按住拖动，选中要复制、或引用回聊天接着追问的那一段。</p><textarea id="selectArea" readonly spellcheck="false"></textarea><div class="msgline" id="selectHint">还没有选中文字。</div><div class="actions"><button id="btnSelCancel">取消</button><button id="btnSelQuote" class="primary">引用并追问</button><button id="btnSelCopy" class="primary">复制选中</button></div></div></dialog><script>
 
@@ -2299,7 +2316,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v166";
+  var PAGE_VER = "v167";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9542,17 +9559,49 @@
 
   }
 
-  var REC = { on: false, cancel: false, y0: 0 };
+  var REC = { on: false, cancel: false, y0: 0, at: 0, timer: null };
+
+  function recPaint() {
+
+    var mask = $("recMask"), sec = $("recSec"), tip = $("recTip");
+
+    if (!mask) return;
+
+    var s = REC.on ? (Date.now() - REC.at) / 1000 : 0;
+
+    if (sec) sec.textContent = s.toFixed(1) + "″";
+
+    if (tip) tip.textContent = REC.cancel ? "松开取消" : "松开发送 · 上滑取消";
+
+    mask.classList.toggle("cancel", !!REC.cancel);
+
+    if (REC.on) REC.timer = setTimeout(recPaint, 100);
+
+  }
+
+  function recStopUI() {
+
+    REC.on = false;
+
+    clearTimeout(REC.timer);
+
+    REC.timer = null;
+
+    var mask = $("recMask");
+
+    if (mask) mask.hidden = true;
+
+    var btn = $("btnVoiceMsg");
+
+    if (btn) btn.classList.remove("holding");
+
+  }
 
   function finishVoice() {
 
     var cancel = REC.cancel;
 
-    REC.on = false;
-
-    var btn = $("btnVoiceMsg");
-
-    if (btn) btn.classList.remove("holding");
+    recStopUI();
 
     var info = {};
 
@@ -9560,9 +9609,11 @@
 
     if (cancel) { setSyncNote("已取消这条语音。"); return; }
 
-    if (!info.ok || !info.path) { setSyncNote("太短了，按住多说一会儿。"); return; }
+    var ms = Number(info.ms) || 0;
 
-    sendVoiceMsg(info.path, Number(info.ms) || 0);
+    if (!info.ok || !info.path || ms < 700) { setSyncNote("说话时间太短，按住多说一会儿。"); return; }
+
+    sendVoiceMsg(info.path, ms);
 
   }
 
@@ -9622,9 +9673,19 @@
 
     if (!t) {
 
-      if (code === -1) setSyncNote("这台手机的语音识别用不了，这条语音先留着，我暂时听不懂。");
+      if (found) found.text = "（我刚发了一条语音，转写没成功，你听不到内容）";
 
-      else setSyncNote("这段没听清，语音留下了，再录一次试试。");
+      saveMsgStore(store);
+
+      renderChat(true);
+
+      renderConvList();
+
+      schedulePush();
+
+      setSyncNote(code === -1 ? "这台手机的语音识别用不了，先按语音消息发给他了。" : "这段没听清，先按语音消息发给他了。");
+
+      if (found) request(historyForModel(w.cid), w.cid);
 
       return;
 
@@ -9672,9 +9733,17 @@
 
       REC.y0 = e.clientY;
 
+      REC.at = Date.now();
+
       btn.classList.add("holding");
 
-      setSyncNote("松开发送，上滑取消。");
+      var mask = $("recMask");
+
+      if (mask) mask.hidden = false;
+
+      recPaint();
+
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
 
     });
 
@@ -9682,17 +9751,15 @@
 
       if (!REC.on) return;
 
-      var up = REC.y0 - e.clientY;
+      var next = (REC.y0 - e.clientY) > 80;
 
-      if (!REC.cancel && up > 60) { REC.cancel = true; setSyncNote("松开会取消这条语音。"); }
-
-      else if (REC.cancel && up <= 40) { REC.cancel = false; setSyncNote("松开发送，上滑取消。"); }
+      if (next !== REC.cancel) { REC.cancel = next; recPaint(); }
 
     });
 
     document.addEventListener("pointerup", function () { if (REC.on) finishVoice(); });
 
-    document.addEventListener("pointercancel", function () { if (REC.on) { REC.cancel = true; finishVoice(); } });
+    document.addEventListener("pointercancel", function () { if (REC.on) finishVoice(); });
 
     $("chatLog").addEventListener("click", function (e) {
 
@@ -10542,57 +10609,49 @@
 
     var log = $("chatLog");
 
-    // 长按由系统负责选字，点一下才弹操作条；刚选完字的那一下先去清选中，不弹菜单
+    // 长按气泡弹操作条（微信式），要选字点菜单里的「选字」
 
-    var tapNode = null, tapX = 0, tapY = 0, tapAt = 0, tapHadSel = false;
+    var pressTimer = null, pressX = 0, pressY = 0;
+
+    log.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
     log.addEventListener("pointerdown", function (e) {
 
-      tapNode = e.target && e.target.closest ? e.target.closest(".msg[data-key]") : null;
+      var node = e.target && e.target.closest ? e.target.closest(".msg[data-key]") : null;
 
-      tapX = e.clientX;
-
-      tapY = e.clientY;
-
-      tapAt = Date.now();
-
-      try { tapHadSel = String(window.getSelection() || "").length > 0; } catch (err) { tapHadSel = false; }
-
-    });
-
-    log.addEventListener("pointerup", function (e) {
-
-      var node = tapNode;
-
-      tapNode = null;
-
-      if (!node || pickMode || tapHadSel) return;
-
-      if (Date.now() - tapAt > 420) return;                 // 长按交给选字
-
-      if (Math.abs(e.clientX - tapX) > 12 || Math.abs(e.clientY - tapY) > 12) return;
+      if (!node || pickMode) return;
 
       if (e.target && e.target.closest && e.target.closest("button, a, .vbar, .quoteBar")) return;
 
-      try { if (String(window.getSelection() || "").length > 0) return; } catch (err) { /* 忽略 */ }
+      pressX = e.clientX;
+
+      pressY = e.clientY;
+
+      clearTimeout(pressTimer);
 
       var key = node.getAttribute("data-key");
 
-      var msgs = msgsOf(curConv());
+      pressTimer = setTimeout(function () {
 
-      for (var i = msgs.length - 1; i >= 0; i--) {
+        var msgs = msgsOf(curConv());
 
-        if (itemKey(curConv(), msgs[i]) === key) { openMsgMenu(node, msgs[i], key); break; }
+        for (var i = msgs.length - 1; i >= 0; i--) {
 
-      }
+          if (itemKey(curConv(), msgs[i]) === key) { openMsgMenu(node, msgs[i], key); break; }
+
+        }
+
+      }, 460);
 
     });
 
-    log.addEventListener("pointercancel", function () { tapNode = null; });
+    log.addEventListener("pointerup", function () { clearTimeout(pressTimer); });
 
-    log.addEventListener("pointermove", function () {
+    log.addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
 
-      tapNode = null;
+    log.addEventListener("pointermove", function (e) {
+
+      if (Math.abs(e.clientX - pressX) > 12 || Math.abs(e.clientY - pressY) > 12) clearTimeout(pressTimer);
 
     });
 
