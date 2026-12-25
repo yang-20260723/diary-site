@@ -2316,7 +2316,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v168";
+  var PAGE_VER = "v169";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -10615,17 +10615,17 @@
 
     log.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-    log.addEventListener("pointerdown", function (e) {
+    function armPress(target, cx, cy) {
 
-      var node = e.target && e.target.closest ? e.target.closest(".msg[data-key]") : null;
+      var node = target && target.closest ? target.closest(".msg[data-key]") : null;
 
       if (!node || pickMode) return;
 
-      if (e.target && e.target.closest && e.target.closest("button, a, .vbar, .quoteBar")) return;
+      if (target.closest && target.closest("button, a, .vbar, .quoteBar")) return;
 
-      pressX = e.clientX;
+      pressX = cx;
 
-      pressY = e.clientY;
+      pressY = cy;
 
       clearTimeout(pressTimer);
 
@@ -10643,11 +10643,47 @@
 
       }, 460);
 
+    }
+
+    // 触屏用 touch 计时：WebView 的 pointer 手势会被系统长按/滚动打断，touch 更稳
+
+    log.addEventListener("touchstart", function (e) {
+
+      if (e.touches.length !== 1) return;
+
+      armPress(e.target, e.touches[0].clientX, e.touches[0].clientY);
+
+    }, { passive: true });
+
+    log.addEventListener("touchmove", function (e) {
+
+      if (e.touches.length !== 1) return;
+
+      if (Math.abs(e.touches[0].clientX - pressX) > 12 || Math.abs(e.touches[0].clientY - pressY) > 12) clearTimeout(pressTimer);
+
+    }, { passive: true });
+
+    log.addEventListener("touchend", function () { clearTimeout(pressTimer); });
+
+    log.addEventListener("touchcancel", function () { clearTimeout(pressTimer); });
+
+    // 鼠标 / 触控板：按下不动也算长按
+
+    log.addEventListener("pointerdown", function (e) {
+
+      if (e.pointerType && e.pointerType !== "mouse") return;
+
+      armPress(e.target, e.clientX, e.clientY);
+
     });
 
-    log.addEventListener("pointerup", function () { clearTimeout(pressTimer); });
+    log.addEventListener("pointerup", function (e) {
 
-    log.addEventListener("pointercancel", function () { clearTimeout(pressTimer); });
+      if (e.pointerType && e.pointerType !== "mouse") return;
+
+      clearTimeout(pressTimer);
+
+    });
 
     log.addEventListener("pointermove", function (e) {
 
