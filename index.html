@@ -2316,7 +2316,7 @@
 
   var MAIN = "local-main";               // 手机默认会话（对应电脑上的「手机手账」）
 
-  var PAGE_VER = "v170";
+  var PAGE_VER = "v171";
 
   // 原生壳会用 ?app=1 打开：键盘由原生顶起并上报真实高度，不再靠猜；
 
@@ -9551,7 +9551,7 @@
 
     var sec = Math.max(1, Math.round(Number(v.d) || 1));
 
-    return '<span class="vbar mine" data-myvoice="' + esc(m.id) + '"><b class="vico"></b>' +
+    return '<span class="vbar mine" data-myvoice="' + esc(m.id) + '" onclick="ocPlayVoice(this)"><b class="vico"></b>' +
 
       '<span class="vwave">' + bars + '</span><span class="vdur">' + sec + '″</span>' +
 
@@ -9761,20 +9761,18 @@
 
     document.addEventListener("pointercancel", function () { if (REC.on) finishVoice(); });
 
-    // 挂在 document 上做委托：聊天区会整块重绘，绑在容器上会失效
-    document.addEventListener("click", function (e) {
+    // 语音条用行内 onclick 调用它：聊天区会整块重绘，绑在容器上的监听会失效
+    window.ocPlayVoice = function (el) {
 
-      var b = e.target && e.target.closest ? e.target.closest(".vbar[data-myvoice]") : null;
+      if (!el || !voiceNativeOk()) return;
 
-      if (!b) return;
-
-      var v = voiceMap()[b.getAttribute("data-myvoice")];
+      var v = voiceMap()[el.getAttribute("data-myvoice")];
 
       if (!v || !v.f) { setSyncNote("这条语音已经找不到了。"); return; }
 
       try { OCNative.voicePlay(v.f); } catch (err) { setSyncNote("这条语音播不了。"); }
 
-    });
+    };
 
   }
 
